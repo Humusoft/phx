@@ -30,7 +30,7 @@ function phxex_eulerdisk(duration, tilt, rollingResistance)
 %                         (default 0.001)
 %
 % Example:
-%     phxex_eulerdisk               % all three settle flat within some 7 s
+%     phxex_eulerdisk               % the same launch, three collapses
 %     phxex_eulerdisk(10, 25, 0)    % no rolling resistance, the ring rolls on
 %     phxex_eulerdisk(20, 45)       % steeper start, longer collapse
 
