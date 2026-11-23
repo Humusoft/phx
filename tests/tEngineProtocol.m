@@ -1048,6 +1048,69 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyLessThan(min(rolling), 3, "Lowest tilt 0.1 s before the disk lies flat (deg)");
         end
 
+        function frictionActsWhereTheRimTouches(tc)
+            % The disk of phxex_eulerdisk (no margin, no rolling resistance)
+            % started in the steady motion of a coin spinning in place at
+            % 25 deg: centre of mass at rest, angular velocity along the
+            % line to the contact. Nothing in that motion dissipates, and in
+            % 0.3 s at 0.5 ms it keeps 95 % of its energy (98 %). (Jolt
+            % 5.6.0 put the friction at the plain average of the manifold's
+            % points, speculative ones included: two vertices of the cap
+            % 19 mm above the floor pulled it inside the disk, which lost
+            % 24 %.)
+            g = tEngineProtocol.G;
+            r = 0.15;
+            hh = 0.02;
+            m = 7800*pi*r^2*2*hh;
+            I = m*[(3*r^2 + (2*hh)^2)/12*[1 1] r^2/2];
+            dt = 0.0005;
+            w = tc.newWorld;
+            phxEngine('set', w, uint64(0), 'settings', struct('margin', 0));
+            floor = tc.addFloor(w);
+            phxEngine('set', w, floor, 'friction', [1 0 0]);
+            a = 25;
+            R = [1 0 0; 0 cosd(a) -sind(a); 0 sind(a) cosd(a)];
+            e3 = R(:, 3);
+            d = r*[0; -cosd(a); -sind(a)] - hh*e3;              % centre of mass -> contact
+            h = phxEngine('add', w, 'cylinder', 2, r, 2*hh, 'z', [R [0; 0; -d(3)]; 0 0 0 1], m, I);
+            phxEngine('set', w, h, 'friction', [1 0 0]);
+
+            % Steady motion: omega = k d/|d| = W z + s e3 with W z x (I omega) = m g d x z
+            z = [0; 0; 1];
+            dn = d/norm(d);
+            Iw = R*diag(I)*R';
+            cs = [z e3]\dn;
+            lhs = cs(1)*cross(z, Iw*dn);
+            rhs = m*g*cross(d, z);
+            omega = sqrt(rhs(1)/lhs(1))*dn;
+            phxEngine('set', w, h, 'angvel', omega');
+
+            % Energy with the height of the centre of mass above the lowest
+            % point of the rim, so that sinking into the floor does not count
+            T = [R [0; 0; -d(3)]; 0 0 0 1];
+            v = [0 0 0];
+            om = omega';
+            E0 = energy(T, v, om);
+            for k = 1:round(0.3/dt)
+                [ids, P] = phxEngine('step', w, dt);
+                if any(ids == h)
+                    T = P(:, :, ids == h);
+                end
+            end
+            v = phxEngine('get', w, h, 'linvel');
+            om = phxEngine('get', w, h, 'angvel');
+            tc.verifyGreaterThan(energy(T, v, om)/E0, 0.95, "Energy kept in 0.3 s");
+
+            function E = energy(T, v, om)
+                Rk = T(1:3, 1:3);
+                p = T(1:3, 4);
+                ax = Rk(:, 3);
+                u = -z + ax(3)*ax;
+                lowest = p + r*u/norm(u) - hh*ax;
+                E = m*g*(p(3) - lowest(3)) + 0.5*m*(v*v') + 0.5*om*(Rk*diag(I)*Rk')*om';
+            end
+        end
+
         function bodyWithoutCollisionsFallsThrough(tc)
             w = tc.newWorld;
             tc.addFloor(w);
