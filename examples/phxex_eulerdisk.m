@@ -19,6 +19,12 @@ function phxex_eulerdisk(duration, tilt, rollingResistance)
 % collapses and the precession rate, the rattle of the real toy, runs away
 % as it does so.
 %
+% The traced rim points turn back before the end. A point orbits at the
+% small difference between the precession and the body's counter-spin about
+% its own axis; as the tilt collapses, the friction at the rim changes that
+% spin until the difference changes sign, as the exact equations of motion
+% of a rolling disk with rolling resistance predict.
+%
 % A phx.Logger records the pose and the spin of all three bodies; the tilt
 % and the precession rate in the plots are computed from those afterwards.
 %
