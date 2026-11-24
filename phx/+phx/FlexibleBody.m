@@ -19,6 +19,15 @@ classdef FlexibleBody < phx.base.Object
 %   usually enough, more only in a step with a sudden load such as an
 %   impact.
 %
+%   With a finite YieldStress the material is also plastic (von Mises):
+%   where its equivalent stress would exceed YieldStress plus
+%   HardeningModulus times the plastic strain reached there, it flows
+%   without a change of volume, and unloaded it keeps that deformation,
+%   springing back only by its elastic part: a bent strip stays bent, a
+%   dent stays. PlasticStrain reads where it has flowed. The plastic
+%   deformation belongs to the run, as the elastic one does: a new
+%   simulation starts again from the rest shape.
+%
 %   phx.FlexibleBody(axes, Vertices=V, Tetrahedra=T) creates a flexible body
 %   of the tetrahedral mesh V (Nx3, in the body frame) and T (vertex
 %   indices) and draws its surface into the given axes object; [] draws
@@ -26,12 +35,13 @@ classdef FlexibleBody < phx.base.Object
 %   vertices in the middles of the edges are added to V, or Kx10, a
 %   quadratic mesh (the corners, then the vertices of the edges 12 23 13 14
 %   24 34), whose edges are curved when the vertices are off their middles.
-%   The added vertices follow V in CurrentVertices, CurrentVelocities and
-%   VonMisesStress. The mesh is the rest shape, placed at Position and
-%   Orientation when the simulation creates the body; its volume, curved
-%   edges included, gives the Mass. Velocities give its vertices an initial
-%   motion. CurrentVertices and CurrentVelocities read the present state:
-%   during a run that of the engine, after it the last one.
+%   The added vertices follow V in CurrentVertices, CurrentVelocities,
+%   VonMisesStress and PlasticStrain. The mesh is the rest shape, placed at
+%   Position and Orientation when the simulation creates the body; its
+%   volume, curved edges included, gives the Mass. Velocities give its
+%   vertices an initial motion. CurrentVertices and CurrentVelocities read
+%   the present state: during a run that of the engine, after it the last
+%   one.
 %
 %   phx.FlexibleBody(axes, Mesh=mesh) takes the mesh of tetrahedra that PDE
 %   Toolbox generates, for example of an STL file:
@@ -177,6 +187,15 @@ classdef FlexibleBody < phx.base.Object
         % Damping of the vertex velocities (1/s): dv/dt = -LinearDamping*v
         LinearDamping (1, 1) double {mustBeNonnegative} = 0
 
+        % Von Mises yield stress of the material (Pa); Inf, the default,
+        % for an elastic material
+        YieldStress (1, 1) double {mustBePositive} = Inf
+
+        % Modulus of linear isotropic hardening (Pa): the yield stress
+        % grows by HardeningModulus times the plastic strain; 0 for a
+        % perfectly plastic material
+        HardeningModulus (1, 1) double {mustBeNonnegative, mustBeFinite} = 0
+
         % Friction coefficient; a contact combines the values of both bodies
         % as their geometric mean, sqrt(mu1*mu2)
         Friction (1, 1) double {mustBeNonnegative} = 0.5
@@ -200,6 +219,12 @@ classdef FlexibleBody < phx.base.Object
         % added in the middles of the edges of a Kx4 mesh), averaged over
         % the tetrahedra around each; zero before the simulation starts
         VonMisesStress (:, 1) double
+
+        % Equivalent plastic strain at the vertices (Nx1, with the vertices
+        % added in the middles of the edges of a Kx4 mesh), averaged over
+        % the tetrahedra around each by volume; zero before the simulation
+        % starts and where the material has not yielded
+        PlasticStrain (:, 1) double
 
         % Boundary triangles of the mesh, wound outwards (Mx3); a face of a
         % tetrahedron is split into four at the vertices of its edges
@@ -287,6 +312,100 @@ classdef FlexibleBody < phx.base.Object
             for obj = objs
                 [vmin, vmax] = bounds(obj.CurrentVertices, 1);
                 bbox = [min(bbox(1, :), vmin); max(bbox(2, :), vmax)];
+            end
+        end
+
+        function body = copyAsRigidBody(obj, options)
+        %copyAsRigidBody Returns a rigid body of the present shape.
+        %
+        %   body = copyAsRigidBody(flex) creates a phx.Body whose shape is
+        %   the present surface of the flexible body (a phx.shape.Mesh with
+        %   the "concave" envelope), of the same Mass, Friction and Color,
+        %   moving with the momentum and the angular momentum of the
+        %   flexible body, and adds it to the simulation of the flexible
+        %   body. The flexible body stays as it is: delete it before the
+        %   next step, or the two bodies overlap and push each other apart.
+        %   Bodies welded into the flexible body are not joined to the copy;
+        %   connect them anew, for example with phx.FixedJoint.
+        %
+        %   The axes of the body are the principal axes of inertia of the
+        %   shape, which the body needs, taken in the order and direction
+        %   nearest to the axes of the flexible body as it has turned; its
+        %   origin is the centre of the volume.
+        %
+        %   body = copyAsRigidBody(flex, KeepVelocity=false) leaves the body
+        %   at rest.
+        %
+        %   body = copyAsRigidBody(flex, AddToSimulation=false) only creates
+        %   the body; it joins a simulation as any new body does.
+        %
+        %   Example, a strip bent plastically, then used as a rigid part:
+        %
+        %       sim.step(2, 400);
+        %       part = strip.copyAsRigidBody;
+        %       delete(strip);
+        %
+        % See also phx.Body, phx.shape.Mesh, phx.FlexibleBody.CurrentVertices
+
+            arguments
+                obj (1, 1) phx.FlexibleBody
+                options.KeepVelocity (1, 1) logical = true
+                options.AddToSimulation (1, 1) logical = true
+            end
+
+            % The present surface, its centre of volume and inertia tensor
+            X = obj.CurrentVertices;
+            F = obj.Faces;
+            [~, ~, J, center] = phx.internal.Geometry.meshMass(X, F, 1);
+
+            % The flexible body's axes as it has turned: the rotation that
+            % best carries the rest shape onto the present one (Kabsch),
+            % with the vertices weighted by their lumped masses
+            [V, T] = obj.mesh;
+            m = obj.Mass*obj.vertexWeights(V, T);
+            P = V - sum(m.*V)/obj.Mass;
+            Q = X - sum(m.*X)/obj.Mass;
+            [U, ~, W] = svd(P'*(m.*Q));
+            turned = W*diag([1 1 sign(det(W*U'))])*U';
+
+            % The principal axes nearest to them: of the 48 orders and signs,
+            % the proper rotation closest to the turned axes
+            [E, ~] = eig((J + J')/2);
+            R = eye(3);
+            best = -Inf;
+            for order = perms(1:3)'
+                for s = dec2bin(0:7)' == '1'
+                    C = E(:, order).*(1 - 2*s');
+                    if det(C) > 0 && trace(turned'*C) > best
+                        best = trace(turned'*C);
+                        R = C;
+                    end
+                end
+            end
+
+            parent = [];
+            if isvalid(obj.Graphics) && ~isempty(obj.Graphics.Parent)
+                parent = obj.ParentAxes;
+            end
+            [surface, ~, k] = unique(F);   % the vertices of the surface alone
+            body = phx.Body(parent, "Shape", phx.shape.Mesh("Vertices", (X(surface, :) - center)*R, ...
+                "Faces", reshape(k, [], 3), "Envelope", "concave"), "Position", center, "Orientation", R, "Mass", obj.Mass, ...
+                "Friction", obj.Friction, "Color", obj.Color);
+
+            % The momentum and the angular momentum about the centre of mass
+            if options.KeepVelocity
+                Wv = obj.CurrentVelocities;
+                c = center + body.CenterOfMass*R';
+                L = sum(cross(m.*(X - c), Wv, 2), 1);
+                body.LinearVelocity = sum(m.*Wv, 1)/obj.Mass;
+                body.AngularVelocity = (R*diag(1./body.Inertia)*R'*L')';
+            end
+
+            if options.AddToSimulation
+                sim = obj.getParentSim;
+                if ~isempty(sim)
+                    sim.addObjects(body);
+                end
             end
         end
 
@@ -405,6 +524,16 @@ classdef FlexibleBody < phx.base.Object
             obj.engineSet('damping', value);
         end
 
+        function set.YieldStress(obj, value)
+            obj.YieldStress = value;
+            obj.engineSet('plasticity', [value obj.HardeningModulus]);
+        end
+
+        function set.HardeningModulus(obj, value)
+            obj.HardeningModulus = value;
+            obj.engineSet('plasticity', [obj.YieldStress value]);
+        end
+
         function value = get.Damping(obj)
             warnDamping;
             value = obj.LinearDamping;
@@ -433,6 +562,14 @@ classdef FlexibleBody < phx.base.Object
         function value = get.VonMisesStress(obj)
             if ~isempty(obj.ObjectHandle)
                 value = phxEngine('get', obj.WorldHandle, obj.ObjectHandle, 'stress')';
+            else
+                value = zeros(size(obj.mesh, 1), 1);
+            end
+        end
+
+        function value = get.PlasticStrain(obj)
+            if ~isempty(obj.ObjectHandle)
+                value = phxEngine('get', obj.WorldHandle, obj.ObjectHandle, 'plasticstrain')';
             else
                 value = zeros(size(obj.mesh, 1), 1);
             end
@@ -665,6 +802,16 @@ classdef FlexibleBody < phx.base.Object
     end
 
     methods (Static, Access = private)
+        function w = vertexWeights(V, T)
+            % Shares of the mass at the vertices of a Kx10 mesh (Nx1, summing
+            % to 1), lumped as the engine lumps them: of each tetrahedron
+            % 1/36 at each corner and 4/27 at each vertex of an edge
+            v = phx.internal.Geometry.tetrahedraVolumes(V, T);
+            w = accumarray(reshape(T, [], 1), reshape(v.*[repmat(1/36, 1, 4) repmat(4/27, 1, 6)], [], 1), ...
+                [size(V, 1) 1]);
+            w = w/sum(w);
+        end
+
         function ends = edgeEnds(T)
             % The corners of the edges 12 23 13 14 24 34 of all tetrahedra,
             % sorted (6Kx2, edge by edge)
@@ -698,6 +845,7 @@ classdef FlexibleBody < phx.base.Object
                 obj.Tolerance = obj.Tolerance;
                 obj.LinearDamping = obj.LinearDamping;
                 obj.Friction = obj.Friction;
+                obj.YieldStress = obj.YieldStress;   % with HardeningModulus
                 if any(W, "all")
                     phxEngine('set', world, obj.ObjectHandle, 'velocities', W');
                 end

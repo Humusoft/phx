@@ -292,6 +292,25 @@ classdef tSoftBodies < PhxTestCase
             delete(b);
             tc.verifyFalse(isvalid(w), "A weld without its body must go with it.");
         end
+
+        function flexibleBodyIsElasticByDefault(tc)
+            % YieldStress Inf keeps the material elastic; before a run the
+            % plastic strain is zero at every vertex, the added ones too.
+            % The yield stress must be positive, the hardening finite and
+            % not negative.
+            V = tc.cube;
+            T = delaunay(V);
+            f = phx.FlexibleBody([], "Vertices", V, "Tetrahedra", T);
+            tc.verifyEqual(f.YieldStress, Inf);
+            tc.verifyEqual(f.HardeningModulus, 0);
+            tc.verifyEqual(f.PlasticStrain, zeros(size(f.CurrentVertices, 1), 1));
+            tc.verifyError(@() phx.FlexibleBody([], "Vertices", V, "Tetrahedra", T, "YieldStress", 0), ...
+                "MATLAB:validators:mustBePositive");
+            tc.verifyError(@() phx.FlexibleBody([], "Vertices", V, "Tetrahedra", T, "HardeningModulus", -1), ...
+                "MATLAB:validators:mustBeNonnegative");
+            tc.verifyError(@() phx.FlexibleBody([], "Vertices", V, "Tetrahedra", T, "HardeningModulus", Inf), ...
+                "MATLAB:validators:mustBeFinite");
+        end
     end
 
     % --- Simulation (engine) ------------------------------------------------
@@ -481,6 +500,84 @@ classdef tSoftBodies < PhxTestCase
             sim.step(0.5, 100, -1);
             tc.verifyEqual(w.VertexCount, 4);
             tc.verifyGreaterThan(min(s.CurrentVertices(:, 3)), 0.4, "The weld must hold the cube up.");
+        end
+
+        function plasticBeamKeepsItsBend(tc)
+            % Two cantilevers sag under their weight, one of them given a
+            % yield stress below its bending stress during the run; when
+            % gravity goes off, the elastic one springs back and the
+            % plastic one keeps part of its sag, where PlasticStrain shows
+            % it has yielded
+            tc.requireEngine;
+            wall = tc.spawnBody([-0.07 0 1], "Type", "static", "Shape", {"Box", "Size", [0.2 1 0.4]});
+            beams = cell(1, 2);
+            for k = 1:2
+                beams{k} = phx.FlexibleBody([], "Shape", {"Box", "Size", [0.56 0.06 0.05], "ElementResolution", 1}, ...
+                    "Position", [0.25 0.3*(k - 1.5) 1], "YoungsModulus", 1e7, "LinearDamping", 5);
+                phx.IntersectionWeld(beams{k}, wall);
+            end
+            [elastic, plastic] = beams{:};
+            sim = tc.simulate([{wall} beams]);
+            plastic.YieldStress = 5e4;
+            plastic.HardeningModulus = 1e5;
+            sim.step(1.5, 300, -1);
+            tip = abs(elastic.Vertices(:, 1) - max(elastic.Vertices(:, 1))) < 1e-9;
+            sag = @(b) 1 - mean(b.CurrentVertices(tip, 3));
+            tc.assertGreaterThan(sag(plastic), sag(elastic), "The yielding beam must sag more.");
+            sim.Gravity = [0 0 0];
+            sim.step(1.5, 300, -1);
+            tc.verifyLessThan(abs(sag(elastic)), 1e-3, "The elastic beam must spring back.");
+            tc.verifyGreaterThan(sag(plastic), 0.01, "The plastic beam must keep part of its sag.");
+            tc.verifyEqual(elastic.PlasticStrain, zeros(size(elastic.CurrentVertices, 1), 1));
+            tc.verifySize(plastic.PlasticStrain, [size(plastic.CurrentVertices, 1) 1]);
+            tc.verifyGreaterThan(max(plastic.PlasticStrain), 0, "The plastic beam must have yielded.");
+        end
+
+        function rigidCopyKeepsMassAndMomentum(tc)
+            % copyAsRigidBody of a flexible body spinning without gravity
+            % gives a body of its mass and present volume, joined to the
+            % simulation, with its momentum and its angular momentum (of
+            % the vertex masses as the engine lumps them); the flexible body
+            % stays. Without its velocity the copy is at rest, and it can
+            % stay out of the simulation.
+            tc.requireEngine;
+            flex = phx.FlexibleBody([], "Shape", {"Box", "Size", [0.4 0.1 0.06], "ElementResolution", 1}, ...
+                "Position", [0 0 1], "EulerAngles", [0.3 0.2 0.5], "YoungsModulus", 1e6);
+            P = flex.Vertices;   % a drift and a spin, in the body frame
+            flex.Velocities = [0.2 -0.1 0.3] + cross(repmat([0.5 1 3], size(P, 1), 1), P - mean(P), 2);
+            sim = tc.simulate({flex});
+            sim.Gravity = [0 0 0];
+            sim.step(0.3, 60, -1);
+
+            [V, T] = phx.internal.Geometry.quadraticTetrahedra(flex.Vertices, flex.Tetrahedra);
+            v = phx.internal.Geometry.tetrahedraVolumes(V, T);
+            m = accumarray(T(:), reshape(v.*[repmat(1/36, 1, 4) repmat(4/27, 1, 6)], [], 1));
+            M = flex.Mass;
+            m = M*m/sum(m);
+            X = flex.CurrentVertices;
+            W = flex.CurrentVelocities;
+            centre = sum(m.*X)/M;
+
+            lastwarn("");
+            body = flex.copyAsRigidBody;
+            tc.verifyEmpty(lastwarn, "The copy must draw without warnings.");
+            tc.verifyTrue(isvalid(flex), "The flexible body must stay.");
+            tc.verifyNotEmpty(body.ObjectHandle, "The copy must join the simulation.");
+            tc.verifyEqual(body.Mass, M, "RelTol", 1e-12);
+            tc.verifyEqual(body.Volume, flex.Volume, "RelTol", 0.02);
+            tc.verifyEqual(body.LinearVelocity, sum(m.*W)/M, "RelTol", 1e-6);   % float in the engine
+            R = body.Orientation;
+            c = body.Position + body.CenterOfMass*R';
+            L = (R*diag(body.Inertia)*R'*body.AngularVelocity')' + M*cross(c - centre, body.LinearVelocity);
+            tc.verifyEqual(L, sum(cross(m.*(X - centre), W, 2)), "RelTol", 1e-6, "The angular momentum must stay.");
+
+            still = flex.copyAsRigidBody(KeepVelocity=false, AddToSimulation=false);
+            tc.verifyEqual([still.LinearVelocity still.AngularVelocity], zeros(1, 6));
+            tc.verifyEmpty(still.ObjectHandle, "This copy must stay out of the simulation.");
+            delete(still);
+            delete(flex);
+            sim.step(0.1, 20, -1);
+            tc.verifyEqual(body.LinearVelocity, sum(m.*W)/M, "RelTol", 1e-6, "The copy flies on.");
         end
     end
 
