@@ -430,7 +430,9 @@ gravel.add(Pnew); gravel.remove(gravel.CurrentVertices(:, 3) < -1);   % world; a
   surface (concave `phx.shape.Mesh`, same `Mass`/`Friction`/`Color`, principal axes
   nearest the turned axes of the flexible body) with its momentum and angular momentum
   (`KeepVelocity=false`: at rest), added to its simulation (`AddToSimulation=false`: not).
-  It deletes nothing: `delete(flex)` before the next step, or the two overlap. Welds are
+  The mesh is the drawn surface (4 triangles per tetrahedron face, ~2000 for a ring):
+  two "concave" copies touching cost seconds per step; give copies that pile up
+  `Envelope="convex"` (fast, cavities filled). It deletes nothing: `delete(flex)` before the next step, or the two overlap. Welds are
   not carried over; a joint is added with its body, so to keep the part clamped:
 
   ```matlab

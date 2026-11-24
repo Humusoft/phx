@@ -319,8 +319,9 @@ classdef FlexibleBody < phx.base.Object
         %copyAsRigidBody Returns a rigid body of the present shape.
         %
         %   body = copyAsRigidBody(flex) creates a phx.Body whose shape is
-        %   the present surface of the flexible body (a phx.shape.Mesh with
-        %   the "concave" envelope), of the same Mass, Friction and Color,
+        %   the present surface of the flexible body (a phx.shape.Mesh, by
+        %   default with the "concave" envelope), of the same Mass, Friction
+        %   and Color,
         %   moving with the momentum and the angular momentum of the
         %   flexible body, and adds it to the simulation of the flexible
         %   body. The flexible body stays as it is: delete it before the
@@ -339,6 +340,12 @@ classdef FlexibleBody < phx.base.Object
         %   body = copyAsRigidBody(flex, AddToSimulation=false) only creates
         %   the body; it joins a simulation as any new body does.
         %
+        %   body = copyAsRigidBody(flex, Envelope="convex") collides as the
+        %   convex hull of the mesh. The surface has four triangles per face
+        %   of a tetrahedron, and two "concave" copies touching each other
+        %   test their triangles pairwise, which a fine mesh makes slow; a
+        %   "convex" copy collides fast but fills its cavities.
+        %
         %   Example, a strip bent plastically, then used as a rigid part:
         %
         %       sim.step(2, 400);
@@ -351,6 +358,7 @@ classdef FlexibleBody < phx.base.Object
                 obj (1, 1) phx.FlexibleBody
                 options.KeepVelocity (1, 1) logical = true
                 options.AddToSimulation (1, 1) logical = true
+                options.Envelope {mustBeMember(options.Envelope, ["concave", "convex"])} = "concave"
             end
 
             % The present surface, its centre of volume and inertia tensor
@@ -389,7 +397,7 @@ classdef FlexibleBody < phx.base.Object
             end
             [surface, ~, k] = unique(F);   % the vertices of the surface alone
             body = phx.Body(parent, "Shape", phx.shape.Mesh("Vertices", (X(surface, :) - center)*R, ...
-                "Faces", reshape(k, [], 3), "Envelope", "concave"), "Position", center, "Orientation", R, "Mass", obj.Mass, ...
+                "Faces", reshape(k, [], 3), "Envelope", options.Envelope), "Position", center, "Orientation", R, "Mass", obj.Mass, ...
                 "Friction", obj.Friction, "Color", obj.Color);
 
             % The momentum and the angular momentum about the centre of mass
