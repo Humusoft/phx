@@ -44,7 +44,7 @@ function catalog = exampleCatalog
         entry("phxex_drum",        "Contacts, stacking and granular", 30)
         entry("phxex_soilparticles", "Contacts, stacking and granular", 15)
         entry("phxex_softball",    "Contacts, stacking and granular",  3)
-        entry("phxex_cantilever",  "Contacts, stacking and granular",  6)
+        entry("phxex_cantilever",  "Contacts, stacking and granular", 10)  % the balls on the plates, the beams bent
         entry("phxex_plow",        "Contacts, stacking and granular", 40)  % wall-clock, ~3x slower than real time; the tine bent in the soil
 
         entry("phxex_gears",       "Mechanisms and machines",         6)
