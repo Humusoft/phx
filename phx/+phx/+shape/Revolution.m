@@ -137,22 +137,24 @@ classdef Revolution < phx.base.Shape
         %
         %   See also phx.FlexibleBody, phx.shape.Revolution.ElementResolution
 
-            [loop, segments, h, sectors] = obj.meshSection;
+            [loop, profile, h, sectors] = obj.meshSection;
             [P, tri] = phx.internal.Geometry.polygonTriangles(loop, h);
             [V, T] = phx.internal.Geometry.revolvedTetrahedra(P, tri, sectors);
 
             % The middles of the edges on the surface moved onto it: to the
-            % closest point of the profile in their meridian plane
-            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-            [faces, ~, k] = unique(F, "rows");
-            outer = faces(accumarray(k, 1) == 1, :);
-            surface = unique(sort([outer(:, [1 2]); outer(:, [2 3]); outer(:, [1 3])], 2), "rows");
-            corners = size(V, 1);
-            [V, T, ends] = phx.internal.Geometry.quadraticTetrahedra(V, T);
-            on = corners + find(ismember(ends, surface, "rows"));
+            % closest point of the profile in their meridian plane. An edge
+            % around a ring, both ends at the same radius and height, has
+            % its middle on that ring, which the closest point misses where
+            % the ring is a corner of the profile.
+            [V, T, on, ends] = phx.internal.Geometry.quadraticSurface(V, T);
             rho = sqrt(sum(V(on, 1:2).^2, 2));
-            [r, z] = closestOnSegments(segments, rho, V(on, 3));
-            V(on, :) = [V(on, 1:2).*r./max(rho, realmin) z];
+            rz = phx.internal.Geometry.closestOnPolyline(profile, [rho V(on, 3)]);
+            radii = [vecnorm(V(ends(:, 1), 1:2), 2, 2) vecnorm(V(ends(:, 2), 1:2), 2, 2)];
+            heights = [V(ends(:, 1), 3) V(ends(:, 2), 3)];
+            tolerance = 1e-12*max(abs(profile(:)));
+            ring = abs(diff(radii, 1, 2)) <= tolerance & abs(diff(heights, 1, 2)) <= tolerance;
+            rz(ring, :) = [radii(ring, 1) heights(ring, 1)];
+            V(on, :) = [V(on, 1:2).*rz(:, 1)./max(rho, realmin) rz(:, 2)];
             V = phx.internal.Geometry.switchZAxis(obj.Axis, V);
         end
 
@@ -209,15 +211,16 @@ classdef Revolution < phx.base.Shape
             end
         end
 
-        function [loop, segments, h, sectors, closed] = meshSection(obj)
+        function [loop, rz, h, sectors, closed] = meshSection(obj)
             % The section that the meshes of flexible and soft bodies take,
             % as [r z] points counter-clockwise: the polygon to fill (loop,
-            % closed implicitly, along the axis for a solid), the segments
-            % of the surface [r1 z1 r2 z2], the size h of the cells and the
-            % number of sectors about the axis, as the ElementResolution
-            % sets them, and whether the profile is a closed loop. The
-            % ElementResolution counts the cells across the thickness of
-            % the whole section, a solid one taken across the axis.
+            % closed implicitly, along the axis for a solid), the profile of
+            % the surface (rz, closed as for the mass), the size h of the
+            % cells and the number of sectors about the axis, as the
+            % ElementResolution sets them, and whether the profile is a
+            % closed loop. The ElementResolution counts the cells across the
+            % thickness of the whole section, a solid one taken across the
+            % axis.
             profile = obj.solidProfile;
             rz = profile(:, [2 1]);
             if sum(rz(1:end - 1, 1).*rz(2:end, 2) - rz(2:end, 1).*rz(1:end - 1, 2)) < 0
@@ -240,8 +243,6 @@ classdef Revolution < phx.base.Shape
                 error("phx:Revolution:noSection", ...
                     "The profile bounds no section to fill with tetrahedra: give it at least three points that enclose an area with the axis or among themselves.");
             end
-            segments = [rz(1:end - 1, :) rz(2:end, :)];
-
             n = obj.ElementResolution;
             h = phx.internal.Geometry.sectionThickness(section)/n(1);
             if isscalar(n)
@@ -302,28 +303,6 @@ classdef Revolution < phx.base.Shape
         end
     end
 
-end
-
-function [r, z] = closestOnSegments(segments, rho, height)
-%closestOnSegments Closest points [r z] of segments [r1 z1 r2 z2] to the points [rho height]
-    best = inf(size(rho));
-    r = rho;
-    z = height;
-    for k = 1:size(segments, 1)
-        a = segments(k, 1:2);
-        e = segments(k, 3:4) - a;
-        if ~any(e)
-            continue
-        end
-        t = max(0, min(1, ((rho - a(1))*e(1) + (height - a(2))*e(2))/sum(e.^2)));
-        pr = a(1) + t*e(1);
-        pz = a(2) + t*e(2);
-        d = (rho - pr).^2 + (height - pz).^2;
-        closer = d < best;
-        best(closer) = d(closer);
-        r(closer) = pr(closer);
-        z(closer) = pz(closer);
-    end
 end
 
 function mustBeResolution(value)

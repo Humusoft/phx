@@ -12,8 +12,8 @@ classdef Cone < phx.base.Shape
 %
 %   As the Shape of a phx.FlexibleBody, the cone is filled with a mesh of
 %   tetrahedra (generateVolumetricMesh); as the Shape of a phx.SoftBody, it
-%   is covered with the surface of that mesh (generateSurfaceMesh). The
-%   ElementResolution sets how fine they are.
+%   is covered with rings of evenly spaced vertices (generateSurfaceMesh).
+%   The ElementResolution sets how fine they are.
 %
 %   phx.shape.Cone() creates a shape with default parameters.
 %
@@ -153,25 +153,15 @@ classdef Cone < phx.base.Shape
                 n = max(1, round([2*r h]*n/min(2*r, h)));
             end
 
-            % Half the cells across the diameter in the core, a quarter in
-            % each side block; a core of 0.4 of the radius, as in a cylinder
-            core = max(1, round(n(1)/2));
-            side = max(1, round((n(1) - core)/2));
-            [V, T] = phx.internal.Geometry.cubedCylinder(core, side, n(2), 0.4, radii/r);
+            [nc, m, a] = phx.internal.Geometry.cubedDivisions(n(1));
+            [V, T] = phx.internal.Geometry.cubedCylinder(nc, m, n(2), a, radii/r);
             V = V.*[r r h];
 
             % The edges on the surface with both ends on the curved side
             % have their middles moved radially onto it
             radius = @(z) radii(1) + (radii(2) - radii(1))*(z/h + 0.5);
-            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-            [faces, ~, k] = unique(F, "rows");
-            outer = faces(accumarray(k, 1) == 1, :);
-            surface = sort([outer(:, [1 2]); outer(:, [2 3]); outer(:, [1 3])], 2);
             onSide = abs(sqrt(sum(V(:, 1:2).^2, 2)) - radius(V(:, 3))) < 1e-12*r;
-            surface = surface(all(onSide(surface), 2), :);
-            corners = size(V, 1);
-            [V, T, ends] = phx.internal.Geometry.quadraticTetrahedra(V, T);
-            on = corners + find(ismember(ends, surface, "rows"));
+            [V, T, on] = phx.internal.Geometry.quadraticSurface(V, T, onSide);
             rho = sqrt(sum(V(on, 1:2).^2, 2));
             on = on(rho > 0);
             V(on, 1:2) = radius(V(on, 3)).*V(on, 1:2)./sqrt(sum(V(on, 1:2).^2, 2));

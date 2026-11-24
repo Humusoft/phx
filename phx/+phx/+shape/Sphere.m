@@ -98,25 +98,13 @@ classdef Sphere < phx.base.Shape
         %   See also phx.FlexibleBody, phx.shape.Sphere.ElementResolution,
         %   phx.shape.Sphere.generateSurfaceMesh
 
-            % Half the cells along the diameter in the core, a quarter in
-            % each shell; a core of 0.4 of the radius keeps the tetrahedra
-            % at the corners of the core least distorted
-            N = obj.ElementResolution;
-            core = max(1, round(N/2));
-            shell = max(1, round((N - core)/2));
-            [V, T] = phx.internal.Geometry.cubedBall(core, shell, 0.4);
+            [nc, m, a] = phx.internal.Geometry.cubedDivisions(obj.ElementResolution);
+            [V, T] = phx.internal.Geometry.cubedBall(nc, m, a);
             r = obj.Diameter/2;
             V = V*r;
 
-            % The edges of the faces that only one tetrahedron has lie on
-            % the surface; their middles go onto the sphere
-            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-            [faces, ~, k] = unique(F, "rows");
-            outer = faces(accumarray(k, 1) == 1, :);
-            surface = sort([outer(:, [1 2]); outer(:, [2 3]); outer(:, [1 3])], 2);
-            corners = size(V, 1);
-            [V, T, ends] = phx.internal.Geometry.quadraticTetrahedra(V, T);
-            on = corners + find(ismember(ends, surface, "rows"));
+            % The middles of the edges on the surface onto the sphere
+            [V, T, on] = phx.internal.Geometry.quadraticSurface(V, T);
             V(on, :) = r*V(on, :)./sqrt(sum(V(on, :).^2, 2));
         end
 

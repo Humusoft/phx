@@ -127,17 +127,15 @@ classdef Capsule < phx.base.Shape
                 n = [n round(h/(2*r)*n)];
             end
 
-            % Half the cells across the diameter in the core, a quarter in
-            % each side block, a core of 0.4 of the radius: the cylinder and
-            % the half balls match where they join
-            core = max(1, round(n(1)/2));
-            side = max(1, round((n(1) - core)/2));
-            [Vb, Tb] = phx.internal.Geometry.cubedHalfBall(core, max(1, round(core/2)), side, 0.4);
+            % The cylinder and the half balls of the same division match
+            % where they join
+            [nc, m, a] = phx.internal.Geometry.cubedDivisions(n(1));
+            [Vb, Tb] = phx.internal.Geometry.cubedHalfBall(nc, max(1, round(nc/2)), m, a);
             Vb = r*Vb;
             V = [Vb + [0 0 h/2]; Vb.*[1 1 -1] - [0 0 h/2]];
             T = [Tb; size(Vb, 1) + Tb];
             if h > 0
-                [Vc, Tc] = phx.internal.Geometry.cubedCylinder(core, side, max(1, n(2)), 0.4);
+                [Vc, Tc] = phx.internal.Geometry.cubedCylinder(nc, m, max(1, n(2)), a);
                 T = [T; size(V, 1) + Tc];
                 V = [V; Vc.*[r r h]];
             end
@@ -145,23 +143,13 @@ classdef Capsule < phx.base.Shape
             % The points the parts share merged, the tetrahedra turned to a
             % positive volume (the lower end is mirrored)
             [V, ~, map] = uniquetol(V, 1e-12, "ByRows", true, "DataScale", r + h);
-            T = map(T);
-            e = V(T(:, 1), :);
-            negative = dot(cross(V(T(:, 2), :) - e, V(T(:, 3), :) - e, 2), V(T(:, 4), :) - e, 2) < 0;
-            T(negative, [2 3]) = T(negative, [3 2]);
+            T = phx.internal.Geometry.orientTetrahedra(V, map(T));
 
             % The middles of the edges on the surface moved onto it: radially
             % along the cylindrical part, from the centre of the end beyond
-            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-            [faces, ~, k] = unique(F, "rows");
-            outer = faces(accumarray(k, 1) == 1, :);
-            surface = sort([outer(:, [1 2]); outer(:, [2 3]); outer(:, [1 3])], 2);
             axial = @(P) P - [0 0 1].*min(max(P(:, 3), -h/2), h/2);
             onSurface = abs(sqrt(sum(axial(V).^2, 2)) - r) < 1e-12*r;
-            surface = surface(all(onSurface(surface), 2), :);
-            corners = size(V, 1);
-            [V, T, ends] = phx.internal.Geometry.quadraticTetrahedra(V, T);
-            on = corners + find(ismember(ends, surface, "rows"));
+            [V, T, on] = phx.internal.Geometry.quadraticSurface(V, T, onSurface);
             d = axial(V(on, :));
             V(on, :) = V(on, :) - d + r*d./sqrt(sum(d.^2, 2));
             V = phx.internal.Geometry.switchZAxis(obj.Axis, V);

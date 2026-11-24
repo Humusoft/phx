@@ -176,22 +176,15 @@ classdef Tube < phx.base.Shape
             % The edges on the surface with both ends on the outer surface,
             % or both on the bore, have their middles moved radially onto it
             inner = @(z) bore(1) + (bore(2) - bore(1))*(z/h + 0.5);
-            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-            [faces, ~, k] = unique(F, "rows");
-            outer = faces(accumarray(k, 1) == 1, :);
-            surface = sort([outer(:, [1 2]); outer(:, [2 3]); outer(:, [1 3])], 2);
             rho = sqrt(sum(V(:, 1:2).^2, 2));
             onBore = abs(rho - inner(V(:, 3))) < 1e-12*(max(bore) + t);
             onOutside = abs(rho - inner(V(:, 3)) - t) < 1e-12*(max(bore) + t);
-            bores = surface(all(onBore(surface), 2), :);
-            outsides = surface(all(onOutside(surface), 2), :);
-            corners = size(V, 1);
-            [V, T, ends] = phx.internal.Geometry.quadraticTetrahedra(V, T);
-            for part = {bores, 0; outsides, t}'
-                on = corners + find(ismember(ends, part{1}, "rows"));
-                rho = sqrt(sum(V(on, 1:2).^2, 2));
-                on = on(rho > 0);
-                V(on, 1:2) = (inner(V(on, 3)) + part{2}).*V(on, 1:2)./sqrt(sum(V(on, 1:2).^2, 2));
+            [V, T, on, ends] = phx.internal.Geometry.quadraticSurface(V, T, onBore | onOutside);
+            for part = {onBore, 0; onOutside, t}'
+                m = on(all(part{1}(ends), 2));
+                rho = sqrt(sum(V(m, 1:2).^2, 2));
+                m = m(rho > 0);
+                V(m, 1:2) = (inner(V(m, 3)) + part{2}).*V(m, 1:2)./sqrt(sum(V(m, 1:2).^2, 2));
             end
             V = phx.internal.Geometry.switchZAxis(obj.Axis, V);
         end

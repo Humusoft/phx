@@ -180,6 +180,25 @@ classdef tShapeMesh < PhxTestCase
             tc.verifyEqual(tc.layers(phx.shape.Cylinder("Diameter", 0.5, "Height", 1, "ElementResolution", [4 6])), 6);
         end
 
+        function cylinderSurfaceMeshSpreadsItsVertices(tc)
+            % A closed surface facing out, its vertices on the cylinder, a
+            % ring wherever a cone of equal diameters has one, and spread
+            % evenly enough that their mean lies near the centroid
+            s = phx.shape.Cylinder("Diameter", 0.4, "Height", 1, "ElementResolution", 4);
+            [V, F] = s.generateSurfaceMesh;
+            E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
+            [~, ~, k] = unique(E, "rows");
+            tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
+            tc.verifyEqual(unique(F(:))', 1:size(V, 1));
+            enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+            tc.verifyGreaterThan(enclosed, 0.9*pi*0.2^2, "Wound outwards, close to the cylinder.");
+            rho = vecnorm(V(:, 1:2), 2, 2);
+            tc.verifyTrue(all(abs(rho - 0.2) < 1e-12 | abs(abs(V(:, 3)) - 0.5) < 1e-12), "Every vertex on the cylinder.");
+            [Vc, Fc] = phx.shape.Cone("Diameter", [0.4 0.4], "Height", 1, "ElementResolution", 4).generateSurfaceMesh;
+            tc.verifyEqual({V, F}, {Vc, Fc}, "AbsTol", 1e-15, "The same rings as a cone of equal diameters.");
+            tc.verifyEqual(mean(V(:, 3)), 0, "AbsTol", 1e-12);
+        end
+
         function cylinderMeshFollowsItsAxis(tc)
             [V, T] = phx.shape.Cylinder("Diameter", 0.4, "Height", 1, "Axis", "x").generateVolumetricMesh;
             [lo, hi] = bounds(V, 1);
@@ -447,6 +466,26 @@ classdef tShapeMesh < PhxTestCase
             end
         end
 
+        function revolutionRimMiddlesLieOnTheRim(tc)
+            % The middles of the edges around a ring at a corner of the
+            % profile lie on that ring, not on the end face: a coarse
+            % cylinder (6 sectors) keeps nearly its volume
+            [V, T] = phx.shape.Revolution("Profile", [-0.5 0; -0.5 0.15; 0.5 0.15; 0.5 0], ...
+                "ElementResolution", 2).generateVolumetricMesh;
+            rho = vecnorm(V(:, 1:2), 2, 2);
+            onRim = abs(rho - 0.15) < 1e-12 & abs(abs(V(:, 3)) - 0.5) < 1e-12;
+            ends = [1 2; 2 3; 1 3; 1 4; 2 4; 3 4];
+            middles = cell(6, 1);
+            for e = 1:6
+                around = all(onRim(T(:, ends(e, :))), 2) & V(T(:, ends(e, 1)), 3) == V(T(:, ends(e, 2)), 3);
+                middles{e} = T(around, 4 + e);
+            end
+            middles = vertcat(middles{:});
+            tc.assertNotEmpty(middles);
+            tc.verifyEqual(rho(middles), repmat(0.15, size(middles)), "AbsTol", 1e-12);
+            tc.verifyEqual(sum(phx.internal.Geometry.tetrahedraVolumes(V, T)), pi*0.15^2, "RelTol", 0.005);
+        end
+
         function revolutionResolutionCutsTheSection(tc)
             % A scalar is the number of cells across the typical thickness
             % of the section, the diameter of a solid cylinder, with as
@@ -524,10 +563,147 @@ classdef tShapeMesh < PhxTestCase
             end
         end
 
+        function extrusionVolumetricMeshFillsTheSolid(tc)
+            % Straight, tapered, bent at a corner and swept along an arc:
+            % positive tetrahedra with matching faces, every vertex used,
+            % and close to the volume of the solid
+            square = 0.05*[-1 -1; 1 -1; 1 1; -1 1];
+            a = linspace(0, pi, 30)';
+            cases = {
+                "bar", {"Spine", [0 0 0; 0 0 1]}, 2, 0.01
+                "tapered", {"Spine", [0 0 0; 0 0 0.5], "Scale", [1 1; 0.4 0.6]}, 2, 0.005*(1 - 0.5 + 0.08)
+                "L bend", {"Spine", [0 0 0; 0.5 0 0; 0.5 0.5 0]}, 2, NaN
+                "arc", {"Spine", [cos(a) sin(a) zeros(30, 1)]}, [2 12], pi*1*0.01      % Pappus
+                };
+            for c = 1:size(cases, 1)
+                s = phx.shape.Extrusion("Profile", square, cases{c, 2}{:}, "ElementResolution", cases{c, 3});
+                [V, T] = s.generateVolumetricMesh;
+                tc.verifyEqual(size(T, 2), 10);
+                tc.verifyGreaterThan(min(tc.volumes(V, T)), 0, cases{c, 1});
+                F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
+                [~, ~, k] = unique(F, "rows");
+                tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2, cases{c, 1});
+                tc.verifyEqual(unique(T(:))', 1:size(V, 1));
+                volume = cases{c, 4};
+                if isnan(volume)
+                    volume = s.computeVolume;
+                end
+                tc.verifyEqual(sum(phx.internal.Geometry.tetrahedraVolumes(V, T)), volume, "RelTol", 0.002, cases{c, 1});
+            end
+        end
+
+        function extrusionMiddlesFollowTheSpine(tc)
+            % Straight, the middles of the edges lie halfway; along an arc,
+            % those on the outer side lie on its circle
+            square = 0.05*[-1 -1; 1 -1; 1 1; -1 1];
+            [V, T] = phx.shape.Extrusion("Spine", [0 0 0; 0 0 1], "Profile", square).generateVolumetricMesh;
+            ends = [1 2; 2 3; 1 3; 1 4; 2 4; 3 4];
+            E = [reshape(T(:, ends(:, 1)), [], 1) reshape(T(:, ends(:, 2)), [], 1)];
+            middle = reshape(T(:, 5:10), [], 1);
+            tc.verifyEqual(V(middle, :), (V(E(:, 1), :) + V(E(:, 2), :))/2, "AbsTol", 1e-15);
+            a = linspace(0, pi, 61)';
+            [V, T] = phx.shape.Extrusion("Spine", [cos(a) sin(a) zeros(61, 1)], "Profile", square, ...
+                "ElementResolution", [2 6]).generateVolumetricMesh;
+            rho = vecnorm(V(:, 1:2), 2, 2);
+            outer = abs(rho(T(:, 1:4)) - 1.05) < 1e-12;
+            middles = cell(6, 1);
+            for e = 1:6
+                middles{e} = T(all(outer(:, ends(e, :)), 2), 4 + e);
+            end
+            middles = vertcat(middles{:});
+            tc.assertNotEmpty(middles);
+            tc.verifyLessThan(max(abs(rho(middles) - 1.05)), 1e-12, ...
+                "The middles on the outer side on its circle, not on a chord.");
+        end
+
+        function extrusionResolutionCutsTheProfile(tc)
+            % A scalar is the number of cells across the typical thickness
+            % of the profile, with layers about as long along the spine; a
+            % vector gives the layers along the whole spine, at least one
+            % per straight piece between bends. Counted by the distinct
+            % heights of the corners and by the corners per layer.
+            square = 0.05*[-1 -1; 1 -1; 1 1; -1 1];
+            s = phx.shape.Extrusion("Spine", [0 0 0; 0 0 1], "Profile", square);
+            tc.verifyEqual(s.ElementResolution, 2, "Two cells across by default.");
+            [V, T] = s.generateVolumetricMesh;
+            C = V(unique(T(:, 1:4)), :);
+            tc.verifyEqual(numel(uniquetol(C(:, 3), 1e-9)), 21, "Layers 0.05 long.");
+            perLayer = nnz(abs(C(:, 3)) < 1e-12);
+            tc.verifyEqual(size(C, 1), 21*perLayer);
+            s.ElementResolution = [2 5];
+            [V, T] = s.generateVolumetricMesh;
+            tc.verifyEqual(numel(uniquetol(V(unique(T(:, 1:4)), 3), 1e-9)), 6);
+            [V, T] = phx.shape.Extrusion("Spine", [0 0 0; 0.5 0 0; 0.5 0.5 0], "Profile", square, ...
+                "ElementResolution", [2 4]).generateVolumetricMesh;
+            tc.verifyEqual(numel(unique(T(:, 1:4))), 5*perLayer, "Two layers on each leg.");
+            tc.verifyTrue(any(all(abs(V - [0.5 0 0]) < 1e-12, 2)), "A layer at the bend.");
+        end
+
+        function extrusionResolutionIsValidated(tc)
+            for bad = {[1 2 3], 0, 1.5, [2 0], NaN, []}
+                tc.verifyError(@() phx.shape.Extrusion("ElementResolution", bad{1}), "phx:Extrusion:badResolution");
+            end
+            empty = phx.shape.Extrusion();
+            tc.verifyError(@() empty.generateVolumetricMesh, "phx:Extrusion:noSection");
+            tc.verifyError(@() empty.generateSurfaceMesh, "phx:Extrusion:noSection");
+        end
+
+        function extrusionZeroScaleCollapses(tc)
+            % A profile scaled to a line or a point at an end: the
+            % tetrahedra left without volume dropped, the rest a wedge or a
+            % pyramid of matching faces
+            square = 0.05*[-1 -1; 1 -1; 1 1; -1 1];
+            for c = {[0 1; 1 1], 0.01/2; [0 0; 1 1], 0.01/3}'
+                [V, T] = phx.shape.Extrusion("Spine", [0 0 0; 0 0 1], "Profile", square, ...
+                    "Scale", c{1}).generateVolumetricMesh;
+                tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
+                F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
+                [~, ~, k] = unique(F, "rows");
+                tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2);
+                % Less only the slivers flattened at the collapsed end
+                tc.verifyEqual(sum(phx.internal.Geometry.tetrahedraVolumes(V, T)), c{2}, "RelTol", 1e-3);
+            end
+        end
+
+        function extrusionFoldedSpineIsAnError(tc)
+            % A spine that bends more sharply than the profile is wide
+            a = linspace(0, pi, 30)';
+            s = phx.shape.Extrusion("Spine", 0.05*[cos(a) sin(a) zeros(30, 1)], ...
+                "Profile", 0.1*[-1 -1; 1 -1; 1 1; -1 1], "ElementResolution", [2 20]);
+            tc.verifyError(@() s.generateVolumetricMesh, "phx:Extrusion:folded");
+        end
+
+        function extrusionSurfaceMeshClosesAroundTheSolid(tc)
+            % The boundary of the volumetric mesh: closed, facing out, close
+            % to the volume, its vertices about the size of the cells apart
+            square = 0.05*[-1 -1; 1 -1; 1 1; -1 1];
+            for spine = {[0 0 0; 0 0 1], [0 0 0; 0.5 0 0; 0.5 0.5 0]}
+                s = phx.shape.Extrusion("Spine", spine{1}, "Profile", square);
+                [V, F] = s.generateSurfaceMesh;
+                E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
+                [edges, ~, k] = unique(E, "rows");
+                tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
+                tc.verifyEqual(unique(F(:))', 1:size(V, 1));
+                enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+                tc.verifyEqual(enclosed, s.computeVolume, "RelTol", 1e-9, "Wound outwards.");
+                L = vecnorm(V(edges(:, 1), :) - V(edges(:, 2), :), 2, 2);
+                tc.verifyLessThan(max(L), 0.05*sqrt(5) + 1e-9, "Cells about 0.05 long.");
+            end
+        end
+
+        function extrusionMeshFollowsItsAxis(tc)
+            s = phx.shape.Extrusion("Spine", [0 0 -0.5; 0 0 0.5], "Profile", 0.1*[-1 -2; 1 -2; 1 2; -1 2], "Axis", "x");
+            [V, T] = s.generateVolumetricMesh;
+            [lo, hi] = bounds(V, 1);
+            tc.verifyEqual([lo(1) hi(1)], [-0.5 0.5], "AbsTol", 1e-12, "The spine along x.");
+            tc.verifyEqual(sort(hi(2:3) - lo(2:3)), [0.2 0.4], "AbsTol", 1e-12);
+            tc.verifyGreaterThan(min(tc.volumes(V, T)), 0, "Turned, not mirrored.");
+        end
+
         function shapesWithoutAMeshSayNo(tc)
-            % The shapes whose meshes come in a future release, and one that
+            % The shape whose mesh comes in a future release, and one that
             % generates none
-            for s = {tc.tetrahedron, phx.shape.Extrusion(), phx.shape.Rock()}
+            for s = {tc.tetrahedron, phx.shape.Rock()}
                 tc.verifyError(@() s{1}.generateVolumetricMesh, "phx:Shape:noVolumetricMesh");
                 tc.verifyError(@() s{1}.generateSurfaceMesh, "phx:Shape:noSurfaceMesh");
             end

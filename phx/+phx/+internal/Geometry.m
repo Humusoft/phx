@@ -279,6 +279,73 @@ classdef Geometry
             V = [V; (V(ends(:, 1), :) + V(ends(:, 2), :))/2];
         end
 
+        function [T, flipped] = orientTetrahedra(V, T)
+            % Tetrahedra (Kx4) turned to a positive volume; those with a
+            % corner twice, or without volume (below 1e-12 of the largest),
+            % dropped. flipped marks the kept ones that had to be turned.
+            sorted = sort(T, 2);
+            e = V(T(:, 1), :);
+            volume = dot(cross(V(T(:, 2), :) - e, V(T(:, 3), :) - e, 2), V(T(:, 4), :) - e, 2);
+            keep = all(diff(sorted, 1, 2) > 0, 2) & abs(volume) > 1e-12*max(abs(volume));
+            T = T(keep, :);
+            flipped = volume(keep) < 0;
+            T(flipped, [2 3]) = T(flipped, [3 2]);
+        end
+
+        function [V, T, on, ends] = quadraticSurface(V, T, onSurface)
+            % Kx10 quadratic tetrahedra of Kx4 ones (quadraticTetrahedra),
+            % and the vertices in the middles of the edges on the surface,
+            % for the caller to move onto a curved one: their indices on
+            % and the corners at the ends of each such edge (rows of ends).
+            % onSurface (one logical per corner) narrows them to the edges
+            % with both ends marked.
+            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
+            [faces, ~, k] = unique(F, "rows");
+            outer = faces(accumarray(k, 1) == 1, :);
+            surface = unique(sort([outer(:, [1 2]); outer(:, [2 3]); outer(:, [1 3])], 2), "rows");
+            if nargin > 2
+                surface = surface(all(onSurface(surface), 2), :);
+            end
+            corners = size(V, 1);
+            [V, T, ends] = phx.internal.Geometry.quadraticTetrahedra(V, T);
+            k = find(ismember(ends, surface, "rows"));
+            on = corners + k;
+            ends = ends(k, :);
+        end
+
+        function [C, distance] = closestOnPolyline(polyline, Q)
+            % Closest points C on a polyline (Mx2; repeat its first point
+            % to close it) to the points Q (Nx2), and their distances
+            C = Q;
+            distance = inf(size(Q, 1), 1);
+            for k = 1:size(polyline, 1) - 1
+                a = polyline(k, :);
+                e = polyline(k + 1, :) - a;
+                if ~any(e)
+                    continue
+                end
+                along = max(0, min(1, ((Q - a)*e')/sum(e.^2)));
+                c = a + along.*e;
+                d = vecnorm(Q - c, 2, 2);
+                closer = d < distance;
+                distance(closer) = d(closer);
+                C(closer, :) = c(closer, :);
+            end
+        end
+
+        function [nc, m, a] = cubedDivisions(n)
+            % Division of an O-grid (cubedBall, cubedHalfBall,
+            % cubedCylinder) with about n cells across the diameter: nc
+            % cells along the side of the core, half of them, m layers in
+            % each block around it, a quarter, and a core of half side a =
+            % 0.4 of the radius, which keeps the tetrahedra at its corners
+            % least distorted (a smallest mean ratio of about 0.38; a core of
+            % 0.5 drops it to 0.18-0.27)
+            nc = max(1, round(n/2));
+            m = max(1, round((n - nc)/2));
+            a = 0.4;
+        end
+
         function volume = tetrahedraVolumes(V, T)
             % Volumes of Kx4 tetrahedra, or of Kx10 quadratic ones (corners,
             % then the edges 12 23 13 14 24 34) whose edges may be curved,
@@ -376,12 +443,7 @@ classdef Geometry
             % of a sharp cone into one, and the tetrahedra that lost a corner
             % so dropped
             [V, ~, map] = uniquetol(V, 1e-12, "ByRows", true, "DataScale", 1);
-            T = map(T);
-            S = sort(T, 2);
-            T = T(all(diff(S, 1, 2) > 0, 2), :);
-            e = V(T(:, 1), :);
-            negative = dot(cross(V(T(:, 2), :) - e, V(T(:, 3), :) - e, 2), V(T(:, 4), :) - e, 2) < 0;
-            T(negative, [2 3]) = T(negative, [3 2]);
+            T = phx.internal.Geometry.orientTetrahedra(V, map(T));
         end
 
         function [V, F] = ringSurface(profile, spacing)
@@ -528,12 +590,7 @@ classdef Geometry
             % A closed bore merges its points on the axis; the tetrahedra
             % that lost a corner so are dropped
             [V, ~, map] = uniquetol(V, 1e-12, "ByRows", true, "DataScale", max([bore + thickness, height]));
-            T = map(T);
-            S = sort(T, 2);
-            T = T(all(diff(S, 1, 2) > 0, 2), :);
-            e = V(T(:, 1), :);
-            negative = dot(cross(V(T(:, 2), :) - e, V(T(:, 3), :) - e, 2), V(T(:, 4), :) - e, 2) < 0;
-            T(negative, [2 3]) = T(negative, [3 2]);
+            T = phx.internal.Geometry.orientTetrahedra(V, map(T));
         end
 
         function [V, T] = cubedHalfBall(nc, kc, m, a)
@@ -575,10 +632,7 @@ classdef Geometry
 
             % The points the core and the blocks share merged
             [V, ~, map] = uniquetol(V, 1e-12, "ByRows", true, "DataScale", 1);
-            T = map(T);
-            e = V(T(:, 1), :);
-            negative = dot(cross(V(T(:, 2), :) - e, V(T(:, 3), :) - e, 2), V(T(:, 4), :) - e, 2) < 0;
-            T(negative, [2 3]) = T(negative, [3 2]);
+            T = phx.internal.Geometry.orientTetrahedra(V, map(T));
         end
 
         function [V, T] = cubedBall(nc, m, a)
@@ -622,10 +676,7 @@ classdef Geometry
 
             % The points the core and the blocks share merged
             [V, ~, map] = uniquetol(V, 1e-12, "ByRows", true, "DataScale", 1);
-            T = map(T);
-            e = V(T(:, 1), :);
-            negative = dot(cross(V(T(:, 2), :) - e, V(T(:, 3), :) - e, 2), V(T(:, 4), :) - e, 2) < 0;
-            T(negative, [2 3]) = T(negative, [3 2]);
+            T = phx.internal.Geometry.orientTetrahedra(V, map(T));
         end
 
         function t = sectionThickness(loop)
@@ -725,13 +776,7 @@ classdef Geometry
             x(2:2:end, :) = x(2:2:end, :) + h/2;
             I = [x(:) y(:)];
             I = I(inpolygon(I(:, 1), I(:, 2), B(:, 1), B(:, 2)), :);
-            A = B;
-            E = circshift(B, -1) - B;
-            distance = inf(size(I, 1), 1);
-            for k = 1:M
-                along = max(0, min(1, ((I - A(k, :))*E(k, :)')/sum(E(k, :).^2)));
-                distance = min(distance, vecnorm(I - (A(k, :) + along.*E(k, :)), 2, 2));
-            end
+            [~, distance] = phx.internal.Geometry.closestOnPolyline([B; B(1, :)], I);
             P = [B; I(distance > 0.55*h, :)];
 
             % Smoothing: each inner point to the mean of its neighbours,
@@ -758,6 +803,26 @@ classdef Geometry
             tri = reshape(k, [], 3);
         end
 
+        function T = prismTetrahedra(prisms)
+            % Three tetrahedra of each prism (rows of Kx6 vertex indices,
+            % a triangle and the triangle it is swept into, corner by
+            % corner), split by the diagonals from the smallest index on
+            % each of its quadrilateral faces (Dompierre et al.), so that
+            % neighbouring prisms share their face diagonals. The prism is
+            % renumbered so that its smallest index is the first corner,
+            % then split by the smaller index of the diagonals of the face
+            % opposite to it. The tetrahedra are not oriented.
+            perm = [1 2 3 4 5 6; 2 3 1 5 6 4; 3 1 2 6 4 5; 4 6 5 1 3 2; 5 4 6 2 1 3; 6 5 4 3 2 1];
+            [~, m] = min(prisms, [], 2);
+            q = zeros(size(prisms));
+            for j = 1:6
+                q(m == j, :) = prisms(m == j, perm(j, :));
+            end
+            first = min(q(:, 2), q(:, 6)) < min(q(:, 3), q(:, 5));
+            T = [q(first, [1 2 3 6]); q(first, [1 2 6 5]); q(first, [1 5 6 4]);
+                q(~first, [1 2 3 5]); q(~first, [1 5 3 6]); q(~first, [1 5 6 4])];
+        end
+
         function [V, T] = revolvedTetrahedra(P, tri, S)
             % Tetrahedra of a 2D triangulation of a section [r z] (points
             % P, triangles tri) revolved about z in S sectors. Each triangle
@@ -782,29 +847,8 @@ classdef Geometry
             next = [2:S 1];
             prisms = [reshape(id(tri(:, 1), :), [], 1) reshape(id(tri(:, 2), :), [], 1) reshape(id(tri(:, 3), :), [], 1) ...
                 reshape(id(tri(:, 1), next), [], 1) reshape(id(tri(:, 2), next), [], 1) reshape(id(tri(:, 3), next), [], 1)];
-
-            % Renumbered so that the smallest index is the first corner,
-            % then split by the smaller index of the diagonals of the face
-            % opposite to it
-            perm = [1 2 3 4 5 6; 2 3 1 5 6 4; 3 1 2 6 4 5; 4 6 5 1 3 2; 5 4 6 2 1 3; 6 5 4 3 2 1];
-            [~, m] = min(prisms, [], 2);
-            q = zeros(size(prisms));
-            for j = 1:6
-                q(m == j, :) = prisms(m == j, perm(j, :));
-            end
-            first = min(q(:, 2), q(:, 6)) < min(q(:, 3), q(:, 5));
-            T = [q(first, [1 2 3 6]); q(first, [1 2 6 5]); q(first, [1 5 6 4]);
-                q(~first, [1 2 3 5]); q(~first, [1 5 3 6]); q(~first, [1 5 6 4])];
-
-            % Tetrahedra with a corner twice (on the axis) or flat dropped
-            sorted = sort(T, 2);
-            T = T(all(diff(sorted, 1, 2) > 0, 2), :);
-            e = V(T(:, 1), :);
-            volume = dot(cross(V(T(:, 2), :) - e, V(T(:, 3), :) - e, 2), V(T(:, 4), :) - e, 2);
-            keep = abs(volume) > 1e-12*max(abs(volume));
-            T = T(keep, :);
-            negative = volume(keep) < 0;
-            T(negative, [2 3]) = T(negative, [3 2]);
+            T = phx.internal.Geometry.prismTetrahedra(prisms);
+            T = phx.internal.Geometry.orientTetrahedra(V, T);   % those on the axis dropped
         end
 
         function [V, N, F, T] = rock(ASize, Roundness)
@@ -1035,41 +1079,11 @@ classdef Geometry
             % (row-vector convention: local basis -> rows of R)
             lp = Segments + 1;
 
-            % Per-point tangents: at interior vertices the normalized average of
-            % the incoming and outgoing segment directions (a miter), so the plane
-            % bisects each bend instead of leaning fully onto one segment. That
-            % halves the tilt of a section at a sharp corner and stops a steeply
-            % tilted ring from crossing its neighbour and pinching the swept tube
-            % into a blade. End points use their single adjacent segment.
-            D = Spine(2:nS, :) - Spine(1:nS - 1, :);
-            D = D./vecnorm(D, 2, 2);                 % unit segment directions
-            Tg = [D(1, :); zeros(nS - 2, 3); D(nS - 1, :)];
-            for i = 2:nS - 1
-                t = D(i - 1, :) + D(i, :);
-                if norm(t) < 1e-9
-                    t = D(i, :);                     % ~180 deg reversal fallback
-                end
-                Tg(i, :) = t/norm(t);
-            end
-
-            % Build each frame from its tangent and a fixed world up-reference
-            % (+Z, falling back to +X where the tangent runs along +-Z). Anchoring
-            % the roll to a global direction - rather than parallel-transporting
-            % it point to point - keeps a non-circular profile from slowly rolling
-            % about the tangent along a curved or helical spine, so e.g. a
-            % screw flight stays a regular screw instead of a warped one. Then
-            % place a scaled, translated ring per point, and its normals
-            % through the same frame.
+            % Place a scaled, translated ring per point, and its normals
+            % through the same frame (see spineFrames)
+            [Tg, U, W] = phx.internal.Geometry.spineFrames(Spine);
             for i = 1:nS
-                p = Tg(i, :);
-                ref = [0 0 1];
-                if abs(p*ref') > 1 - 1e-6
-                    ref = [1 0 0];                   % tangent along world +-Z
-                end
-                row2 = cross(ref, p);
-                row2 = row2/norm(row2);
-                row3 = cross(p, row2);
-                R = [p; row2; row3];
+                R = [Tg(i, :); U(i, :); W(i, :)];
                 V = vertcat(V, v0.*Scale(i, :)*R + Spine(i, :));
                 N = vertcat(N, n0*R);
                 T = vertcat(T, t0 + [0 tY(i)]);
@@ -1099,6 +1113,52 @@ classdef Geometry
                 N = [N; repmat(Tg(nS, :), lp, 1)];
                 T = [T; T(nV - lp + 1:nV, :)];
                 F = [F; cf + nV];
+            end
+        end
+
+        function [Tg, U, W] = spineFrames(Spine)
+            % Frames of the rings of an extrusion at the points of its spine
+            % (Nx3): the tangents Tg and the directions U and W in which the
+            % first and the second profile coordinate run, rows of unit
+            % vectors, a right-handed frame [Tg; U; W] per point.
+            %
+            % At interior points the tangent is the normalized average of the
+            % incoming and outgoing segment directions (a miter), so the plane
+            % bisects each bend instead of leaning fully onto one segment.
+            % That halves the tilt of a section at a sharp corner and stops a
+            % steeply tilted ring from crossing its neighbour and pinching the
+            % swept tube into a blade. End points use their single adjacent
+            % segment.
+            %
+            % Each frame is built from its tangent and a fixed world
+            % up-reference (+Z, falling back to +X where the tangent runs
+            % along +-Z). Anchoring the roll to a global direction - rather
+            % than parallel-transporting it point to point - keeps a
+            % non-circular profile from slowly rolling about the tangent along
+            % a curved or helical spine, so e.g. a screw flight stays a
+            % regular screw instead of a warped one.
+            nS = size(Spine, 1);
+            D = Spine(2:nS, :) - Spine(1:nS - 1, :);
+            D = D./vecnorm(D, 2, 2);                 % unit segment directions
+            Tg = [D(1, :); zeros(nS - 2, 3); D(nS - 1, :)];
+            for i = 2:nS - 1
+                t = D(i - 1, :) + D(i, :);
+                if norm(t) < 1e-9
+                    t = D(i, :);                     % ~180 deg reversal fallback
+                end
+                Tg(i, :) = t/norm(t);
+            end
+            U = zeros(nS, 3);
+            W = zeros(nS, 3);
+            for i = 1:nS
+                p = Tg(i, :);
+                ref = [0 0 1];
+                if abs(p*ref') > 1 - 1e-6
+                    ref = [1 0 0];                   % tangent along world +-Z
+                end
+                u = cross(ref, p);
+                U(i, :) = u/norm(u);
+                W(i, :) = cross(p, U(i, :));
             end
         end
 

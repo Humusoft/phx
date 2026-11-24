@@ -9,8 +9,8 @@ classdef Cylinder < phx.base.Shape
 %
 %   As the Shape of a phx.FlexibleBody, the cylinder is filled with a mesh
 %   of tetrahedra (generateVolumetricMesh); as the Shape of a phx.SoftBody,
-%   it is covered with the surface of that mesh (generateSurfaceMesh). The
-%   ElementResolution sets how fine they are.
+%   it is covered with rings of evenly spaced vertices
+%   (generateSurfaceMesh). The ElementResolution sets how fine they are.
 %
 %   phx.shape.Cylinder() creates a shape with default parameters.
 %
@@ -117,25 +117,43 @@ classdef Cylinder < phx.base.Shape
                 n = max(1, round([2*r h]*n/min(2*r, h)));
             end
 
-            % Half the cells across the diameter in the core, a quarter in
-            % each side block; a core of 0.4 of the radius, as in a sphere
-            core = max(1, round(n(1)/2));
-            side = max(1, round((n(1) - core)/2));
-            [V, T] = phx.internal.Geometry.cubedCylinder(core, side, n(2), 0.4);
+            [nc, m, a] = phx.internal.Geometry.cubedDivisions(n(1));
+            [V, T] = phx.internal.Geometry.cubedCylinder(nc, m, n(2), a);
             V = V.*[r r h];
 
             % The edges on the surface with both ends on the curved side
             % have their middles moved radially onto it
-            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-            [faces, ~, k] = unique(F, "rows");
-            outer = faces(accumarray(k, 1) == 1, :);
-            surface = sort([outer(:, [1 2]); outer(:, [2 3]); outer(:, [1 3])], 2);
             onSide = abs(sqrt(sum(V(:, 1:2).^2, 2)) - r) < 1e-12*r;
-            surface = surface(all(onSide(surface), 2), :);
-            corners = size(V, 1);
-            [V, T, ends] = phx.internal.Geometry.quadraticTetrahedra(V, T);
-            on = corners + find(ismember(ends, surface, "rows"));
+            [V, T, on] = phx.internal.Geometry.quadraticSurface(V, T, onSide);
             V(on, 1:2) = r*V(on, 1:2)./sqrt(sum(V(on, 1:2).^2, 2));
+            V = phx.internal.Geometry.switchZAxis(obj.Axis, V);
+        end
+
+        function [V, F] = generateSurfaceMesh(obj)
+        %generateSurfaceMesh Returns a triangle mesh of the surface of the cylinder.
+        %
+        %   [V, F] = generateSurfaceMesh(cylinder) returns a triangle mesh of
+        %   the surface of the cylinder, as phx.SoftBody takes it: its
+        %   vertices V (Nx3, in the shape frame) and its triangles F (Mx3
+        %   vertex indices, counter-clockwise seen from outside). The side
+        %   and the ends are covered by rings of vertices, each with as many
+        %   as its circumference takes, so that the vertices are spaced
+        %   about evenly as ElementResolution sets and a soft body spreads
+        %   its mass evenly over the surface.
+        %
+        %   See also phx.SoftBody, phx.shape.Cylinder.ElementResolution,
+        %   phx.shape.Cylinder.generateVolumetricMesh
+
+            r = obj.Diameter/2;
+            h = obj.Height;
+            n = obj.ElementResolution;
+            if isscalar(n)
+                spacing = min(2*r, h)/n;
+            else
+                spacing = [h/n(2) 2*r/n(1)];
+            end
+            profile = [0 -h/2; r -h/2; r h/2; 0 h/2];
+            [V, F] = phx.internal.Geometry.ringSurface(profile, spacing);
             V = phx.internal.Geometry.switchZAxis(obj.Axis, V);
         end
     end
