@@ -2818,6 +2818,29 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyError(@() phxEngine('set', w(2), h4, 'plasticity', [yield 0]), "phx:engine:unsupported");
             tc.verifyError(@() phxEngine('get', w(2), h4, 'plasticstrain'), "phx:engine:unsupported");
         end
+
+        function flexibleBodyMeetsStaticAndKinematicBodiesAlike(tc)
+            % A flexible body of quadratic tetrahedra stands on the floor
+            % under a plate that overlaps its top vertex by 1 cm: a static
+            % and a kinematic plate alike push the vertex down to their
+            % face. Driven down, the kinematic plate presses the body
+            % further, and the vertex follows it.
+            [V, F, T] = tEngineProtocol.tetrahedronMesh(10);
+            for type = [0 1]
+                w = tc.newWorld;
+                tc.addFloor(w);
+                h = phxEngine('add', w, 'flexiblebody', V, F, tEngineProtocol.pose([0 0 0]), 1, [1e5 0.3], T);
+                plate = tc.addBox(w, type, [0 0 0.19 + 0.025], [0.6 0.6 0.05]);
+                tc.settle(w, 0.2);
+                X = phxEngine('get', w, h, 'vertices');
+                tc.verifyEqual(X(3, 4), 0.19, "AbsTol", 1e-3, ...
+                    sprintf("The plate holds the top vertex down (type %d).", type));
+            end
+            phxEngine('set', w, plate, 'linvel', [0 0 -0.05]);
+            tc.settle(w, 0.5);
+            X = phxEngine('get', w, h, 'vertices');
+            tc.verifyEqual(X(3, 4), 0.19 - 0.025, "AbsTol", 2e-3, "The top vertex follows the kinematic plate down.");
+        end
     end
 
     % Particle groups
