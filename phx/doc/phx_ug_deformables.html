@@ -122,7 +122,8 @@ thinnest section and cuts the rest of the shape into cells as close to cubes as 
 gives the number of cells in each direction of the shape and lets the cells be longer in one of them.
 Each cell is split into tetrahedra. A solid of revolution or an extrusion has no single thinnest
 section: it counts the cells across the typical thickness of its section or profile, so that a sharp
-edge or a thin rim of the profile does not make every cell small.</p>
+edge or a thin rim of the profile does not make every cell small. A triangle mesh of any shape divides
+its bounding box, counting the cells across its longest side.</p>
 
 <table class="phx-tbl">
 <tr><th>Shape</th><th>A number counts the cells across</th><th>A vector</th><th>Default</th></tr>
@@ -134,6 +135,7 @@ edge or a thin rim of the profile does not make every cell small.</p>
 <tr><td class="name"><a href="phx.shape.Tube.html">Tube</a></td><td>the smaller of the wall and the height</td><td><code class="phx-inline">[across around along]</code></td><td><code class="phx-inline">[1 24 8]</code></td></tr>
 <tr><td class="name"><a href="phx.shape.Revolution.html">Revolution</a></td><td>the typical thickness of the section (a solid taken across the axis)</td><td><code class="phx-inline">[across sectors]</code></td><td>2</td></tr>
 <tr><td class="name"><a href="phx.shape.Extrusion.html">Extrusion</a></td><td>the typical thickness of the profile (at its mean scale)</td><td><code class="phx-inline">[across layers]</code></td><td>2</td></tr>
+<tr><td class="name"><a href="phx.shape.Mesh.html">Mesh</a></td><td>the longest side of the bounding box</td><td><code class="phx-inline">[nx ny nz]</code></td><td>24</td></tr>
 </table>
 
 <p>The defaults are chosen for flexible bodies, which cost far more per step than soft ones; they
@@ -162,9 +164,17 @@ sim.step(2, 400);</pre>
 
 <p>The shapes generate the meshes with <code class="phx-inline">generateVolumetricMesh</code> and
 <code class="phx-inline">generateSurfaceMesh</code>, which you can also call yourself, for example to
-scale a sphere into an ellipsoid before handing its vertices to a soft body.
-<a href="phx.shape.Mesh.html">Mesh</a> generates its meshes in a future release; until then,
-mesh such a part with PDE Toolbox and give it as <code class="phx-inline">"Mesh"</code>:</p>
+scale a sphere into an ellipsoid before handing its vertices to a soft body.</p>
+
+<p>A triangle mesh, such as an STL file given as a <a href="phx.shape.Mesh.html">Mesh</a> shape, is
+filled by a basic method meant for solid parts, such as an animal or a chunky machine part: a grid of
+cells over its bounding box, those inside kept and moved onto the surface next to it. The default
+gives an elongated solid a few thousand tetrahedra; a compact one, which fills more of its box, takes
+more, so give it a smaller <code class="phx-inline">ElementResolution</code>. Parts thinner than about
+a cell, such as thin legs or fins, are left out, and sharp edges come out rounded, so the mass of the
+flexible body, which follows its tetrahedra, may fall short of that of the triangle mesh. A thin-walled
+part, or one that needs the exact surface, is best meshed by a dedicated tool: mesh it with PDE
+Toolbox and give it as <code class="phx-inline">"Mesh"</code>:</p>
 
 <pre class="phx-code">gm = generateMesh(fegeometry(<span class="str">"part.stl"</span>), Hmax=0.01);    <span class="cmt">% STL in metres, or scale it first</span>
 part = phx.FlexibleBody(gca, <span class="str">"Mesh"</span>, gm, <span class="str">"YoungsModulus"</span>, 1e6);</pre>

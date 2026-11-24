@@ -368,10 +368,10 @@ gravel.add(Pnew); gravel.remove(gravel.CurrentVertices(:, 3) < -1);   % world; a
   least 3 vertices not on one line) and connect joints, springs and forces to that body.
 - `"Shape"` meshes a `phx.shape.*` object or a `{name, args...}` cell (not together with
   a mesh). `Box`, `Sphere`, `Cylinder`, `Cone`, `Capsule`, `Tube`, `Revolution` and
-  `Extrusion` generate meshes; `Mesh` raises `phx:Shape:noVolumetricMesh` /
-  `noSurfaceMesh` until a future release (`Rock`, `Terrain`, and the shells `SphereShell`,
-  `CapsuleShell`, `BoxShell` too): give those a PDE Toolbox `"Mesh"` or `Vertices` of your
-  own. Both take only the shape's geometry: a FlexibleBody has its own `Density` or
+  `Extrusion` generate meshes, and so does `Mesh` (STL/OBJ/PLY or data) for solid parts;
+  `Rock`, `Terrain` and the shells `SphereShell`, `CapsuleShell`, `BoxShell` raise
+  `phx:Shape:noVolumetricMesh` / `noSurfaceMesh`: give those a PDE Toolbox `"Mesh"` or
+  `Vertices` of your own. Both take only the shape's geometry: a FlexibleBody has its own `Density` or
   `Mass` (`Volume` read-only), a SoftBody its `Mass`.
 - `ElementResolution` of the shape (like `Segments` for drawing) sets the fineness as cell
   counts, independent of the size. A scalar counts cells across the thinnest section, the
@@ -379,16 +379,26 @@ gravel.add(Pnew); gravel.remove(gravel.CurrentVertices(:, 3) < -1);   % world; a
   (larger) diameter and height, Capsule the diameter, Tube the thinner of wall and height,
   Revolution the typical (median) thickness of its section, a solid taken across the
   axis, with sectors making cells about square at the largest radius, Extrusion the
-  typical thickness of its profile at the mean Scale, with layers about as long.
-  A vector gives the counts per direction: Box `[nx ny nz]` (read back by
+  typical thickness of its profile at the mean Scale, with layers about as long, Mesh
+  the LONGEST side of its bounding box.
+  A vector gives the counts per direction: Box and Mesh `[nx ny nz]` (read back by
   `ElementDivisions`), Cylinder/Cone `[diameter height]`, Capsule `[diameter Height]`,
   Tube `[across around along]`, Revolution `[across sectors]`, Extrusion
   `[across layers]`; Sphere takes a scalar only.
   Defaults suit a FlexibleBody (cheap; a beam bends within ~5 % of beam theory):
-  Box/Cylinder/Cone/Capsule/Revolution/Extrusion 2, Sphere 5, Tube `[1 24 8]`. A SoftBody
+  Box/Cylinder/Cone/Capsule/Revolution/Extrusion 2, Sphere 5, Tube `[1 24 8]`, Mesh 24
+  (an elongated solid such as an animal ~2 000 tetrahedra; a compact one fills more of its
+  box, a ball ~40 000, so lower it). A SoftBody
   usually wants finer (e.g. 16 for a ball); a scalar on a thin plate or wall makes very
   many cubes, so give a vector there (a hollow Revolution such as a cup: e.g. `[1 24]`;
   a screw flight Extrusion: e.g. `[2 60]`).
+- Mesh fills a triangle mesh by a basic isosurface stuffing meant for SOLID parts: a grid
+  over the bounding box, cells inside kept, vertices next to the surface moved onto it;
+  holes and flipped faces do little harm. Parts thinner than about a cell (thin legs,
+  fins, walls) are left out and sharp edges rounded, so the flexible body's mass (from its
+  tetrahedra) can fall short of the STL's; a mesh thin everywhere raises
+  `phx:Mesh:tooThin`. For thin-walled parts or an exact surface use PDE Toolbox
+  (`generateMesh(fegeometry("part.stl"))`, given as `"Mesh"`).
 - Revolution meshes its section (the profile closed as for the mass) with triangles,
   corners kept, revolved in sectors, so steps, overhangs, cups and hollow loops work.
   Extrusion sweeps its triangulated profile along the spine in layers (one at each sharp

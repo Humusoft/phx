@@ -88,12 +88,26 @@ where the mesh has no texture coordinates. <code class="phx-inline">TextureBlend
 the textures of the materials are drawn as they are.</p>
 
 <h3 class="phx-h3">Meshes for flexible and soft bodies</h3>
-<p>A triangle mesh cannot yet generate meshes for a <a href="phx.FlexibleBody.html">phx.FlexibleBody</a>
-or a <a href="phx.SoftBody.html">phx.SoftBody</a>: <code class="phx-inline">generateVolumetricMesh</code>
-and <code class="phx-inline">generateSurfaceMesh</code> raise an error until a future release adds
-them. Until then, mesh the part with PDE Toolbox, for example
-<code class="phx-inline">generateMesh(fegeometry("part.stl"))</code>, and give the flexible body its
-<code class="phx-inline">Mesh</code>. See <a href="phx_ug_deformables.html#shapes">Meshes from shapes</a>.</p>
+<table class="phx-tbl">
+<tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
+<tr><td class="name">ElementResolution</td><td class="dflt">24</td><td>How fine the meshes are: the number of cells across the longest side of the bounding box, the other sides cut into cells as close to cubes as whole numbers allow, or the numbers of cells along X, Y and Z, <code class="phx-inline">[nx ny nz]</code>. The default gives an elongated solid, such as an animal, a few thousand tetrahedra; a compact one fills more of its box and takes more (a ball about 40&nbsp;000), so give it a smaller number.</td></tr>
+<tr><td class="name">ElementDivisions</td><td class="type">1&times;3 double (read-only)</td><td>Numbers of cells along X, Y and Z that <code class="phx-inline">ElementResolution</code> gives.</td></tr>
+</table>
+<p><code class="phx-inline">generateVolumetricMesh</code> fills the solid for a
+<a href="phx.FlexibleBody.html">phx.FlexibleBody</a> with a basic isosurface stuffing: the bounding box
+is cut into a grid of cells, each split into six tetrahedra; those inside are kept, the grid
+vertices next to the surface are moved onto it, and the middles of the edges on the surface too
+(quadratic tetrahedra, K&times;10). A hole in the triangle mesh or faces wound either way do little
+harm. <code class="phx-inline">generateSurfaceMesh</code> covers the solid for a
+<a href="phx.SoftBody.html">phx.SoftBody</a> with the boundary of that mesh.</p>
+<p>The mesh is meant for solid parts. A part thinner than about a cell, such as a thin leg, a fin or
+a wall, is left out, and sharp edges come out rounded, more so the coarser the cells; a mesh thin
+everywhere is the error <code class="phx-inline">phx:Mesh:tooThin</code>, which names the resolution it
+would take. The mass of the flexible body follows the volume of its tetrahedra, not of the triangle
+mesh. A thin-walled part, or one that needs the exact surface, is best meshed by a dedicated tool:
+mesh it with PDE Toolbox, for example <code class="phx-inline">generateMesh(fegeometry("part.stl"))</code>,
+and give the flexible body its <code class="phx-inline">Mesh</code>. See
+<a href="phx_ug_deformables.html#shapes">Meshes from shapes</a>.</p>
 
 <h2 class="phx-h2">Examples</h2>
 <h4 class="phx-h4">Import an STL as a rolling wheel</h4>
