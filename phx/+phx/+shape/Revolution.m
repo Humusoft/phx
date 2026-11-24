@@ -15,13 +15,19 @@ classdef Revolution < phx.base.Shape
 %   triangular mesh, an open profile closed to the axis first (see Profile).
 %   A hollow body takes a profile that returns to its first point, giving
 %   the wall a thickness, and Envelope "concave".
-%   
+%
+%   As the Shape of a phx.FlexibleBody, the solid is filled with a mesh of
+%   tetrahedra (generateVolumetricMesh): its section meshed with triangles
+%   and revolved in sectors; as the Shape of a phx.SoftBody, it is covered
+%   with a mesh of evenly spaced vertices (generateSurfaceMesh). The
+%   ElementResolution sets how fine they are.
+%
 %   phx.shape.Revolution() creates a shape with default parameters.
 %
 %   phx.shape.Revolution(Name, Value, ...) creates a shape and sets properties
 %   values according to given name-value pairs.
 %
-%   See also phx.Body, phx.shape.Extrusion
+%   See also phx.Body, phx.FlexibleBody, phx.SoftBody, phx.shape.Extrusion
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0
@@ -52,6 +58,15 @@ classdef Revolution < phx.base.Shape
         % profile revolved exactly, one truncated cone per segment, which
         % needs the axial coordinates of the profile not to turn back
         Envelope {mustBeMember(Envelope, ["convex", "concave", "cylinder", "cones"])} = "convex"
+
+        % Resolution of the meshes of flexible and soft bodies: the number
+        % of cells across the typical thickness of the section the profile
+        % bounds (the median of its thickness, the section of a solid taken
+        % whole, across the axis), with as many sectors around the axis as
+        % make the cells about square at the largest radius; or that number
+        % and the number of sectors (1x2). A thin wall makes the cells
+        % small, so a hollow body is best given its sectors.
+        ElementResolution (1, :) double {mustBeResolution} = 2
     end
 
     methods
@@ -105,31 +120,70 @@ classdef Revolution < phx.base.Shape
             inertia = Icm([1 5 9]);
         end
 
-        function [V, T] = generateVolumetricMesh(obj) %#ok<STOUT> comes in a future release
-        %generateVolumetricMesh Mesh of tetrahedra, not available yet.
+        function [V, T] = generateVolumetricMesh(obj)
+        %generateVolumetricMesh Returns a mesh of tetrahedra that fills the solid.
         %
-        %   generateVolumetricMesh(revolution) raises the error
-        %   phx:Shape:noVolumetricMesh: a solid of revolution cannot yet be
-        %   filled with tetrahedra for a phx.FlexibleBody. A future release
-        %   adds it; until then give the flexible body its Vertices and
-        %   Tetrahedra, or the Mesh that PDE Toolbox generates.
+        %   [V, T] = generateVolumetricMesh(revolution) returns a mesh of
+        %   tetrahedra that fills the solid of revolution, as
+        %   phx.FlexibleBody takes it: its vertices V (Mx3, in the shape
+        %   frame) and its quadratic tetrahedra T (Kx10 vertex indices: the
+        %   corners, of positive volume, then the vertices in the middles of
+        %   the edges 12 23 13 14 24 34). The section the profile bounds
+        %   (closed as for the mass, see Profile) is filled with triangles
+        %   as ElementResolution sets, its corners kept; each triangle swept
+        %   over a sector is split into three tetrahedra, and the points on
+        %   the axis are shared by all sectors. The vertices in the middles
+        %   of the edges on the surface are moved onto it.
         %
-        %   See also phx.base.Shape.generateVolumetricMesh, phx.FlexibleBody
+        %   See also phx.FlexibleBody, phx.shape.Revolution.ElementResolution
 
-            error("phx:Shape:noVolumetricMesh", "A mesh of tetrahedra of %s for a flexible body comes in a future release. Until then, give the flexible body its Vertices and Tetrahedra, or the Mesh that PDE Toolbox generates.", class(obj));
+            [loop, segments, h, sectors] = obj.meshSection;
+            [P, tri] = phx.internal.Geometry.polygonTriangles(loop, h);
+            [V, T] = phx.internal.Geometry.revolvedTetrahedra(P, tri, sectors);
+
+            % The middles of the edges on the surface moved onto it: to the
+            % closest point of the profile in their meridian plane
+            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
+            [faces, ~, k] = unique(F, "rows");
+            outer = faces(accumarray(k, 1) == 1, :);
+            surface = unique(sort([outer(:, [1 2]); outer(:, [2 3]); outer(:, [1 3])], 2), "rows");
+            corners = size(V, 1);
+            [V, T, ends] = phx.internal.Geometry.quadraticTetrahedra(V, T);
+            on = corners + find(ismember(ends, surface, "rows"));
+            rho = sqrt(sum(V(on, 1:2).^2, 2));
+            [r, z] = closestOnSegments(segments, rho, V(on, 3));
+            V(on, :) = [V(on, 1:2).*r./max(rho, realmin) z];
+            V = phx.internal.Geometry.switchZAxis(obj.Axis, V);
         end
 
-        function [V, F] = generateSurfaceMesh(obj) %#ok<STOUT> comes in a future release
-        %generateSurfaceMesh Surface mesh for a soft body, not available yet.
+        function [V, F] = generateSurfaceMesh(obj)
+        %generateSurfaceMesh Returns a triangle mesh of the surface of the solid.
         %
-        %   generateSurfaceMesh(revolution) raises the error
-        %   phx:Shape:noSurfaceMesh: a solid of revolution cannot yet be
-        %   covered with a mesh for a phx.SoftBody. A future release adds
-        %   it; until then give the soft body its Vertices and Faces.
+        %   [V, F] = generateSurfaceMesh(revolution) returns a triangle mesh
+        %   of the surface of the solid of revolution, as phx.SoftBody takes
+        %   it: its vertices V (Nx3, in the shape frame) and its triangles F
+        %   (Mx3 vertex indices, counter-clockwise seen from outside). The
+        %   profile (closed as for the mass, see Profile) is cut into pieces
+        %   as ElementResolution sets, its corners kept, and each point
+        %   becomes a ring of vertices, with as many as its circumference
+        %   takes, so that the vertices are spaced about evenly.
         %
-        %   See also phx.base.Shape.generateSurfaceMesh, phx.SoftBody
+        %   See also phx.SoftBody, phx.shape.Revolution.ElementResolution,
+        %   phx.shape.Revolution.generateVolumetricMesh
 
-            error("phx:Shape:noSurfaceMesh", "A surface mesh of %s for a soft body comes in a future release. Until then, give the soft body its Vertices and Faces.", class(obj));
+            [loop, ~, h, sectors, closed] = obj.meshSection;
+            around = 2*pi*max(loop(:, 1))/sectors;
+            [points, corner] = phx.internal.Geometry.resampledPolyline(loop, h, closed);
+
+            % Points too near the axis for a ring of three vertices left
+            % out, but for the corners, so that the vertices do not crowd
+            % towards it
+            points = points(corner | round(2*pi*points(:, 1)/around) >= 3, :);
+            if closed
+                points(end + 1, :) = points(1, :);
+            end
+            [V, F] = phx.internal.Geometry.ringSurface(points, [Inf around]);
+            V = phx.internal.Geometry.switchZAxis(obj.Axis, V);
         end
     end
 
@@ -153,6 +207,47 @@ classdef Revolution < phx.base.Shape
             if profile(end, 2) ~= 0
                 profile = [profile; profile(end, 1) 0];
             end
+        end
+
+        function [loop, segments, h, sectors, closed] = meshSection(obj)
+            % The section that the meshes of flexible and soft bodies take,
+            % as [r z] points counter-clockwise: the polygon to fill (loop,
+            % closed implicitly, along the axis for a solid), the segments
+            % of the surface [r1 z1 r2 z2], the size h of the cells and the
+            % number of sectors about the axis, as the ElementResolution
+            % sets them, and whether the profile is a closed loop. The
+            % ElementResolution counts the cells across the thickness of
+            % the whole section, a solid one taken across the axis.
+            profile = obj.solidProfile;
+            rz = profile(:, [2 1]);
+            if sum(rz(1:end - 1, 1).*rz(2:end, 2) - rz(2:end, 1).*rz(1:end - 1, 2)) < 0
+                rz = flipud(rz);    % Profile is reversed to run this way already
+            end
+            area = 0;
+            closed = false;
+            if size(rz, 1) > 2
+                closed = isequal(rz(1, :), rz(end, :));
+                if closed
+                    loop = rz(1:end - 1, :);
+                    section = loop;
+                else
+                    loop = rz;
+                    section = [rz; flipud(rz(2:end - 1, :)).*[-1 1]];
+                end
+                area = polyarea(loop(:, 1), loop(:, 2));
+            end
+            if ~(area > 0)
+                error("phx:Revolution:noSection", ...
+                    "The profile bounds no section to fill with tetrahedra: give it at least three points that enclose an area with the axis or among themselves.");
+            end
+            segments = [rz(1:end - 1, :) rz(2:end, :)];
+
+            n = obj.ElementResolution;
+            h = phx.internal.Geometry.sectionThickness(section)/n(1);
+            if isscalar(n)
+                n(2) = max(3, round(2*pi*max(loop(:, 1))/h));
+            end
+            sectors = n(2);
         end
     end
 
@@ -207,4 +302,35 @@ classdef Revolution < phx.base.Shape
         end
     end
 
+end
+
+function [r, z] = closestOnSegments(segments, rho, height)
+%closestOnSegments Closest points [r z] of segments [r1 z1 r2 z2] to the points [rho height]
+    best = inf(size(rho));
+    r = rho;
+    z = height;
+    for k = 1:size(segments, 1)
+        a = segments(k, 1:2);
+        e = segments(k, 3:4) - a;
+        if ~any(e)
+            continue
+        end
+        t = max(0, min(1, ((rho - a(1))*e(1) + (height - a(2))*e(2))/sum(e.^2)));
+        pr = a(1) + t*e(1);
+        pz = a(2) + t*e(2);
+        d = (rho - pr).^2 + (height - pz).^2;
+        closer = d < best;
+        best(closer) = d(closer);
+        r(closer) = pr(closer);
+        z(closer) = pz(closer);
+    end
+end
+
+function mustBeResolution(value)
+%mustBeResolution Validates ElementResolution: one or two positive whole numbers
+    if ~any(numel(value) == [1 2]) || any(value ~= round(value)) || any(value < 1) ...
+            || any(~isfinite(value)) || (numel(value) == 2 && value(2) < 3)
+        error("phx:Revolution:badResolution", ...
+            "ElementResolution must be a number of cells across the typical thickness of the section, or that number and the number of sectors around the axis (1x2), whole numbers of at least 1 and at least 3 sectors.");
+    end
 end

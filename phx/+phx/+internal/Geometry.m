@@ -628,6 +628,185 @@ classdef Geometry
             T(negative, [2 3]) = T(negative, [3 2]);
         end
 
+        function t = sectionThickness(loop)
+            % Typical thickness of a polygon (Mx2 corners, counter-clockwise,
+            % closed implicitly): the median of the distances that rays sent
+            % inwards from its boundary, square to it, travel before they
+            % leave it. The rays start evenly along the boundary, so each
+            % part counts by its length.
+            E = circshift(loop, -1) - loop;
+            L = vecnorm(E, 2, 2);
+            A = loop(L > 0, :);
+            E = E(L > 0, :);
+            L = L(L > 0);
+            samples = max(1, round(400*L/sum(L)));
+            from = repelem((1:numel(L))', samples);
+            along = cell2mat(arrayfun(@(n) ((1:n)' - 0.5)/n, samples, UniformOutput=false));
+            p = A(from, :) + along.*E(from, :);
+            d = [-E(from, 2) E(from, 1)]./L(from);     % left of the boundary is inside
+            t = inf(numel(from), 1);
+            for k = 1:numel(L)
+                den = d(:, 1)*E(k, 2) - d(:, 2)*E(k, 1);
+                q = A(k, :) - p;
+                distance = (q(:, 1)*E(k, 2) - q(:, 2)*E(k, 1))./den;
+                at = (q(:, 1).*d(:, 2) - q(:, 2).*d(:, 1))./den;
+                hit = from ~= k & den ~= 0 & distance > 1e-9*L(from) & at >= 0 & at <= 1;
+                t(hit) = min(t(hit), distance(hit));
+            end
+            t = median(t(isfinite(t)));
+        end
+
+        function [Q, corner] = resampledPolyline(points, h, closed)
+            % Points about h apart along a polyline (Mx2): it is cut into
+            % pieces of about h between its corners that turn by more than
+            % 25 degrees, which are kept, as are the ends of an open one. A
+            % closed polyline is closed implicitly, given and returned
+            % without its first point repeated. corner flags the corners
+            % kept among the points Q.
+            scale = max(max(points) - min(points));
+            if closed
+                points = points(vecnorm(points - circshift(points, 1), 2, 2) > 1e-12*scale, :);
+            else
+                points = points([true; vecnorm(diff(points), 2, 2) > 1e-12*scale], :);
+            end
+            n = size(points, 1);
+            a = points([n 1:n - 1], :) - points;
+            b = points([2:n 1], :) - points;
+            turn = pi - acos(max(-1, min(1, dot(a, b, 2)./(vecnorm(a, 2, 2).*vecnorm(b, 2, 2)))));
+            corners = find(turn > deg2rad(25));
+            if closed
+                if isempty(corners)
+                    corners = 1;
+                end
+                chains = numel(corners);
+            else
+                corners = unique([1; corners; n]);
+                chains = numel(corners) - 1;
+            end
+            Q = cell(chains + ~closed, 1);
+            corner = cell(size(Q));
+            for c = 1:chains
+                i0 = corners(c);
+                i1 = corners(mod(c, numel(corners)) + 1);
+                if i1 <= i0
+                    i1 = i1 + n;
+                end
+                chain = points(mod((i0:i1) - 1, n) + 1, :);
+                s = [0; cumsum(vecnorm(diff(chain), 2, 2))];
+                pieces = max(1, round(s(end)/h));
+                Q{c} = interp1(s, chain, s(end)*(0:pieces - 1)'/pieces);
+                corner{c} = (1:pieces)' == 1;
+            end
+            if ~closed
+                Q{end} = points(n, :);
+                corner{end} = true;
+            end
+            Q = vertcat(Q{:});
+            corner = vertcat(corner{:});
+        end
+
+        function [P, tri] = polygonTriangles(loop, h)
+            % Triangles of about side h filling a polygon (Mx2 corners,
+            % counter-clockwise, closed implicitly): its boundary cut into
+            % pieces of about h between the corners that turn by more than
+            % 25 degrees, which are kept, a triangular lattice of points
+            % inside away from the boundary, a constrained Delaunay
+            % triangulation, and three Laplacian passes over the inner
+            % points. Returns the points P (Nx2, the boundary ones first,
+            % in order along it) and the triangles tri (Kx3).
+            B = phx.internal.Geometry.resampledPolyline(loop, h, true);
+            M = size(B, 1);
+            C = [(1:M)' [2:M 1]'];
+
+            % Triangular lattice inside, at least 0.55 h from the boundary
+            lo = min(B);
+            hi = max(B);
+            [x, y] = meshgrid(lo(1):h:hi(1) + h, lo(2):h*sqrt(3)/2:hi(2) + h);
+            x(2:2:end, :) = x(2:2:end, :) + h/2;
+            I = [x(:) y(:)];
+            I = I(inpolygon(I(:, 1), I(:, 2), B(:, 1), B(:, 2)), :);
+            A = B;
+            E = circshift(B, -1) - B;
+            distance = inf(size(I, 1), 1);
+            for k = 1:M
+                along = max(0, min(1, ((I - A(k, :))*E(k, :)')/sum(E(k, :).^2)));
+                distance = min(distance, vecnorm(I - (A(k, :) + along.*E(k, :)), 2, 2));
+            end
+            P = [B; I(distance > 0.55*h, :)];
+
+            % Smoothing: each inner point to the mean of its neighbours,
+            % unless that leaves the polygon; triangulated again after
+            for pass = 1:4
+                dt = delaunayTriangulation(P, C);
+                tri = dt.ConnectivityList(isInterior(dt), :);
+                if pass == 4 || size(P, 1) == M
+                    break
+                end
+                edges = unique(sort([tri(:, [1 2]); tri(:, [2 3]); tri(:, [3 1])], 2), "rows");
+                ends = [edges(:, 1); edges(:, 2)];
+                others = [edges(:, 2); edges(:, 1)];
+                count = accumarray(ends, 1, [size(P, 1) 1]);
+                Q = [accumarray(ends, P(others, 1), [size(P, 1) 1]) accumarray(ends, P(others, 2), [size(P, 1) 1])]./max(count, 1);
+                inner = (M + 1:size(P, 1))';
+                inner = inner(count(inner) > 0 & inpolygon(Q(inner, 1), Q(inner, 2), B(:, 1), B(:, 2)));
+                P(inner, :) = Q(inner, :);
+            end
+
+            % Points no triangle uses dropped
+            [used, ~, k] = unique(tri);
+            P = P(used, :);
+            tri = reshape(k, [], 3);
+        end
+
+        function [V, T] = revolvedTetrahedra(P, tri, S)
+            % Tetrahedra of a 2D triangulation of a section [r z] (points
+            % P, triangles tri) revolved about z in S sectors. Each triangle
+            % swept over a sector is a prism, split into three tetrahedra
+            % by the diagonals from the smallest index on each of its faces
+            % (Dompierre et al.), so neighbours share their face diagonals.
+            % The points on the axis are one vertex for all sectors, and the
+            % tetrahedra left without volume there are dropped. The
+            % tetrahedra are turned to a positive volume.
+            np = size(P, 1);
+            onAxis = abs(P(:, 1)) <= 1e-12*max(abs(P(:)));
+            nAxis = nnz(onAxis);
+            off = find(~onAxis);
+            id = zeros(np, S);
+            id(onAxis, :) = repmat((1:nAxis)', 1, S);
+            id(off, :) = nAxis + (1:numel(off))' + numel(off)*(0:S - 1);
+            angle = 2*pi*(0:S - 1)/S;
+            V = [zeros(nAxis, 2) P(onAxis, 2);
+                reshape(P(off, 1).*cos(angle), [], 1) reshape(P(off, 1).*sin(angle), [], 1) repmat(P(off, 2), S, 1)];
+
+            % Prisms: the triangle in one sector, then in the next
+            next = [2:S 1];
+            prisms = [reshape(id(tri(:, 1), :), [], 1) reshape(id(tri(:, 2), :), [], 1) reshape(id(tri(:, 3), :), [], 1) ...
+                reshape(id(tri(:, 1), next), [], 1) reshape(id(tri(:, 2), next), [], 1) reshape(id(tri(:, 3), next), [], 1)];
+
+            % Renumbered so that the smallest index is the first corner,
+            % then split by the smaller index of the diagonals of the face
+            % opposite to it
+            perm = [1 2 3 4 5 6; 2 3 1 5 6 4; 3 1 2 6 4 5; 4 6 5 1 3 2; 5 4 6 2 1 3; 6 5 4 3 2 1];
+            [~, m] = min(prisms, [], 2);
+            q = zeros(size(prisms));
+            for j = 1:6
+                q(m == j, :) = prisms(m == j, perm(j, :));
+            end
+            first = min(q(:, 2), q(:, 6)) < min(q(:, 3), q(:, 5));
+            T = [q(first, [1 2 3 6]); q(first, [1 2 6 5]); q(first, [1 5 6 4]);
+                q(~first, [1 2 3 5]); q(~first, [1 5 3 6]); q(~first, [1 5 6 4])];
+
+            % Tetrahedra with a corner twice (on the axis) or flat dropped
+            sorted = sort(T, 2);
+            T = T(all(diff(sorted, 1, 2) > 0, 2), :);
+            e = V(T(:, 1), :);
+            volume = dot(cross(V(T(:, 2), :) - e, V(T(:, 3), :) - e, 2), V(T(:, 4), :) - e, 2);
+            keep = abs(volume) > 1e-12*max(abs(volume));
+            T = T(keep, :);
+            negative = volume(keep) < 0;
+            T(negative, [2 3]) = T(negative, [3 2]);
+        end
+
         function [V, N, F, T] = rock(ASize, Roundness)
             % Basic geometry
             fi = (1 + sqrt(5))/2;

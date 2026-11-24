@@ -7,7 +7,8 @@ classdef tShapeMesh < PhxTestCase
 %   mesh fills the shape exactly with matching faces between neighbouring
 %   tetrahedra, and that the surface mesh closes around it facing out.
 %
-%   See also phx.shape.Box, phx.FlexibleBody, phx.SoftBody
+%   See also phx.shape.Box, phx.shape.Revolution, phx.FlexibleBody,
+%   phx.SoftBody
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -414,6 +415,109 @@ classdef tShapeMesh < PhxTestCase
             end
         end
 
+        function revolutionVolumetricMeshFillsTheSolid(tc)
+            % Solid with steps, solid closed by a disc at an open end,
+            % solid turning back (a cup) and a hollow loop: positive
+            % tetrahedra with matching faces, every corner in the section,
+            % the middles of the edges either halfway or on the profile,
+            % and close to the volume of the solid
+            for p = tc.revolutionProfiles
+                s = phx.shape.Revolution("Profile", p.profile, "ElementResolution", p.resolution);
+                [V, T] = s.generateVolumetricMesh;
+                tc.verifyEqual(size(T, 2), 10);
+                tc.verifyGreaterThan(min(tc.volumes(V, T)), 0, p.name);
+                F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
+                [~, ~, k] = unique(F, "rows");
+                tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2, p.name);
+                tc.verifyEqual(unique(T(:))', 1:size(V, 1));
+                rz = [vecnorm(V(:, 1:2), 2, 2) V(:, 3)];
+                corners = unique(T(:, 1:4));
+                section = p.solid(:, [2 1]);
+                inside = inpolygon(rz(corners, 1), rz(corners, 2), section(:, 1), section(:, 2)) ...
+                    | tc.profileDistance(section, rz(corners, :)) < 1e-12;
+                tc.verifyTrue(all(inside), p.name + ": every corner in the section.");
+                ends = [1 2; 2 3; 1 3; 1 4; 2 4; 3 4];
+                E = [reshape(T(:, ends(:, 1)), [], 1) reshape(T(:, ends(:, 2)), [], 1)];
+                middle = reshape(T(:, 5:10), [], 1);
+                halfway = vecnorm(V(middle, :) - (V(E(:, 1), :) + V(E(:, 2), :))/2, 2, 2) < 1e-15;
+                onProfile = tc.profileDistance(section, rz(middle, :)) < 1e-12;
+                tc.verifyTrue(all(halfway | onProfile), p.name);
+                tc.verifyTrue(any(~halfway), p.name + ": some middles moved onto the surface.");
+                tc.verifyEqual(sum(phx.internal.Geometry.tetrahedraVolumes(V, T)), p.volume, "RelTol", 0.01, p.name);
+            end
+        end
+
+        function revolutionResolutionCutsTheSection(tc)
+            % A scalar is the number of cells across the typical thickness
+            % of the section, the diameter of a solid cylinder, with as
+            % many sectors as make the cells about square at its radius; a
+            % vector gives the sectors. Counted by the corners on the rim
+            % of the top and the heights of the corners on the side.
+            cylinder = [-0.5 0; -0.5 0.15; 0.5 0.15; 0.5 0];
+            s = phx.shape.Revolution("Profile", cylinder);
+            tc.verifyEqual(s.ElementResolution, 2, "Two cells across by default.");
+            [V, T] = s.generateVolumetricMesh;
+            [top, heights] = rim(V, T);
+            tc.verifyEqual(top, round(2*pi*0.15/0.15), "Cells 0.15 long around the rim.");
+            tc.verifyEqual(heights, round(1/0.15) + 1, "Cells 0.15 long along the side.");
+            s.ElementResolution = [2 10];
+            [V, T] = s.generateVolumetricMesh;
+            tc.verifyEqual(rim(V, T), 10);
+            [V, F] = s.generateSurfaceMesh;
+            tc.verifyEqual(rim(V, F), 10, "The surface takes the same sectors.");
+
+            function [top, heights] = rim(V, T)
+                C = V(unique(T(:, 1:min(4, end))), :);
+                onSide = abs(vecnorm(C(:, 1:2), 2, 2) - 0.15) < 1e-12;
+                top = nnz(onSide & abs(C(:, 3) - 0.5) < 1e-12);
+                heights = numel(uniquetol(C(onSide, 3), 1e-9));
+            end
+        end
+
+        function revolutionResolutionIsValidated(tc)
+            for bad = {[2 2], [1 2 3], 0, 1.5, [2 NaN], NaN, []}
+                tc.verifyError(@() phx.shape.Revolution("ElementResolution", bad{1}), "phx:Revolution:badResolution");
+            end
+            empty = phx.shape.Revolution();
+            tc.verifyError(@() empty.generateVolumetricMesh, "phx:Revolution:noSection");
+            tc.verifyError(@() empty.generateSurfaceMesh, "phx:Revolution:noSection");
+        end
+
+        function revolutionSurfaceMeshClosesAroundTheSolid(tc)
+            % A closed surface facing out, every vertex on the profile, a
+            % ring at every corner of the profile off the axis, and close
+            % to the volume of the solid
+            for p = tc.revolutionProfiles
+                s = phx.shape.Revolution("Profile", p.profile, "ElementResolution", p.resolution*2);
+                [V, F] = s.generateSurfaceMesh;
+                E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
+                [~, ~, k] = unique(E, "rows");
+                tc.verifyEqual(unique(accumarray(k, 1))', 2, p.name + ": a closed surface.");
+                tc.verifyEqual(unique(F(:))', 1:size(V, 1));
+                enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+                tc.verifyEqual(enclosed, p.volume, "RelTol", 0.03, p.name + ": wound outwards, close to the solid.");
+                section = p.solid(:, [2 1]);
+                rz = [vecnorm(V(:, 1:2), 2, 2) V(:, 3)];
+                tc.verifyLessThan(max(tc.profileDistance(section, rz)), 1e-12, p.name + ": every vertex on the profile.");
+                corners = section(section(:, 1) > 0, :);
+                kept = arrayfun(@(i) min(vecnorm(rz - corners(i, :), 2, 2)), 1:size(corners, 1));
+                tc.verifyLessThan(max(kept), 1e-12, p.name + ": the corners kept.");
+            end
+        end
+
+        function revolutionMeshFollowsItsAxis(tc)
+            s = phx.shape.Revolution("Profile", [-0.5 0; -0.5 0.2; 0.5 0.2; 0.5 0], "Axis", "x");
+            [V, T] = s.generateVolumetricMesh;
+            [lo, hi] = bounds(V, 1);
+            tc.verifyEqual([lo; hi], [-0.5 -0.2 -0.2; 0.5 0.2 0.2], "AbsTol", 1e-12);
+            tc.verifyGreaterThan(min(tc.volumes(V, T)), 0, "Turned, not mirrored.");
+            [V, F] = s.generateSurfaceMesh;
+            [lo, hi] = bounds(V, 1);
+            tc.verifyEqual([lo(1) hi(1)], [-0.5 0.5], "AbsTol", 1e-12);
+            enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+            tc.verifyGreaterThan(enclosed, 0, "Wound outwards.");
+        end
+
         function sphereResolutionIsValidated(tc)
             for bad = {[1 2], 0, 1.5, NaN, []}
                 tc.verifyError(@() phx.shape.Sphere("ElementResolution", bad{1}), "phx:Sphere:badResolution");
@@ -423,7 +527,7 @@ classdef tShapeMesh < PhxTestCase
         function shapesWithoutAMeshSayNo(tc)
             % The shapes whose meshes come in a future release, and one that
             % generates none
-            for s = {tc.tetrahedron, phx.shape.Revolution(), phx.shape.Extrusion(), phx.shape.Rock()}
+            for s = {tc.tetrahedron, phx.shape.Extrusion(), phx.shape.Rock()}
                 tc.verifyError(@() s{1}.generateVolumetricMesh, "phx:Shape:noVolumetricMesh");
                 tc.verifyError(@() s{1}.generateSurfaceMesh, "phx:Shape:noSurfaceMesh");
             end
@@ -448,6 +552,32 @@ classdef tShapeMesh < PhxTestCase
         function v = volumes(V, T)
             a = V(T(:, 1), :);
             v = dot(cross(V(T(:, 2), :) - a, V(T(:, 3), :) - a, 2), V(T(:, 4), :) - a, 2)/6;
+        end
+
+        function p = revolutionProfiles()
+            % Profiles [axis radius] of solids of revolution, the solids
+            % they bound (an open end closed by a disc), the
+            % ElementResolution to mesh them with and their volumes
+            shaft = [-0.5 0; -0.5 0.05; 0 0.05; 0 0.1; 0.3 0.1; 0.3 0.04; 0.5 0.04; 0.5 0];
+            cup = [-0.1 0; -0.1 0.1; 0.1 0.1; 0.1 0.09; -0.09 0.09; -0.09 0];
+            ring = [-0.05 0.4; -0.05 0.5; 0.05 0.5; 0.05 0.4; -0.05 0.4];
+            p = struct("name", {"stepped shaft", "open cone", "cup", "ring"}, ...
+                "profile", {shaft, [0 0; 1 0.3], cup, ring}, ...
+                "solid", {shaft, [0 0; 1 0.3; 1 0], cup, ring}, ...
+                "resolution", {2, 2, [1 24], 2}, ...
+                "volume", {pi*(0.05^2*0.5 + 0.1^2*0.3 + 0.04^2*0.2), pi*0.3^2/3, ...
+                    pi*(0.1^2*0.2 - 0.09^2*0.19), pi*(0.5^2 - 0.4^2)*0.1});
+        end
+
+        function d = profileDistance(profile, P)
+            % Distances of the points P [r z] to the polyline profile [r z]
+            d = inf(size(P, 1), 1);
+            for k = 1:size(profile, 1) - 1
+                a = profile(k, :);
+                e = profile(k + 1, :) - a;
+                t = max(0, min(1, ((P - a)*e')/sum(e.^2)));
+                d = min(d, vecnorm(P - (a + t.*e), 2, 2));
+            end
         end
 
         function s = tetrahedron()
