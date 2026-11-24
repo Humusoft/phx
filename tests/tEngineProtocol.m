@@ -2731,6 +2731,93 @@ classdef tEngineProtocol < PhxTestCase
                 phxEngine('remove', w, h);
             end
         end
+
+        function restShapeTakesThePresentShape(tc)
+            % 'restshape' makes the present shape of a flexible body of
+            % quadratic tetrahedra its rest shape: the stress drops to zero
+            % while the vertices and their velocities stay, and at rest
+            % there the body keeps that shape. It takes [] alone, and a body
+            % of linear tetrahedra has no rest shape to set.
+            w = tc.newWorld([0 0 0]);
+            [V, F, T] = tEngineProtocol.tetrahedronMesh(10);
+            h = phxEngine('add', w, 'flexiblebody', V, F, tEngineProtocol.pose([0 0 1]), 1, [1e4 0.3], T);
+            tc.stretchAlongX(w, h, 1, 0.1);
+            S = phxEngine('get', w, h, 'stresstensor');
+            tc.assertGreaterThan(max(abs(S), [], "all"), 100, "The stretch stresses the body.");
+            X = phxEngine('get', w, h, 'vertices');
+            U = phxEngine('get', w, h, 'velocities');
+            phxEngine('set', w, h, 'restshape', []);
+            tc.verifyEqual(phxEngine('get', w, h, 'stresstensor'), zeros(size(S)), "AbsTol", 1e-6, ...
+                "No stress is left.");
+            tc.verifyEqual(phxEngine('get', w, h, 'vertices'), X, "The vertices stay.");
+            tc.verifyEqual(phxEngine('get', w, h, 'velocities'), U, "Their velocities stay.");
+            phxEngine('set', w, h, 'velocities', zeros(size(U)));
+            tc.settle(w, 0.2);
+            tc.verifyEqual(phxEngine('get', w, h, 'vertices'), X, "AbsTol", 1e-9, ...
+                "At rest it keeps the stretched shape.");
+
+            tc.verifyError(@() phxEngine('set', w, h, 'restshape', 1), "phx:engine:badArgument");
+            [V4, F4, T4] = tEngineProtocol.tetrahedronMesh(4);
+            h4 = phxEngine('add', w, 'flexiblebody', V4, F4, tEngineProtocol.pose([1 0 1]), 1, [1e4 0.3], T4);
+            tc.verifyError(@() phxEngine('set', w, h4, 'restshape', []), "phx:engine:unsupported");
+        end
+
+        function plasticityBoundsTheStressAndKeepsAStretch(tc)
+            % With 'plasticity' [yield hardening], every Gauss point of a
+            % flexible body of quadratic tetrahedra ends each step within
+            % its yield stress (no hardening here); released and damped,
+            % the body keeps part of its stretch, and 'plasticstrain'
+            % reports where it flowed. An elastic twin springs back with no
+            % plastic strain, and a yield stress never reached changes
+            % nothing. Bad values fail, and linear tetrahedra have no
+            % plasticity.
+            E = 1e4; yield = 200;   % soft, so that the stretch outlasts a step
+            [V, F, T] = tEngineProtocol.tetrahedronMesh(10);
+            n = size(V, 2);
+            plasticity = [Inf 0; yield 0; 1e9 0];   % elastic, plastic, never reached
+            w = zeros(1, 3, "uint64");
+            h = w;
+            for b = 1:3
+                w(b) = tc.newWorld([0 0 0]);
+                h(b) = phxEngine('add', w(b), 'flexiblebody', V, F, tEngineProtocol.pose([0 0 1]), 1, [E 0.3], T);
+                phxEngine('set', w(b), h(b), 'damping', 10);
+                if isfinite(plasticity(b, 1))
+                    phxEngine('set', w(b), h(b), 'plasticity', plasticity(b, :));
+                end
+                tc.stretchAlongX(w(b), h(b), 1, 0.1);
+            end
+            stress = @(b) tEngineProtocol.vonMises(phxEngine('get', w(b), h(b), 'stresstensor'));
+            tc.assertGreaterThan(max(stress(1)), 2*yield, "The stretch takes the elastic body past the yield stress.");
+            tc.verifyLessThanOrEqual(max(stress(2)), 1.05*yield, "The plastic body ends the step at its yield stress.");
+
+            edge = @(X) norm(X(:, 2) - X(:, 1));   % along X, 0.2 m at rest
+            stretched = edge(phxEngine('get', w(2), h(2), 'vertices'));
+            for b = 1:3
+                phxEngine('set', w(b), h(b), 'velocities', zeros(3, n));
+                tc.settle(w(b), 2);
+            end
+            X = cell(1, 3);
+            for b = 1:3
+                X{b} = phxEngine('get', w(b), h(b), 'vertices');
+            end
+            tc.verifyEqual(edge(X{1}), 0.2, "AbsTol", 1e-4, "The elastic body springs back.");
+            tc.verifyGreaterThan(edge(X{2}), 0.2*(1 + yield/E), "The plastic body keeps more than the yield strain.");
+            tc.verifyLessThan(edge(X{2}), stretched - 0.2*yield/(2*E), "... and springs back by part of it.");
+            tc.verifyEqual(X{3}, X{1}, "A yield stress never reached changes nothing.");
+            tc.verifyEqual(phxEngine('get', w(1), h(1), 'plasticstrain'), zeros(1, n));
+            tc.verifyEqual(phxEngine('get', w(3), h(3), 'plasticstrain'), zeros(1, n));
+            ep = phxEngine('get', w(2), h(2), 'plasticstrain');
+            tc.verifySize(ep, [1 n]);
+            tc.verifyGreaterThan(ep, zeros(1, n), "Every vertex of the tetrahedron reports its flow.");
+
+            for bad = {1e4, [0 0], [NaN 0], [1e4 -1], [1e4 Inf]}
+                tc.verifyError(@() phxEngine('set', w(2), h(2), 'plasticity', bad{1}), "phx:engine:badArgument");
+            end
+            [V4, F4, T4] = tEngineProtocol.tetrahedronMesh(4);
+            h4 = phxEngine('add', w(2), 'flexiblebody', V4, F4, tEngineProtocol.pose([1 0 1]), 1, [E 0.3], T4);
+            tc.verifyError(@() phxEngine('set', w(2), h4, 'plasticity', [yield 0]), "phx:engine:unsupported");
+            tc.verifyError(@() phxEngine('get', w(2), h4, 'plasticstrain'), "phx:engine:unsupported");
+        end
     end
 
     % Particle groups
@@ -3671,6 +3758,18 @@ classdef tEngineProtocol < PhxTestCase
             end
         end
 
+        function stretchAlongX(tc, w, h, rate, duration)
+            % Stretches a flexible body along X for the given time: before
+            % each step its vertex velocities are set to rate times their
+            % distance along X from the mean of the vertices
+            for k = 1:round(duration/tc.Dt)
+                X = phxEngine('get', w, h, 'vertices');
+                v = [rate*(X(1, :) - mean(X(1, :))); zeros(2, size(X, 2))];
+                phxEngine('set', w, h, 'velocities', v);
+                phxEngine('step', w, tc.Dt);
+            end
+        end
+
         function F = meanForceB(tc, w, j)
             % Steps 40 times and returns the force of joint j on its body B
             % (third column of the feedback) averaged over those steps, as a
@@ -3883,6 +3982,12 @@ classdef tEngineProtocol < PhxTestCase
                 type = 2
             end
             h = phxEngine('add', w, 'trimesh', type, V, F, P, 1, [0.1 0.1 0.1]);
+        end
+
+        function s = vonMises(S)
+            % Von Mises stress (1xK) of the column-major 3x3 stresses S (9xK)
+            s = sqrt(0.5*((S(1, :) - S(5, :)).^2 + (S(5, :) - S(9, :)).^2 + (S(9, :) - S(1, :)).^2) ...
+                + 3*(S(4, :).^2 + S(7, :).^2 + S(8, :).^2));
         end
 
         function [V, F] = cubeMesh(half)
