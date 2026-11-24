@@ -48,11 +48,21 @@ Supply a <code class="phx-inline">Spine</code> and a <code class="phx-inline">Pr
 <p>Appearance properties are inherited from <a href="phx.base.Shape.html">phx.base.Shape</a>.</p>
 
 <h3 class="phx-h3">Meshes for flexible and soft bodies</h3>
-<p>An extrusion cannot yet generate meshes for a <a href="phx.FlexibleBody.html">phx.FlexibleBody</a>
-or a <a href="phx.SoftBody.html">phx.SoftBody</a>: <code class="phx-inline">generateVolumetricMesh</code>
-and <code class="phx-inline">generateSurfaceMesh</code> raise an error until a future release adds
-them. Until then, give the body a mesh of its own, for example one that PDE Toolbox generates. See
-<a href="phx_ug_deformables.html#shapes">Meshes from shapes</a>.</p>
+<table class="phx-tbl">
+<tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
+<tr><td class="name">ElementResolution</td><td class="dflt">2</td><td>How fine the meshes are: the number of cells across the typical thickness of the profile (its median thickness, at its mean <code class="phx-inline">Scale</code>), with layers about as long along the spine; or that number and the number of layers along the whole spine, <code class="phx-inline">[across layers]</code>, at least one between sharp bends. A thin profile makes the cells small, so give a long, thin one its layers: the flight of a screw of four turns takes about 7&nbsp;000 tetrahedra with <code class="phx-inline">[2 60]</code>.</td></tr>
+</table>
+<p><code class="phx-inline">generateVolumetricMesh</code> fills the extrusion for a
+<a href="phx.FlexibleBody.html">phx.FlexibleBody</a>: the profile is filled with triangles, its
+corners kept, and swept along the spine in layers, a layer at every sharp bend; each triangle swept
+over a layer is split into three quadratic tetrahedra (K&times;10). The layers lie on the rings that
+the drawing joins, and the middles of the edges follow the spine and the outline of the profile, so
+a helix stays round. Where a <code class="phx-inline">Scale</code> of zero shrinks the profile to a
+line or a point, the tetrahedra left without volume are dropped. A spine that bends more sharply
+than the profile is wide folds the extrusion over itself, which is the error
+<code class="phx-inline">phx:Extrusion:folded</code>. <code class="phx-inline">generateSurfaceMesh</code>
+covers the extrusion for a <a href="phx.SoftBody.html">phx.SoftBody</a> with the boundary of that
+mesh. See <a href="phx_ug_deformables.html#shapes">Meshes from shapes</a>.</p>
 
 <h2 class="phx-h2">Examples</h2>
 <h4 class="phx-h4">Extrude a square profile along a straight spine</h4>

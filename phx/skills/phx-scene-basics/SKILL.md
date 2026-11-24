@@ -367,8 +367,8 @@ gravel.add(Pnew); gravel.remove(gravel.CurrentVertices(:, 3) < -1);   % world; a
   them**: weld a `phx.Body` into them with `phx.IntersectionWeld` (it should overlap at
   least 3 vertices not on one line) and connect joints, springs and forces to that body.
 - `"Shape"` meshes a `phx.shape.*` object or a `{name, args...}` cell (not together with
-  a mesh). `Box`, `Sphere`, `Cylinder`, `Cone`, `Capsule`, `Tube` and `Revolution`
-  generate meshes; `Extrusion` and `Mesh` raise `phx:Shape:noVolumetricMesh` /
+  a mesh). `Box`, `Sphere`, `Cylinder`, `Cone`, `Capsule`, `Tube`, `Revolution` and
+  `Extrusion` generate meshes; `Mesh` raises `phx:Shape:noVolumetricMesh` /
   `noSurfaceMesh` until a future release (`Rock`, `Terrain`, and the shells `SphereShell`,
   `CapsuleShell`, `BoxShell` too): give those a PDE Toolbox `"Mesh"` or `Vertices` of your
   own. Both take only the shape's geometry: a FlexibleBody has its own `Density` or
@@ -378,16 +378,22 @@ gravel.add(Pnew); gravel.remove(gravel.CurrentVertices(:, 3) < -1);   % world; a
   rest near-cubic: Box smallest side, Sphere the diameter, Cylinder/Cone the smaller of
   (larger) diameter and height, Capsule the diameter, Tube the thinner of wall and height,
   Revolution the typical (median) thickness of its section, a solid taken across the
-  axis, with sectors making cells about square at the largest radius.
+  axis, with sectors making cells about square at the largest radius, Extrusion the
+  typical thickness of its profile at the mean Scale, with layers about as long.
   A vector gives the counts per direction: Box `[nx ny nz]` (read back by
   `ElementDivisions`), Cylinder/Cone `[diameter height]`, Capsule `[diameter Height]`,
-  Tube `[across around along]`, Revolution `[across sectors]`; Sphere takes a scalar only.
+  Tube `[across around along]`, Revolution `[across sectors]`, Extrusion
+  `[across layers]`; Sphere takes a scalar only.
   Defaults suit a FlexibleBody (cheap; a beam bends within ~5 % of beam theory):
-  Box/Cylinder/Cone/Capsule/Revolution 2, Sphere 5, Tube `[1 24 8]`. A SoftBody usually
-  wants finer (e.g. 16 for a ball); a scalar on a thin plate or wall makes very many
-  cubes, so give a vector there (a hollow Revolution such as a cup: e.g. `[1 24]`).
+  Box/Cylinder/Cone/Capsule/Revolution/Extrusion 2, Sphere 5, Tube `[1 24 8]`. A SoftBody
+  usually wants finer (e.g. 16 for a ball); a scalar on a thin plate or wall makes very
+  many cubes, so give a vector there (a hollow Revolution such as a cup: e.g. `[1 24]`;
+  a screw flight Extrusion: e.g. `[2 60]`).
 - Revolution meshes its section (the profile closed as for the mass) with triangles,
   corners kept, revolved in sectors, so steps, overhangs, cups and hollow loops work.
+  Extrusion sweeps its triangulated profile along the spine in layers (one at each sharp
+  bend); the elements follow a curved spine and Scale, a Scale of 0 collapses an end,
+  and a spine bending tighter than the profile is wide raises `phx:Extrusion:folded`.
 - Round shapes give Kx10 tetrahedra whose surface edge middles lie on the true surface,
   so even a coarse mesh has nearly the shape's volume and mass. Soft-body surfaces space
   their vertices evenly (geodesic sphere, rings for the other round shapes).
