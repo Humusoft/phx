@@ -28,8 +28,8 @@ them to the simulation, and they collide with the rigid bodies of the scene.</p>
     <td>Cloth, cushions, balls, airbags.</td></tr>
 <tr><td class="name"><a href="phx.FlexibleBody.html">phx.FlexibleBody</a></td>
     <td>A mesh of tetrahedra of an elastic material given by its Young's modulus and Poisson's
-    ratio; reports the von Mises stress.</td>
-    <td>Rubber blocks, pads and bushings, beams, springy tines.</td></tr>
+    ratio, optionally also plastic; reports the von Mises stress.</td>
+    <td>Rubber blocks, pads and bushings, beams, springy tines, parts bent or dented for good.</td></tr>
 <tr><td class="name"><a href="phx.Particles.html">phx.Particles</a></td>
     <td>Many small spheres of one radius, read and drawn all at once.</td>
     <td>Sand, gravel, grain, beads.</td></tr>
@@ -87,7 +87,9 @@ mesh can come from a shape (<code class="phx-inline">"Shape"</code>, see
 PHX only reads it), for example for a part of any form in an STL file, or as
 <code class="phx-inline">Vertices</code> and <code class="phx-inline">Tetrahedra</code> of your own.
 The body deforms as a material that also holds for large rotations, and colors its surface by the von
-Mises stress when you choose a <code class="phx-inline">Colormap</code>.</p>
+Mises stress when you choose a <code class="phx-inline">Colormap</code>. With a
+<code class="phx-inline">YieldStress</code> it is also plastic (see
+<a href="#plasticity">Plastic deformation</a>).</p>
 
 <p>The elements are quadratic tetrahedra: a K&times;4 mesh gets a vertex in the middle of each edge.
 They bend without stiffening on a coarse mesh and are solved by Newton iterations until the force
@@ -181,6 +183,49 @@ simulation runs.</li>
 <li>It should not be much lighter than the vertices it holds.</li>
 <li>One rigid body welded into several deformable ones joins them.</li>
 </ul>
+
+<h2 class="phx-h2" id="plasticity">Plastic deformation</h2>
+<p>A flexible body with a finite <code class="phx-inline">YieldStress</code> is of a plastic material,
+such as a metal: where its von Mises stress would exceed the yield stress, the material flows without
+a change of volume and keeps that part of the deformation. Unloaded, the body springs back only by its
+elastic part, so a beam bent past its yield stress stays bent and a dent stays.
+<code class="phx-inline">HardeningModulus</code> makes the material harder as it flows: the yield
+stress grows by the modulus times the plastic strain, and in uniaxial tension the stress grows with
+the strain at <code class="phx-inline">E*H/(E + H)</code>. Without hardening, a bar pulled past its
+yield stress necks where it first yields, as a real one does.
+<code class="phx-inline">PlasticStrain</code> reads the equivalent plastic strain at the vertices.</p>
+
+<p>The flow is taken at the end of each step from the stress the step ended with, so keep the steps
+short against the time in which the load builds up. Both settings apply at any time; set back to
+<code class="phx-inline">Inf</code>, the yield stress leaves the body with the plastic deformation it
+has. That deformation belongs to the run, as the elastic one does: a new simulation starts again from
+the rest shape.</p>
+
+<pre class="phx-code">clf; view(3); axis equal; grid on; camlight headlight;
+
+wall = phx.Body(<span class="str">"Type"</span>, <span class="str">"static"</span>, <span class="str">"Position"</span>, [-0.05 0 0], <span class="str">"Shape"</span>, {<span class="str">"Box"</span>, <span class="str">"Size"</span>, [0.1 0.3 0.3]});
+beam = phx.FlexibleBody(gca, <span class="str">"Shape"</span>, {<span class="str">"Box"</span>, <span class="str">"Size"</span>, [1.05 0.1 0.1]}, <span class="str">"Position"</span>, [0.475 0 0], ...
+    <span class="str">"YoungsModulus"</span>, 2e7, <span class="str">"YieldStress"</span>, 1.2e5, <span class="str">"HardeningModulus"</span>, 2e6, <span class="str">"LinearDamping"</span>, 2);
+phx.IntersectionWeld(beam, wall);
+sim = phx.Simulation(gca);
+sim.step(3, 600);                    <span class="cmt">% the beam yields at the wall and sags</span>
+sim.Gravity = [0 0 0];
+sim.step(2, 400);                    <span class="cmt">% unloaded, it springs back only in part</span>
+max(beam.PlasticStrain)              <span class="cmt">% the most it has flowed, at the wall</span></pre>
+
+<p>To go on with a formed part as a rigid body, <code class="phx-inline">copyAsRigidBody</code> makes a
+<a href="phx.Body.html">phx.Body</a> of its present shape, with its mass and, by default, its momentum,
+and adds it to the simulation. The flexible body stays until you delete it, which you do before the
+next step, as the two would overlap. Bodies welded into the flexible body are not joined to the copy:
+join them anew, as here, where the copy stays out of the simulation until it is clamped to the
+wall:</p>
+
+<pre class="phx-code">part = beam.copyAsRigidBody(<span class="str">"AddToSimulation"</span>, false);
+delete(beam);                        <span class="cmt">% its weld into the wall goes with it</span>
+phx.FixedJoint(wall, part, <span class="str">"TransformB"</span>, part.Transform\wall.Transform);
+sim.addObjects(part);                <span class="cmt">% the part, clamped where it is, joins the run</span>
+sim.Gravity = [0 0 -9.81];
+sim.step(1, 200);</pre>
 
 <h2 class="phx-h2">Particles</h2>
 <p><a href="phx.Particles.html">phx.Particles</a> is a group of spheres of one

@@ -410,6 +410,29 @@ gravel.add(Pnew); gravel.remove(gravel.CurrentVertices(:, 3) < -1);   % world; a
   (no `Restitution`). Good for large rotations with strains up to some 10-20 %.
   It touches rigid bodies at its vertices only: keep them well closer together than the
   radius of a curved body it touches.
+- Plasticity (bending, denting, forming): a finite `YieldStress` (Pa; default `Inf` =
+  elastic) makes a `FlexibleBody` von Mises plastic, `HardeningModulus` (Pa, default 0)
+  hardens it linearly (tangent `E*H/(E + H)` in tension); both settable at any time. Past
+  the yield it flows at constant volume and keeps that deformation: unloaded it springs
+  back only by its elastic part. `PlasticStrain` (N×1, read-only) is the equivalent
+  plastic strain per vertex. The flow is taken at the end of each step: keep the steps
+  short against the load's build-up. It belongs to the run like the elastic state: a new
+  simulation restarts from the rest shape. With `H = 0` a bar in tension necks; give some
+  hardening for uniform flow. A clamped beam 1.05×0.1×0.1 m, `YoungsModulus` 2e7,
+  `YieldStress` 1.2e5, `HardeningModulus` 2e6 sags 236 mm under its weight and keeps 159.
+- `body = flex.copyAsRigidBody` turns a formed part into a `phx.Body` of its present
+  surface (concave `phx.shape.Mesh`, same `Mass`/`Friction`/`Color`, principal axes
+  nearest the turned axes of the flexible body) with its momentum and angular momentum
+  (`KeepVelocity=false`: at rest), added to its simulation (`AddToSimulation=false`: not).
+  It deletes nothing: `delete(flex)` before the next step, or the two overlap. Welds are
+  not carried over; a joint is added with its body, so to keep the part clamped:
+
+  ```matlab
+  part = flex.copyAsRigidBody("AddToSimulation", false);
+  delete(flex);                                     % its welds go with it
+  phx.FixedJoint(wall, part, "TransformB", part.Transform\wall.Transform);   % as it is now
+  sim.addObjects(part);                             % with the joint
+  ```
 - Masses: `FlexibleBody.Mass` (total) and `Particles.Mass` (total) / `ParticleMass` (one
   particle) are settable views of `Density`; set one of them, not both.
 - `Particles`: at most 10 000 per group (use more groups). No rest shape: `Vertices`

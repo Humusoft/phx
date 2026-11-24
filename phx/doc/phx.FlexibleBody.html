@@ -31,6 +31,16 @@ iterations until the force left unbalanced falls below <code class="phx-inline">
 the stiffness does not depend on <code class="phx-inline">Iterations</code>, which only limits the
 iterations per step; two are usually enough, more only in a step with a sudden load such as an
 impact.</p>
+<p>With a finite <code class="phx-inline">YieldStress</code> the material is also plastic (von Mises,
+with linear hardening): where its equivalent stress would exceed
+<code class="phx-inline">YieldStress</code> plus <code class="phx-inline">HardeningModulus</code> times
+the plastic strain reached there, it flows without a change of volume, and unloaded it springs back
+only by its elastic part. A bent strip stays bent, a dent stays, and
+<code class="phx-inline">PlasticStrain</code> shows where the material has flowed. The flow is taken at
+the end of each step, so keep the steps short against the time in which the load builds up. The
+plastic deformation belongs to the run, as the elastic one does: a new simulation starts again from
+the rest shape. To go on with a formed part as a rigid body,
+<code class="phx-inline">copyAsRigidBody</code> makes one of its present shape.</p>
 <p>The body touches rigid bodies at its vertices only: keep the vertices well closer together than
 the radius of a curved body it touches, or the body feels the spacing of the vertices. The
 tetrahedra suit large rotations with strains up to some 10-20&nbsp;%; the material is no calibrated
@@ -62,7 +72,8 @@ gives it, and the vertices in the middles of the edges are added to <code class=
 or K&times;10, a quadratic mesh (the corners, then the vertices of the edges 12 23 13 14 24 34),
 whose edges are curved where those vertices lie off their middles. The added vertices follow
 <code class="phx-inline">V</code> in <code class="phx-inline">CurrentVertices</code>,
-<code class="phx-inline">CurrentVelocities</code> and <code class="phx-inline">VonMisesStress</code>.</p>
+<code class="phx-inline">CurrentVelocities</code>, <code class="phx-inline">VonMisesStress</code> and
+<code class="phx-inline">PlasticStrain</code>.</p>
 <p><code class="phx-inline">flex = phx.FlexibleBody(ax,"Mesh",mesh)</code> takes the mesh of
 tetrahedra that PDE Toolbox generates: the <code class="phx-inline">Mesh</code> of an
 <code class="phx-inline">fegeometry</code> or <code class="phx-inline">femodel</code>, or the geometry
@@ -105,6 +116,8 @@ sets how fine the mesh is. Box, Sphere, Cylinder, Cone, Capsule, Tube and Revolu
 <tr><td class="name">Iterations</td><td class="dflt">10</td><td>Most Newton iterations per step, up to 4 more in a step whose contacts keep changing.</td></tr>
 <tr><td class="name">Tolerance</td><td class="dflt">1e-4</td><td>Force left unbalanced at which a step has converged, relative to the weight of the body; 0 takes <code class="phx-inline">Iterations</code> iterations unless the force falls below 1e-10 of the weight.</td></tr>
 <tr><td class="name">LinearDamping</td><td class="dflt">0</td><td>Damping of the vertex velocities, dv/dt&nbsp;=&nbsp;&minus;LinearDamping&middot;v, <span class="phx-unit">1/s</span>. Named <code class="phx-inline">Damping</code> in PHX 2.0; that name still works, with a warning.</td></tr>
+<tr><td class="name">YieldStress</td><td class="dflt">Inf</td><td>Von Mises yield stress of the material, <span class="phx-unit">Pa</span>; <code class="phx-inline">Inf</code> for an elastic material. Set back to <code class="phx-inline">Inf</code> during a run, the body keeps the plastic deformation it has.</td></tr>
+<tr><td class="name">HardeningModulus</td><td class="dflt">0</td><td>Modulus of linear isotropic hardening, <span class="phx-unit">Pa</span>: the yield stress grows by <code class="phx-inline">HardeningModulus</code> times the plastic strain; 0 for a perfectly plastic material. In uniaxial tension the stress then grows with the strain at the tangent modulus <code class="phx-inline">E*H/(E + H)</code>.</td></tr>
 <tr><td class="name">Friction</td><td class="dflt">0.5</td><td>Friction coefficient; a contact combines the values of both bodies as their geometric mean, <code class="phx-inline">sqrt(mu1*mu2)</code>.</td></tr>
 <tr><td class="name">Colormap</td><td class="dflt">[]</td><td>Colormap (N&times;3 matrix, RGB in 0&ndash;1, e.g. <code class="phx-inline">turbo(64)</code>) that colors the surface by the von Mises stress. Empty draws the plain <code class="phx-inline">Color</code>, which the colormap leaves unchanged.</td></tr>
 <tr><td class="name">ColorRange</td><td class="dflt">[0 1e6]</td><td>Stress range mapped across the whole colormap, <span class="phx-unit">Pa</span>.</td></tr>
@@ -118,12 +131,14 @@ sets how fine the mesh is. Box, Sphere, Cylinder, Cone, Capsule, Tube and Revolu
 <tr><td class="name">CurrentVertices</td><td class="type">N&times;3 double</td><td>Present vertex positions in the global frame, with the vertices added in the middles of the edges of a K&times;4 mesh: the deformed mesh while the simulation runs, after it the last one (until the rest shape changes; not saved with the body), else the rest shape at <code class="phx-inline">Position</code> and <code class="phx-inline">Orientation</code>.</td></tr>
 <tr><td class="name">CurrentVelocities</td><td class="type">N&times;3 double</td><td>Present vertex velocities in the global frame, <span class="phx-unit">m/s</span>, with the vertices added in the middles of the edges: as <code class="phx-inline">CurrentVertices</code>, else the <code class="phx-inline">Velocities</code>.</td></tr>
 <tr><td class="name">VonMisesStress</td><td class="type">N&times;1 double</td><td>Von Mises stress at the vertices, averaged over the tetrahedra around each, <span class="phx-unit">Pa</span>; zero before the simulation starts.</td></tr>
+<tr><td class="name">PlasticStrain</td><td class="type">N&times;1 double</td><td>Equivalent plastic strain at the vertices, averaged over the tetrahedra around each by volume; zero before the simulation starts and where the material has not yielded.</td></tr>
 </table>
 
 <h2 class="phx-h2">Object Functions</h2>
 <table class="phx-tbl">
 <tr><th>Function</th><th>Description</th></tr>
 <tr><td class="name">boundingBox</td><td>Axis-aligned bounding box of the present meshes of one or more flexible bodies, a 2&times;3 matrix [min; max].</td></tr>
+<tr><td class="name">copyAsRigidBody</td><td><code class="phx-inline">body = copyAsRigidBody(flex)</code> creates a <a href="phx.Body.html">phx.Body</a> of the present surface (a <a href="phx.shape.Mesh.html">phx.shape.Mesh</a> with the <code class="phx-inline">"concave"</code> envelope) with the <code class="phx-inline">Mass</code>, <code class="phx-inline">Friction</code> and <code class="phx-inline">Color</code> of the flexible body. Its axes are the principal axes of inertia of the shape, in the order and direction nearest to the turned axes of the flexible body; its origin is the centre of the volume. Options: <code class="phx-inline">KeepVelocity</code> (default <code class="phx-inline">true</code>) gives it the momentum and the angular momentum of the flexible body, <code class="phx-inline">false</code> leaves it at rest; <code class="phx-inline">AddToSimulation</code> (default <code class="phx-inline">true</code>) adds it to the simulation of the flexible body, <code class="phx-inline">false</code> only creates it. The flexible body stays: delete it before the next step, or the two overlap and push each other apart. Bodies welded into the flexible body are not joined to the copy.</td></tr>
 </table>
 
 <h2 class="phx-h2">Examples</h2>
@@ -148,6 +163,26 @@ sim.step(2, 400, 4);</pre>
 <pre class="phx-code">gm = generateMesh(fegeometry(multicuboid(0.4, 0.2, 0.1)), Hmax=0.05);
 part = phx.FlexibleBody(gca, <span class="str">"Mesh"</span>, gm, <span class="str">"Position"</span>, [0 0 0.5], ...
     <span class="str">"YoungsModulus"</span>, 1e6);</pre>
+
+<h4 class="phx-h4">A beam bent for good, then clamped as a rigid part</h4>
+<pre class="phx-code">clf; view(3); axis equal; grid on; camlight headlight;
+
+wall = phx.Body(<span class="str">"Type"</span>, <span class="str">"static"</span>, <span class="str">"Position"</span>, [-0.05 0 0], <span class="str">"Shape"</span>, {<span class="str">"Box"</span>, <span class="str">"Size"</span>, [0.1 0.3 0.3]});
+beam = phx.FlexibleBody(gca, <span class="str">"Shape"</span>, {<span class="str">"Box"</span>, <span class="str">"Size"</span>, [1.05 0.1 0.1]}, <span class="str">"Position"</span>, [0.475 0 0], ...
+    <span class="str">"YoungsModulus"</span>, 2e7, <span class="str">"YieldStress"</span>, 1.2e5, <span class="str">"HardeningModulus"</span>, 2e6, <span class="str">"LinearDamping"</span>, 2);
+phx.IntersectionWeld(beam, wall);
+sim = phx.Simulation(gca);
+sim.step(3, 600);                    <span class="cmt">% the beam yields at the wall and sags</span>
+sim.Gravity = [0 0 0];
+sim.step(2, 400);                    <span class="cmt">% unloaded, it springs back only in part</span>
+
+part = beam.copyAsRigidBody(<span class="str">"AddToSimulation"</span>, false);
+delete(beam);                        <span class="cmt">% its weld into the wall goes with it</span>
+phx.FixedJoint(wall, part, <span class="str">"TransformB"</span>, part.Transform\wall.Transform);
+sim.addObjects(part);                <span class="cmt">% the part, clamped where it is, joins the run</span>
+sim.Gravity = [0 0 -9.81];
+sim.step(1, 200);
+delete(sim);</pre>
 
 <div class="phx-seealso">
 <span class="lbl">See also</span>
