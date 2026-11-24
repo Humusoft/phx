@@ -118,7 +118,9 @@ just as <code class="phx-inline">Segments</code> sets how fine the shape is draw
 across the shape, independent of its size in metres. A single number counts the cells across the
 thinnest section and cuts the rest of the shape into cells as close to cubes as possible; a vector
 gives the number of cells in each direction of the shape and lets the cells be longer in one of them.
-Each cell is split into six tetrahedra.</p>
+Each cell is split into tetrahedra. A solid of revolution has no single thinnest section: it counts
+the cells across the typical thickness of its section, so that a sharp edge or a thin rim of the
+profile does not make every cell small.</p>
 
 <table class="phx-tbl">
 <tr><th>Shape</th><th>A number counts the cells across</th><th>A vector</th><th>Default</th></tr>
@@ -128,13 +130,15 @@ Each cell is split into six tetrahedra.</p>
 <tr><td class="name"><a href="phx.shape.Cone.html">Cone</a></td><td>the smaller of the larger diameter and the height</td><td><code class="phx-inline">[diameter height]</code></td><td>2</td></tr>
 <tr><td class="name"><a href="phx.shape.Capsule.html">Capsule</a></td><td>the diameter</td><td><code class="phx-inline">[diameter Height]</code></td><td>2</td></tr>
 <tr><td class="name"><a href="phx.shape.Tube.html">Tube</a></td><td>the smaller of the wall and the height</td><td><code class="phx-inline">[across around along]</code></td><td><code class="phx-inline">[1 24 8]</code></td></tr>
+<tr><td class="name"><a href="phx.shape.Revolution.html">Revolution</a></td><td>the typical thickness of the section (a solid taken across the axis)</td><td><code class="phx-inline">[across sectors]</code></td><td>2</td></tr>
 </table>
 
 <p>The defaults are chosen for flexible bodies, which cost far more per step than soft ones; they
 bend a beam within a few percent of beam theory. A soft body usually wants a finer surface, which is
 cheap: a coarse one is easy to see, so raise <code class="phx-inline">ElementResolution</code> until
 the soft body looks smooth. Mind that a single number on a thin plate or a thin wall makes many small
-cubes; there a vector with longer cells costs far less, as the default of a tube does.</p>
+cubes; there a vector with longer cells costs far less, as the default of a tube does. A hollow
+solid of revolution, such as a cup, likewise takes its sectors as a vector.</p>
 
 <p>The tetrahedra of the round shapes are curved: the vertices in the middles of their edges on the
 surface lie on the true surface, so even a coarse mesh has nearly the volume, and so the mass, of
@@ -155,8 +159,8 @@ sim.step(2, 400);</pre>
 <p>The shapes generate the meshes with <code class="phx-inline">generateVolumetricMesh</code> and
 <code class="phx-inline">generateSurfaceMesh</code>, which you can also call yourself, for example to
 scale a sphere into an ellipsoid before handing its vertices to a soft body.
-<a href="phx.shape.Revolution.html">Revolution</a>, <a href="phx.shape.Extrusion.html">Extrusion</a>
-and <a href="phx.shape.Mesh.html">Mesh</a> generate their meshes in a future release; until then,
+<a href="phx.shape.Extrusion.html">Extrusion</a> and <a href="phx.shape.Mesh.html">Mesh</a>
+generate their meshes in a future release; until then,
 mesh such a part with PDE Toolbox and give it as <code class="phx-inline">"Mesh"</code>:</p>
 
 <pre class="phx-code">gm = generateMesh(fegeometry(<span class="str">"part.stl"</span>), Hmax=0.01);    <span class="cmt">% STL in metres, or scale it first</span>

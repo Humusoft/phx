@@ -61,10 +61,18 @@ revolution from the given <code class="phx-inline">Profile</code>.</p>
 <p>Appearance properties are inherited from <a href="phx.base.Shape.html">phx.base.Shape</a>.</p>
 
 <h3 class="phx-h3">Meshes for flexible and soft bodies</h3>
-<p>A solid of revolution cannot yet generate meshes for a <a href="phx.FlexibleBody.html">phx.FlexibleBody</a>
-or a <a href="phx.SoftBody.html">phx.SoftBody</a>: <code class="phx-inline">generateVolumetricMesh</code>
-and <code class="phx-inline">generateSurfaceMesh</code> raise an error until a future release adds
-them. Until then, give the body a mesh of its own, for example one that PDE Toolbox generates. See
+<table class="phx-tbl">
+<tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
+<tr><td class="name">ElementResolution</td><td class="dflt">2</td><td>How fine the meshes are: the number of cells across the typical thickness of the section that the profile bounds, with as many sectors around the axis as make the cells about square at the largest radius; or that number and the number of sectors, <code class="phx-inline">[across sectors]</code>. The typical thickness is the median thickness of the whole section, a solid taken across the axis, so a solid cylinder counts across its diameter. A thin wall makes the cells small, so give a hollow body its sectors: a cup 20&nbsp;cm across with a 1&nbsp;cm wall takes about 4&nbsp;000 tetrahedra with <code class="phx-inline">[1 24]</code>, but 74&nbsp;000 with 2.</td></tr>
+</table>
+<p><code class="phx-inline">generateVolumetricMesh</code> fills the solid for a
+<a href="phx.FlexibleBody.html">phx.FlexibleBody</a>: the section that the profile bounds, closed as
+for the mass, is filled with triangles, its corners kept, and revolved in sectors; each triangle
+swept over a sector is split into three quadratic tetrahedra (K&times;10), and the points on the axis
+are shared by all sectors. The middles of the edges on the surface lie on the profile, so steps,
+overhangs, cups and hollow loops all keep their shape. <code class="phx-inline">generateSurfaceMesh</code>
+covers the solid for a <a href="phx.SoftBody.html">phx.SoftBody</a> with rings of evenly spaced
+vertices, a ring at every corner of the profile. See
 <a href="phx_ug_deformables.html#shapes">Meshes from shapes</a>.</p>
 
 <h2 class="phx-h2">Examples</h2>
