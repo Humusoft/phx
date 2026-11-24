@@ -32,12 +32,20 @@ classdef Mesh < phx.base.Shape
 %   mass properties) are computed from the mesh, falling back to the
 %   bounding box for non-solid meshes.
 %
+%   As the Shape of a phx.FlexibleBody, a solid mesh is filled with
+%   tetrahedra on a grid that divides its bounding box
+%   (generateVolumetricMesh); as the Shape of a phx.SoftBody, it is covered
+%   with the boundary of that mesh (generateSurfaceMesh). The
+%   ElementResolution sets how fine they are. Parts thinner than a cell are
+%   left out, so a thin-walled part is best meshed by a dedicated tool.
+%
 %   phx.shape.Mesh() creates a shape with default parameters.
 %
 %   phx.shape.Mesh(Name, Value, ...) creates a shape and sets properties
 %   values according to given name-value pairs.
 %
-%   See also phx.Body, phx.assembly.import, phx.shape.Box
+%   See also phx.Body, phx.FlexibleBody, phx.SoftBody, phx.assembly.import,
+%   phx.shape.Box
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0
@@ -76,6 +84,18 @@ classdef Mesh < phx.base.Shape
 
         % Axis of the "cylinder" collision envelope
         Axis {mustBeMember(Axis, ["x", "y", "z"])} = "z"
+
+        % Resolution of the meshes of flexible and soft bodies: the number
+        % of cells across the longest side of the bounding box, the other
+        % sides cut into cells as close to cubes as whole numbers allow, or
+        % the numbers of cells along X, Y and Z (1x3). Parts thinner than
+        % about a cell are left out of the meshes.
+        ElementResolution (1, :) double {mustBeResolution} = 24
+    end
+
+    properties (Dependent, SetAccess = private)
+        % Numbers of cells along X, Y and Z that ElementResolution gives
+        ElementDivisions (1, 3) double
     end
 
     properties (Transient)
@@ -134,14 +154,7 @@ classdef Mesh < phx.base.Shape
             % volume has to follow: integrating the raw vertices instead puts
             % it where the model sits in the source file. The moments are
             % about the centre of volume.
-            [V, F] = obj.mergedGeometry;
-            if obj.Centered
-                V = V - obj.Center;
-            end
-            V = V.*obj.Scale;
-            if prod(obj.Scale) < 0
-                F = fliplr(F); % mirrored, see drawSubmesh
-            end
+            [V, F] = obj.placedGeometry;
             [volume, ~, Icm, center] = phx.internal.Geometry.meshMass(V, F, 1);
             inertia = Icm([1 5 9]);
             if ~(volume > 0) || any(~isfinite(inertia)) || any(inertia <= 0) || any(~isfinite(center))
@@ -161,32 +174,47 @@ classdef Mesh < phx.base.Shape
             end
         end
 
-        function [V, T] = generateVolumetricMesh(obj) %#ok<STOUT> comes in a future release
-        %generateVolumetricMesh Mesh of tetrahedra, not available yet.
-        %
-        %   generateVolumetricMesh(mesh) raises the error
-        %   phx:Shape:noVolumetricMesh: a triangle mesh cannot yet be filled
-        %   with tetrahedra for a phx.FlexibleBody. A future release adds
-        %   it; until then give the flexible body its Vertices and
-        %   Tetrahedra, or the Mesh that PDE Toolbox generates, for example
-        %   generateMesh(fegeometry("part.stl")).
-        %
-        %   See also phx.base.Shape.generateVolumetricMesh, phx.FlexibleBody
-
-            error("phx:Shape:noVolumetricMesh", "A mesh of tetrahedra of %s for a flexible body comes in a future release. Until then, give the flexible body its Vertices and Tetrahedra, or the Mesh that PDE Toolbox generates.", class(obj));
+        function value = get.ElementDivisions(obj)
+            r = obj.ElementResolution;
+            if isscalar(r)
+                s = obj.BBox.*abs(obj.Scale);
+                value = max(1, round(s*r/max(s)));
+            else
+                value = r;
+            end
         end
 
-        function [V, F] = generateSurfaceMesh(obj) %#ok<STOUT> comes in a future release
-        %generateSurfaceMesh Surface mesh for a soft body, not available yet.
+        function [V, T] = generateVolumetricMesh(obj)
+        %generateVolumetricMesh Returns a mesh of tetrahedra that fills the mesh.
         %
-        %   generateSurfaceMesh(mesh) raises the error
-        %   phx:Shape:noSurfaceMesh: a triangle mesh cannot yet be remeshed
-        %   with evenly spaced vertices for a phx.SoftBody. A future release
-        %   adds it; until then give the soft body its Vertices and Faces.
+        %   [V, T] = generateVolumetricMesh(mesh) returns a mesh of
+        %   tetrahedra that fills the solid the triangle mesh bounds, as
+        %   phx.FlexibleBody takes it: its vertices V (Mx3, in the shape
+        %   frame) and its quadratic tetrahedra T (Kx10 vertex indices: the
+        %   corners, of positive volume, then the vertices in the middles of
+        %   the edges 12 23 13 14 24 34). The bounding box is cut into a
+        %   grid of ElementDivisions cells, each split into six tetrahedra;
+        %   those inside are kept, the grid vertices next to the surface
+        %   moved onto it, and the middles of the edges on the surface too.
+        %   A hole in the triangle mesh or faces wound either way do not
+        %   matter. The mesh is meant for solid parts: a part thinner than
+        %   about a cell is left out, and a mesh that is thinner than a cell
+        %   everywhere is the error phx:Mesh:tooThin. A thin-walled part is
+        %   best meshed by a dedicated tool, such as PDE Toolbox.
         %
-        %   See also phx.base.Shape.generateSurfaceMesh, phx.SoftBody
+        %   See also phx.FlexibleBody, phx.shape.Mesh.ElementResolution,
+        %   phx.base.Shape.generateSurfaceMesh
 
-            error("phx:Shape:noSurfaceMesh", "A surface mesh of %s for a soft body comes in a future release. Until then, give the soft body its Vertices and Faces.", class(obj));
+            [S, F] = obj.placedGeometry;
+            [V, T] = phx.internal.Geometry.filledTetrahedra(S, F, obj.ElementDivisions);
+            if isempty(T)
+                cells = max(obj.BBox.*abs(obj.Scale)./obj.ElementDivisions);
+                thickness = meshThickness(S, F);
+                error("phx:Mesh:tooThin", ...
+                    "No part of the mesh is as thick as the cells of its ElementResolution (%g across, the walls about %g thick), so no tetrahedra fill it. " + ...
+                    "Give ElementResolution at least %d, or mesh a thin-walled part with a dedicated tool, such as PDE Toolbox, and give the flexible body that Mesh.", ...
+                    cells, thickness, ceil(max(obj.BBox.*abs(obj.Scale))/thickness));
+            end
         end
     end
 
@@ -346,6 +374,19 @@ classdef Mesh < phx.base.Shape
             end
         end
 
+        function [V, F] = placedGeometry(obj)
+            % The merged geometry where it is drawn: centred, scaled, and
+            % wound back where a mirror turned it
+            [V, F] = obj.mergedGeometry;
+            if obj.Centered
+                V = V - obj.Center;
+            end
+            V = V.*obj.Scale;
+            if prod(obj.Scale) < 0
+                F = fliplr(F); % mirrored, see drawSubmesh
+            end
+        end
+
         function [V, F] = mergedGeometry(obj)
             V = zeros(0, 3);
             F = zeros(0, 3);
@@ -408,4 +449,53 @@ classdef Mesh < phx.base.Shape
         end
     end
 
+end
+
+function t = meshThickness(S, F)
+%meshThickness Typical thickness of the solid a triangle mesh bounds
+%   The median, weighted by area, of the distances that rays sent inwards
+%   from about 400 points spread evenly over the surface travel to the next
+%   face; NaN when none comes back.
+    a = S(F(:, 1), :);
+    b = S(F(:, 2), :);
+    c = S(F(:, 3), :);
+    normal = cross(b - a, c - a, 2);
+    area = vecnorm(normal, 2, 2)/2;
+    if sum(dot((a + b + c)/3, normal, 2)) < 0
+        normal = -normal;                       % faces wound inwards
+    end
+    cumulative = cumsum(area)/sum(area);
+    pick = arrayfun(@(x) find(cumulative >= x, 1), ((1:400)' - 0.5)/400);
+    origin = (a(pick, :) + b(pick, :) + c(pick, :))/3;
+    direction = -normal(pick, :)./vecnorm(normal(pick, :), 2, 2);
+    d = inf(numel(pick), 1);
+    e1 = b - a;
+    e2 = c - a;
+    for k = 1:size(F, 1)
+        p = cross(direction, repmat(e2(k, :), numel(pick), 1), 2);
+        det = p*e1(k, :)';
+        s = origin - a(k, :);
+        u = dot(s, p, 2)./det;
+        q = cross(s, repmat(e1(k, :), numel(pick), 1), 2);
+        v = dot(direction, q, 2)./det;
+        along = (q*e2(k, :)')./det;
+        hit = det ~= 0 & u >= 0 & v >= 0 & u + v <= 1 & along > 0 & pick ~= k;
+        d(hit) = min(d(hit), along(hit));
+    end
+    ok = isfinite(d);
+    t = NaN;
+    if any(ok)
+        [d, order] = sort(d(ok));
+        weight = area(pick(ok));
+        weight = cumsum(weight(order))/sum(weight);
+        t = d(find(weight >= 0.5, 1));
+    end
+end
+
+function mustBeResolution(value)
+%mustBeResolution Validates ElementResolution: one or three positive whole numbers
+    if ~any(numel(value) == [1 3]) || any(value ~= round(value)) || any(value < 1) || any(~isfinite(value))
+        error("phx:Mesh:badResolution", ...
+            "ElementResolution must be a number of cells across the longest side of the bounding box, or the numbers of cells along X, Y and Z (1x3), whole numbers of at least 1.");
+    end
 end

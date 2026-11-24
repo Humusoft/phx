@@ -851,6 +851,108 @@ classdef Geometry
             T = phx.internal.Geometry.orientTetrahedra(V, T);   % those on the axis dropped
         end
 
+        function [V, T] = filledTetrahedra(S, F, divisions)
+            % Kx10 quadratic tetrahedra filling a triangle mesh (vertices S,
+            % faces F): a basic isosurface stuffing (after Labelle and
+            % Shewchuk) on a grid that divides the bounding box of the mesh
+            % into divisions (1x3) cells, half a cell beyond it, each cell
+            % split into six tetrahedra (hexTetrahedra).
+            %
+            % A grid vertex is inside by the parity of the crossings of the
+            % grid lines through it in x, y and z, the majority of the
+            % three, so the winding of the faces does not matter and a hole
+            % in the mesh spoils only the vertices whose lines pass through
+            % it. Of each grid edge that crosses the surface, the end nearer
+            % to the crossing snaps onto it. Kept are the tetrahedra whose
+            % corners are all inside or on the surface, less those with all
+            % corners on it whose middle is outside, and those the snapping
+            % made flat or turned over. The middles of the edges on the
+            % surface go to its closest point, unless that folds a
+            % tetrahedron (its Jacobian not positive at a Gauss point), in
+            % which case they stay halfway. Parts thinner than about a cell
+            % hold no grid vertex and are left out; V and T are empty when
+            % nothing is left.
+            V = zeros(0, 3);
+            T = zeros(0, 10);
+            if isempty(S) || isempty(F)
+                return
+            end
+            [S, ~, map] = uniquetol(S, 1e-9, "ByRows", true, "DataScale", max(max(S) - min(S)));
+            F = map(F);
+            F = F(F(:, 1) ~= F(:, 2) & F(:, 2) ~= F(:, 3) & F(:, 1) ~= F(:, 3), :);
+            side = max(S) - min(S);
+            if isempty(F) || any(side <= 0)
+                return
+            end
+
+            % Grid of the cells, shifted off round coordinates so that its
+            % lines miss the vertices and edges of the mesh
+            h = side./divisions;
+            lo = min(S) - h.*(0.5 - [0.0137 0.0291 0.0419]);
+            n = divisions + 1;
+            axes = arrayfun(@(d) lo(d) + h(d)*(0:n(d)), 1:3, UniformOutput=false);
+            [x, y, z] = ndgrid(axes{:});
+            G = [x(:) y(:) z(:)];
+            T = phx.internal.Geometry.hexTetrahedra(phx.internal.Geometry.gridHexes(n));
+            votes = zeros(n + 1);
+            for d = 1:3
+                votes = votes + gridLineParity(S, F, axes, d);
+            end
+            inside = votes(:) >= 2;
+            cellFaces = facesPerCell(S, F, lo, h, n);
+
+            % Of each edge that crosses the surface, the inside end first,
+            % the end nearer to the crossing nearest that end snaps onto it
+            % (the nearest of several crossings at a vertex wins); an edge
+            % through a hole crosses nothing and is cut halfway
+            E = unique(sort([T(:, [1 2]); T(:, [1 3]); T(:, [1 4]); T(:, [2 3]); T(:, [2 4]); T(:, [3 4])], 2), "rows");
+            E = E(inside(E(:, 1)) ~= inside(E(:, 2)), :);
+            flip = ~inside(E(:, 1));
+            E(flip, :) = E(flip, [2 1]);
+            A = G(E(:, 1), :);
+            B = G(E(:, 2), :);
+            t = nearestCrossing(A, B, cellOfPoints((A + B)/2, lo, h, n), cellFaces, S, F);
+            t(isnan(t)) = 0.5;
+            nearer = E(:, 1);
+            nearer(t > 0.5) = E(t > 0.5, 2);
+            [~, order] = sort(min(t, 1 - t).*vecnorm(B - A, 2, 2), "descend");
+            X = G;
+            X(nearer(order), :) = A(order, :) + t(order).*(B(order, :) - A(order, :));
+            snapped = false(size(G, 1), 1);
+            snapped(nearer) = true;
+
+            T = T(all(reshape(inside(T) | snapped(T), size(T)), 2), :);
+            allOn = find(all(reshape(snapped(T), size(T)), 2));
+            if ~isempty(allOn)
+                middle = (X(T(allOn, 1), :) + X(T(allOn, 2), :) + X(T(allOn, 3), :) + X(T(allOn, 4), :))/4;
+                T(allOn(~insideByRay(middle, S, F, lo, h, n, cellFaces)), :) = [];
+            end
+            e = X(T(:, 1), :);
+            volume = dot(cross(X(T(:, 2), :) - e, X(T(:, 3), :) - e, 2), X(T(:, 4), :) - e, 2);
+            T = T(volume > 1e-3*prod(h), :);
+            if isempty(T)
+                T = zeros(0, 10);
+                return
+            end
+            [used, ~, k] = unique(T);
+            X = X(used, :);
+            T = reshape(k, [], 4);
+
+            % Quadratic, the middles of the edges on the surface onto it
+            [V, T, on, ends] = phx.internal.Geometry.quadraticSurface(X, T);
+            straight = V;
+            V(on, :) = closestOnTriangleMesh(V(on, :), [cellOfPoints(X(ends(:, 1), :), lo, h, n) ...
+                cellOfPoints(X(ends(:, 2), :), lo, h, n) cellOfPoints(V(on, :), lo, h, n)], cellFaces, S, F);
+            for pass = 1:10
+                bad = foldedQuadratic(V, T);
+                m = intersect(reshape(T(bad, 5:10), [], 1), on);
+                if isempty(m)
+                    break
+                end
+                V(m, :) = straight(m, :);
+            end
+        end
+
         function [V, N, F, T] = rock(ASize, Roundness)
             % Basic geometry
             fi = (1 + sqrt(5))/2;
@@ -1222,4 +1324,192 @@ classdef Geometry
         end
     end
 
+end
+
+function parity = gridLineParity(S, F, axes, d)
+%gridLineParity Parity of the crossings of the grid lines along axis d before each grid vertex
+    o = setdiff(1:3, d);
+    n = cellfun(@numel, axes) - 1;
+    lo = cellfun(@(a) a(1), axes);
+    step = cellfun(@(a) a(2) - a(1), axes);
+    u = [S(F(:, 1), o(1)) S(F(:, 2), o(1)) S(F(:, 3), o(1))];
+    v = [S(F(:, 1), o(2)) S(F(:, 2), o(2)) S(F(:, 3), o(2))];
+    w = [S(F(:, 1), d) S(F(:, 2), d) S(F(:, 3), d)];
+
+    % Every line through the bounding box of a face, then whether it
+    % crosses the face (barycentric coordinates in the projection)
+    j0 = ceil((min(u, [], 2) - lo(o(1)))/step(o(1)));
+    j1 = floor((max(u, [], 2) - lo(o(1)))/step(o(1)));
+    k0 = ceil((min(v, [], 2) - lo(o(2)))/step(o(2)));
+    k1 = floor((max(v, [], 2) - lo(o(2)))/step(o(2)));
+    nj = max(0, j1 - j0 + 1);
+    nk = max(0, k1 - k0 + 1);
+    count = nj.*nk;
+    face = repelem((1:size(F, 1))', count);
+    within = (1:sum(count))' - repelem(cumsum(count) - count, count) - 1;
+    j = j0(face) + mod(within, nj(face));
+    k = k0(face) + floor(within./nj(face));
+    pu = lo(o(1)) + step(o(1))*j;
+    pv = lo(o(2)) + step(o(2))*k;
+    u = u(face, :);
+    v = v(face, :);
+    den = (v(:, 2) - v(:, 3)).*(u(:, 1) - u(:, 3)) + (u(:, 3) - u(:, 2)).*(v(:, 1) - v(:, 3));
+    l1 = ((v(:, 2) - v(:, 3)).*(pu - u(:, 3)) + (u(:, 3) - u(:, 2)).*(pv - v(:, 3)))./den;
+    l2 = ((v(:, 3) - v(:, 1)).*(pu - u(:, 3)) + (u(:, 1) - u(:, 3)).*(pv - v(:, 3)))./den;
+    l3 = 1 - l1 - l2;
+    hit = den ~= 0 & l1 >= 0 & l2 >= 0 & l3 >= 0;
+    at = sum([l1(hit) l2(hit) l3(hit)].*w(face(hit), :), 2);
+
+    % Crossings counted before the first vertex beyond them, summed along
+    % the line
+    i = min(n(d) + 1, max(0, ceil((at - lo(d))/step(d)))) + 1;
+    counts = accumarray([i j(hit) + 1 k(hit) + 1], 1, [n(d) + 2, n(o(1)) + 1, n(o(2)) + 1]);
+    parity = mod(cumsum(counts(1:end - 1, :, :), 1), 2);
+    parity = permute(parity, [find([d o] == 1) find([d o] == 2) find([d o] == 3)]);
+end
+
+function cells = facesPerCell(S, F, lo, h, n)
+%facesPerCell Faces whose bounding box overlaps each cell of the grid, a cell array
+    P = cat(3, S(F(:, 1), :), S(F(:, 2), :), S(F(:, 3), :));
+    a = min(n, max(1, floor((min(P, [], 3) - lo)./h) + 1));
+    b = min(n, max(1, floor((max(P, [], 3) - lo)./h) + 1));
+    m = b - a + 1;
+    count = prod(m, 2);
+    face = repelem((1:size(F, 1))', count);
+    within = (1:sum(count))' - repelem(cumsum(count) - count, count) - 1;
+    ix = a(face, 1) + mod(within, m(face, 1));
+    iy = a(face, 2) + mod(floor(within./m(face, 1)), m(face, 2));
+    iz = a(face, 3) + floor(within./(m(face, 1).*m(face, 2)));
+    cells = accumarray(sub2ind(n, ix, iy, iz), face, [prod(n) 1], @(f) {f});
+end
+
+function c = cellOfPoints(P, lo, h, n)
+%cellOfPoints Index of the grid cell of each point, those outside clamped to the grid
+    s = min(n, max(1, floor((P - lo)./h) + 1));
+    c = sub2ind(n, s(:, 1), s(:, 2), s(:, 3));
+end
+
+function [item, face] = cellPairs(cellsOfItems, cellFaces)
+%cellPairs All (item, face) pairs of the faces of the cells of each item (a cell per column)
+    item = cell(size(cellsOfItems, 2), 1);
+    face = cell(size(item));
+    for c = 1:size(cellsOfItems, 2)
+        lists = cellFaces(cellsOfItems(:, c));
+        item{c} = repelem((1:size(cellsOfItems, 1))', cellfun(@numel, lists));
+        face{c} = vertcat(lists{:}, zeros(0, 1));
+    end
+    both = unique([vertcat(item{:}) vertcat(face{:})], "rows");
+    item = both(:, 1);
+    face = both(:, 2);
+end
+
+function t = nearestCrossing(A, B, cells, cellFaces, S, F)
+%nearestCrossing Parameter of the crossing of each segment A->B with the faces of its cell nearest to A; NaN for none
+    [edge, face] = cellPairs(cells, cellFaces);
+    D = B(edge, :) - A(edge, :);
+    v0 = S(F(face, 1), :);
+    e1 = S(F(face, 2), :) - v0;
+    e2 = S(F(face, 3), :) - v0;
+    p = cross(D, e2, 2);
+    det = dot(p, e1, 2);
+    s = A(edge, :) - v0;
+    u = dot(s, p, 2)./det;
+    q = cross(s, e1, 2);
+    v = dot(D, q, 2)./det;
+    along = dot(q, e2, 2)./det;
+    hit = det ~= 0 & u >= 0 & v >= 0 & u + v <= 1 & along >= 0 & along <= 1;
+    t = accumarray(edge(hit), along(hit), [size(A, 1) 1], @min, NaN);
+end
+
+function inside = insideByRay(P, S, F, lo, h, n, cellFaces)
+%insideByRay Parity of the crossings of a ray in +x from each point through the faces of the cells it passes
+    [sx, sy, sz] = ind2sub(n, cellOfPoints(P, lo, h, n));
+    inside = false(size(P, 1), 1);
+    for k = 1:size(P, 1)
+        ids = sub2ind(n, (sx(k):n(1))', repmat(sy(k), n(1) - sx(k) + 1, 1), repmat(sz(k), n(1) - sx(k) + 1, 1));
+        f = unique(vertcat(cellFaces{ids}, zeros(0, 1)));
+        if isempty(f)
+            continue
+        end
+        v0 = S(F(f, 1), :);
+        e1 = S(F(f, 2), :) - v0;
+        e2 = S(F(f, 3), :) - v0;
+        p = [zeros(numel(f), 1) -e2(:, 3) e2(:, 2)];        % [1 0 0] x e2
+        det = dot(p, e1, 2);
+        s = P(k, :) - v0;
+        u = dot(s, p, 2)./det;
+        q = cross(s, e1, 2);
+        v = q(:, 1)./det;
+        along = dot(q, e2, 2)./det;
+        inside(k) = mod(nnz(det ~= 0 & u >= 0 & v >= 0 & u + v <= 1 & along > 0), 2) == 1;
+    end
+end
+
+function C = closestOnTriangleMesh(P, cells, cellFaces, S, F)
+%closestOnTriangleMesh Closest points of the faces of the given cells (a cell per column) to the points P
+    [item, face] = cellPairs(cells, cellFaces);
+    a = S(F(face, 1), :);
+    b = S(F(face, 2), :);
+    c = S(F(face, 3), :);
+    X = P(item, :);
+
+    % Closest point of each triangle (Ericson): inside the face, then on
+    % an edge or at a corner where those regions apply
+    ab = b - a;
+    ac = c - a;
+    d1 = dot(X - a, ab, 2); d2 = dot(X - a, ac, 2);
+    d3 = dot(X - b, ab, 2); d4 = dot(X - b, ac, 2);
+    d5 = dot(X - c, ab, 2); d6 = dot(X - c, ac, 2);
+    va = d3.*d6 - d5.*d4;
+    vb = d5.*d2 - d1.*d6;
+    vc = d1.*d4 - d3.*d2;
+    Q = a + (vb./(va + vb + vc)).*ab + (vc./(va + vb + vc)).*ac;
+    r = vc <= 0 & d1 >= 0 & d3 <= 0;
+    Q(r, :) = a(r, :) + d1(r)./(d1(r) - d3(r)).*ab(r, :);
+    r = vb <= 0 & d2 >= 0 & d6 <= 0;
+    Q(r, :) = a(r, :) + d2(r)./(d2(r) - d6(r)).*ac(r, :);
+    r = va <= 0 & d4 - d3 >= 0 & d5 - d6 >= 0;
+    Q(r, :) = b(r, :) + (d4(r) - d3(r))./((d4(r) - d3(r)) + (d5(r) - d6(r))).*(c(r, :) - b(r, :));
+    r = d1 <= 0 & d2 <= 0;
+    Q(r, :) = a(r, :);
+    r = d3 >= 0 & d4 <= d3;
+    Q(r, :) = b(r, :);
+    r = d6 >= 0 & d5 <= d6;
+    Q(r, :) = c(r, :);
+
+    % The nearest per point
+    d = sum((X - Q).^2, 2);
+    best = accumarray(item, d, [size(P, 1) 1], @min, Inf);
+    rows = find(d == best(item));
+    [first, at] = unique(item(rows), "stable");
+    C = P;
+    C(first, :) = Q(rows(at), :);
+end
+
+function bad = foldedQuadratic(V, T)
+%foldedQuadratic Kx10 tetrahedra whose Jacobian is not positive at a Gauss point of the four-point rule
+    near = 0.585410196624968;
+    far = 0.138196601125011;
+    ends = [1 2; 2 3; 1 3; 1 4; 2 4; 3 4];
+    dL = [-1 -1 -1; eye(3)];
+    bad = false(size(T, 1), 1);
+    for q = 1:4
+        L = repmat(far, 1, 4);
+        L(q) = near;
+        dN = zeros(10, 3);
+        for c = 1:4
+            dN(c, :) = (4*L(c) - 1)*dL(c, :);
+        end
+        for e = 1:6
+            dN(4 + e, :) = 4*(L(ends(e, 2))*dL(ends(e, 1), :) + L(ends(e, 1))*dL(ends(e, 2), :));
+        end
+        J = zeros(size(T, 1), 3, 3);
+        for k = 1:10
+            J = J + V(T(:, k), :).*reshape(dN(k, :), 1, 1, 3);
+        end
+        d = J(:, 1, 1).*(J(:, 2, 2).*J(:, 3, 3) - J(:, 2, 3).*J(:, 3, 2)) ...
+            - J(:, 1, 2).*(J(:, 2, 1).*J(:, 3, 3) - J(:, 2, 3).*J(:, 3, 1)) ...
+            + J(:, 1, 3).*(J(:, 2, 1).*J(:, 3, 2) - J(:, 2, 2).*J(:, 3, 1));
+        bad = bad | ~(d > 0);
+    end
 end

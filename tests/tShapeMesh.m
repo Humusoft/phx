@@ -700,13 +700,108 @@ classdef tShapeMesh < PhxTestCase
             tc.verifyGreaterThan(min(tc.volumes(V, T)), 0, "Turned, not mirrored.");
         end
 
-        function shapesWithoutAMeshSayNo(tc)
-            % The shape whose mesh comes in a future release, and one that
-            % generates none
-            for s = {tc.tetrahedron, phx.shape.Rock()}
-                tc.verifyError(@() s{1}.generateVolumetricMesh, "phx:Shape:noVolumetricMesh");
-                tc.verifyError(@() s{1}.generateSurfaceMesh, "phx:Shape:noSurfaceMesh");
+        function meshFillsASolidMesh(tc)
+            % A triangulated sphere: positive tetrahedra with matching
+            % faces, every vertex used, no corner outside, none folded by
+            % its middles, and close to the volume of the triangle mesh
+            s = tc.sphereMesh("ElementResolution", 8);
+            [V, T] = s.generateVolumetricMesh;
+            tc.verifyEqual(size(T, 2), 10);
+            tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
+            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
+            [~, ~, k] = unique(F, "rows");
+            tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2);
+            tc.verifyEqual(unique(T(:))', 1:size(V, 1));
+            tc.verifyLessThanOrEqual(max(vecnorm(V(unique(T(:, 1:4)), :), 2, 2)), 0.5 + 1e-12, "No corner outside.");
+            tc.verifyFalse(tc.folded(V, T), "No tetrahedron folded by its middles.");
+            tc.verifyEqual(sum(phx.internal.Geometry.tetrahedraVolumes(V, T)), s.computeVolume, "RelTol", 0.005);
+        end
+
+        function meshResolutionDividesTheBoundingBox(tc)
+            % A scalar counts the cells across the longest side of the
+            % bounding box, the others as close to cubes as whole numbers
+            % allow; a vector gives them. A box gets six tetrahedra in each
+            % cell.
+            [Vb, ~, Fb] = phx.internal.Geometry.triBox([0.4 0.2 0.1]);
+            s = phx.shape.Mesh("Vertices", Vb, "Faces", Fb);
+            tc.verifyEqual(s.ElementResolution, 24, "24 cells across the longest side by default.");
+            tc.verifyEqual(s.ElementDivisions, [24 12 6]);
+            s.ElementResolution = 4;
+            tc.verifyEqual(s.ElementDivisions, [4 2 1]);
+            [~, T] = s.generateVolumetricMesh;
+            tc.verifySize(T, [6*4*2*1 10]);
+            s.ElementResolution = [5 1 3];
+            tc.verifyEqual(s.ElementDivisions, [5 1 3]);
+            [~, T] = s.generateVolumetricMesh;
+            tc.verifySize(T, [6*5*1*3 10]);
+            tc.verifyEqual(phx.shape.Mesh("Vertices", Vb, "Faces", Fb, "Scale", [1 3 1]).ElementDivisions, [16 24 4], ...
+                "The divisions follow the scaled box.");
+        end
+
+        function meshResolutionIsValidated(tc)
+            for bad = {[1 2], [1 2 3 4], 0, 1.5, [2 2 -1], NaN, []}
+                tc.verifyError(@() phx.shape.Mesh("ElementResolution", bad{1}), "phx:Mesh:badResolution");
             end
+        end
+
+        function meshIgnoresHolesAndWinding(tc)
+            % Every other face wound the other way and every fiftieth left
+            % out: still a positive, conforming mesh of nearly the volume
+            [Vs, Fs] = phx.internal.Geometry.geodesicSphere(6);
+            Fs(1:2:end, :) = Fs(1:2:end, [1 3 2]);
+            Fs = Fs(mod(1:size(Fs, 1), 50) ~= 0, :);
+            [V, T] = phx.shape.Mesh("Vertices", 0.5*Vs, "Faces", Fs, "ElementResolution", 8).generateVolumetricMesh;
+            tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
+            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
+            [~, ~, k] = unique(F, "rows");
+            tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2);
+            tc.verifyEqual(sum(phx.internal.Geometry.tetrahedraVolumes(V, T)), tc.sphereMesh().computeVolume, "RelTol", 0.01);
+        end
+
+        function meshFollowsScaleAndCentering(tc)
+            % The mesh fills the solid where it is drawn: centred or not,
+            % scaled, and mirrored without turning a tetrahedron inside out
+            [Vb, ~, Fb] = phx.internal.Geometry.triBox([0.4 0.2 0.1]);
+            Vb = Vb + [1 2 3];
+            for c = {true, [0 0 0], [1 1 1]; false, [1 2 3], [1 1 1]; true, [0 0 0], [-2 1 1]}'
+                s = phx.shape.Mesh("Vertices", Vb, "Faces", Fb, "Centered", c{1}, "Scale", c{3});
+                [V, T] = s.generateVolumetricMesh;
+                [lo, hi] = bounds(V, 1);
+                cell = max([0.4 0.2 0.1].*abs(c{3})./s.ElementDivisions);
+                tc.verifyEqual((lo + hi)/2, c{2}.*c{3}, "AbsTol", cell/2);
+                tc.verifyEqual(hi - lo, [0.4 0.2 0.1].*abs(c{3}), "AbsTol", cell);
+                tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
+            end
+        end
+
+        function meshThinnerThanACellIsAnError(tc)
+            % A hollow box with walls far thinner than a cell leaves no
+            % tetrahedra; the error says what resolution would
+            [Vo, ~, Fo] = phx.internal.Geometry.triBox([1 1 1]);
+            [Vi, ~, Fi] = phx.internal.Geometry.triBox([0.996 0.996 0.996]);
+            s = phx.shape.Mesh("Vertices", [Vo; Vi], "Faces", [Fo; size(Vo, 1) + Fi(:, [1 3 2])]);
+            tc.verifyError(@() s.generateVolumetricMesh, "phx:Mesh:tooThin");
+            tc.verifyError(@() s.generateSurfaceMesh, "phx:Mesh:tooThin");
+        end
+
+        function meshSurfaceMeshClosesAroundTheSolid(tc)
+            % The boundary of the volumetric mesh: closed, facing out, close
+            % to the volume
+            s = tc.sphereMesh("ElementResolution", 8);
+            [V, F] = s.generateSurfaceMesh;
+            E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
+            [~, ~, k] = unique(E, "rows");
+            tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
+            tc.verifyEqual(unique(F(:))', 1:size(V, 1));
+            enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+            tc.verifyEqual(enclosed, s.computeVolume, "RelTol", 0.03, "Wound outwards.");
+        end
+
+        function shapesWithoutAMeshSayNo(tc)
+            % A shape that generates no mesh
+            s = phx.shape.Rock();
+            tc.verifyError(@() s.generateVolumetricMesh, "phx:Shape:noVolumetricMesh");
+            tc.verifyError(@() s.generateSurfaceMesh, "phx:Shape:noSurfaceMesh");
         end
     end
 
@@ -756,9 +851,39 @@ classdef tShapeMesh < PhxTestCase
             end
         end
 
-        function s = tetrahedron()
-            % A shape that generates no mesh
-            s = phx.shape.Mesh("Vertices", eye(4, 3), "Faces", [1 3 2; 1 2 4; 1 4 3; 2 3 4]);
+        function s = sphereMesh(varargin)
+            % A triangulated sphere of radius 0.5 as a mesh shape
+            [V, F] = phx.internal.Geometry.geodesicSphere(6);
+            s = phx.shape.Mesh("Vertices", 0.5*V, "Faces", F, varargin{:});
+        end
+
+        function bad = folded(V, T)
+            % Whether a Kx10 tetrahedron has a Jacobian not positive at a
+            % Gauss point of the four-point rule, as the engine checks
+            near = 0.585410196624968;
+            far = 0.138196601125011;
+            ends = [1 2; 2 3; 1 3; 1 4; 2 4; 3 4];
+            dL = [-1 -1 -1; eye(3)];
+            bad = false;
+            for q = 1:4
+                L = repmat(far, 1, 4);
+                L(q) = near;
+                dN = zeros(10, 3);
+                for c = 1:4
+                    dN(c, :) = (4*L(c) - 1)*dL(c, :);
+                end
+                for e = 1:6
+                    dN(4 + e, :) = 4*(L(ends(e, 2))*dL(ends(e, 1), :) + L(ends(e, 1))*dL(ends(e, 2), :));
+                end
+                J = zeros(size(T, 1), 3, 3);
+                for k = 1:10
+                    J = J + V(T(:, k), :).*reshape(dN(k, :), 1, 1, 3);
+                end
+                d = J(:, 1, 1).*(J(:, 2, 2).*J(:, 3, 3) - J(:, 2, 3).*J(:, 3, 2)) ...
+                    - J(:, 1, 2).*(J(:, 2, 1).*J(:, 3, 3) - J(:, 2, 3).*J(:, 3, 1)) ...
+                    + J(:, 1, 3).*(J(:, 2, 1).*J(:, 3, 2) - J(:, 2, 2).*J(:, 3, 1));
+                bad = bad || any(~(d > 0));
+            end
         end
     end
 
