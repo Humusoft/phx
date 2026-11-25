@@ -114,7 +114,7 @@ classdef tLiquid < PhxTestCase
 
         function shapeErrors(tc)
             tc.verifyError(@() phx.Liquid([], "Shape", {"Box"}, "Vertices", [0 0 0]), "phx:Liquid:shapeAndVertices");
-            tc.verifyError(@() phx.Liquid([], "Shape", {"Revolution"}), "phx:Liquid:badShape");
+            tc.verifyError(@() phx.Liquid([], "Shape", {"Rock"}), "phx:Liquid:badShape");
             tc.verifyError(@() phx.Liquid([], "Shape", 42), "phx:Liquid:badShape");
             L = phx.Liquid([], "Vertices", [0 0 1]);
             tc.verifyError(@() L.applyForce([0 0 1]), "phx:Liquid:notSimulated");
