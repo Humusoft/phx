@@ -279,7 +279,9 @@ and a body in it floats and is carried by the flow, the liquid and the body push
 apart; <code class="phx-inline">Vertices</code>, <code class="phx-inline">Velocities</code>,
 <code class="phx-inline">add</code>, <code class="phx-inline">remove</code> and
 <code class="phx-inline">applyForce</code> work as for particles. The liquid has a
-<code class="phx-inline">Density</code>, a <code class="phx-inline">Viscosity</code> and a
+<code class="phx-inline">Density</code>, a <code class="phx-inline">Viscosity</code> in
+<span class="phx-unit">Pa&nbsp;s</span> (0 for water; honey some 10: it then sticks to the walls and
+drags the bodies in it) and a
 <code class="phx-inline">SoundSpeed</code>, how stiff it is against compression, and reports the
 <code class="phx-inline">Densities</code> and <code class="phx-inline">Pressures</code> of its
 particles while the simulation runs.</p>

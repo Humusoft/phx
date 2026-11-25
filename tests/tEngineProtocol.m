@@ -2962,13 +2962,14 @@ classdef tEngineProtocol < PhxTestCase
     methods (Test, TestTags = {'Engine'})
         function fluidFieldIsSetReadAndCleared(tc)
             % The fluid struct reads back as set and [] makes the group plain
-            % again; incomplete or invalid structs and the densities of a
-            % plain group are refused.
+            % again; incomplete or invalid structs (the three fields before
+            % step AG among them) and the densities of a plain group are
+            % refused.
             w = tc.newWorld([0 0 0]);
             g = phxEngine('add', w, 'particles', [0; 0; 0], 0.01, 0.01, false);
             tc.verifyEqual(phxEngine('get', w, g, 'fluid'), []);
             tc.verifyError(@() phxEngine('get', w, g, 'density'), "phx:engine:badArgument");
-            S = struct("density", 1000, "soundspeed", 20, "viscosity", 0.1);
+            S = struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1);
             phxEngine('set', w, g, 'fluid', S);
             tc.verifyEqual(phxEngine('get', w, g, 'fluid'), S);
             tc.verifyError(@() phxEngine('set', w, g, 'fluid', rmfield(S, "viscosity")), "phx:engine:badArgument");
@@ -2976,6 +2977,8 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyError(@() phxEngine('set', w, g, 'fluid', setfield(S, "density", -1)), "phx:engine:badArgument"); %#ok<SFLD>
             tc.verifyError(@() phxEngine('set', w, g, 'fluid', setfield(S, "soundspeed", 0)), "phx:engine:badArgument"); %#ok<SFLD>
             tc.verifyError(@() phxEngine('set', w, g, 'fluid', setfield(S, "viscosity", -0.1)), "phx:engine:badArgument"); %#ok<SFLD>
+            tc.verifyError(@() phxEngine('set', w, g, 'fluid', setfield(S, "artificialviscosity", -0.1)), "phx:engine:badArgument"); %#ok<SFLD>
+            tc.verifyError(@() phxEngine('set', w, g, 'fluid', rmfield(S, "artificialviscosity")), "phx:engine:badArgument");
             phxEngine('set', w, g, 'fluid', []);
             tc.verifyEqual(phxEngine('get', w, g, 'fluid'), []);
             tc.verifyError(@() phxEngine('get', w, g, 'pressure'), "phx:engine:badArgument");
@@ -2987,7 +2990,7 @@ classdef tEngineProtocol < PhxTestCase
             % lattice reads the rest density), more particles than a world
             % holds bodies; [] makes a plain group, an invalid struct fails.
             r = 0.01;
-            S = struct("density", 1000, "soundspeed", 20, "viscosity", 0.1);
+            S = struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1);
             w = tc.newWorld([0 0 0]);
             [x, y, z] = ndgrid(-2:2);
             g = phxEngine('add', w, 'particles', 2*r*[x(:) y(:) z(:)]', r, 0.123, false, S);
@@ -3004,6 +3007,63 @@ classdef tEngineProtocol < PhxTestCase
                 "phx:engine:badArgument");
         end
 
+        function fluidViscosityDampsAShearFlow(tc)
+            % viscosity (step AG): a weightless block whose upper half moves
+            % at +U and lower half at -U along x; the laminar term brings
+            % the halves together and keeps the momentum, without it (and
+            % without Monaghan's term, which acts on approaching pairs) the
+            % shear stays.
+            r = 0.01;
+            [x, y, z] = ndgrid(0:5);
+            P = 2*r*[x(:) y(:) z(:)]';
+            upper = P(3, :) > 5*r;
+            U = 0.1;
+            V = [U*(2*upper - 1); zeros(2, numel(upper))];
+            shear = zeros(1, 2);
+            for i = 1:2
+                mu = 50*(i - 1);
+                w = tc.newWorld([0 0 0]);
+                g = phxEngine('add', w, 'particles', P, r, 0.01, false, ...
+                    struct("density", 1000, "soundspeed", 20, "viscosity", mu, "artificialviscosity", 0));
+                phxEngine('set', w, g, 'velocities', V);
+                for k = 1:100
+                    phxEngine('step', w, 5e-4);
+                end
+                v = phxEngine('get', w, g, 'velocities');
+                shear(i) = mean(v(1, upper)) - mean(v(1, ~upper));
+                tc.verifyLessThan(abs(sum(v(1, :))), 1e-6*U*numel(upper), "The momentum stays.");
+            end
+            tc.verifyGreaterThan(shear(1), 1.9*U, "Without viscosity the shear stays.");
+            tc.verifyLessThan(shear(2), U, "The viscosity halves the shear in 50 ms at least.");
+        end
+
+        function fluidViscosityHoldsTheLiquidToAWall(tc)
+            % viscosity (step AG): the walls are no-slip; a layer sliding
+            % along a frictionless static floor keeps its speed without
+            % viscosity and is stopped with it.
+            r = 0.01;
+            [x, y, z] = ndgrid(0:5, 0:5, 0:2);
+            P = 2*r*[x(:) y(:) z(:)]' + [0; 0; r];
+            U = 0.1;
+            speed = zeros(1, 2);
+            for i = 1:2
+                mu = 50*(i - 1);
+                w = tc.newLiquidWorld;
+                phxEngine('set', w, tc.addFloor(w), 'friction', 0);
+                g = phxEngine('add', w, 'particles', P, r, 0.01, false, ...
+                    struct("density", 1000, "soundspeed", 20, "viscosity", mu, "artificialviscosity", 0.1));
+                phxEngine('set', w, g, 'friction', 0);
+                phxEngine('set', w, g, 'velocities', repmat([U; 0; 0], 1, size(P, 2)));
+                for k = 1:100
+                    phxEngine('step', w, 5e-4);
+                end
+                v = phxEngine('get', w, g, 'velocities');
+                speed(i) = mean(v(1, :));
+            end
+            tc.verifyGreaterThan(speed(1), 0.9*U, "Without viscosity the layer slides on.");
+            tc.verifyLessThan(speed(2), 0.5*U, "The viscous layer is held by the floor.");
+        end
+
         function liquidKeepsASmallAcceleration(tc)
             % joltfix.softvelocity (step AF, item 55): the vertices of a
             % soft body, here two particles of a liquid far apart, keep their
@@ -3011,7 +3071,7 @@ classdef tEngineProtocol < PhxTestCase
             % (1e-8 m a step, under half the float spacing of positions 0.5 m
             % from the centre of mass) gives v = g t; without it the
             % velocity, taken from the positions, stays 0.
-            S = struct("density", 1000, "soundspeed", 20, "viscosity", 0.1);
+            S = struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1);
             for on = [true false]
                 w = tc.newWorld([0.01 0 0]);
                 tc.verifyTrue(phxEngine('get', w, uint64(0), 'joltfix').softvelocity, "On by default.");
@@ -3036,7 +3096,7 @@ classdef tEngineProtocol < PhxTestCase
             % order; reading the densities removes nothing. A plain group
             % has no bounds, and setting fluid [] drops them.
             r = 0.01;
-            S = struct("density", 1000, "soundspeed", 20, "viscosity", 0.1);
+            S = struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1);
             w = tc.newWorld([0 0 0]);
             % Five lone particles along x, 0.3 m apart
             P = [0 0.3 0.6 0.9 1.2; zeros(2, 5)];
@@ -3087,7 +3147,7 @@ classdef tEngineProtocol < PhxTestCase
             for squeeze = [1 0.99]
                 P = 2*r*squeeze*[x(:) y(:) z(:)]';
                 g = phxEngine('add', w, 'particles', P, r, 0.123, false);
-                phxEngine('set', w, g, 'fluid', struct("density", rho0, "soundspeed", c, "viscosity", 0.1));
+                phxEngine('set', w, g, 'fluid', struct("density", rho0, "soundspeed", c, "viscosity", 0, "artificialviscosity", 0.1));
                 rho = phxEngine('get', w, g, 'density');
                 p = phxEngine('get', w, g, 'pressure');
                 tc.verifySize(rho, [1 125]);
@@ -3116,7 +3176,7 @@ classdef tEngineProtocol < PhxTestCase
             P = 2*r*0.97*[x(:) y(:) z(:)]';
             w = tc.newWorld([0 0 0]);
             g = phxEngine('add', w, 'particles', P, r, 0.01, false);
-            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0.1));
+            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
             for k = 1:10
                 phxEngine('step', w, 2.5e-4);
             end
@@ -3133,7 +3193,7 @@ classdef tEngineProtocol < PhxTestCase
             tc.addFloor(w);
             g = phxEngine('add', w, 'particles', [0 0.3; 0 0; 0.01 0.01], 0.01, 0.01, false);
             phxEngine('set', w, g, 'sleeping', true);
-            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0.1));
+            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
             for k = 1:round(2/tc.Dt)
                 phxEngine('step', w, tc.Dt);
             end
@@ -3151,7 +3211,7 @@ classdef tEngineProtocol < PhxTestCase
             w = tc.newLiquidWorld;
             P = tc.addTank(w, [0.2 0.2 0.25], d, 0.16);
             g = phxEngine('add', w, 'particles', P, d/2, 0.01, false);
-            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0.1));
+            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
             for k = 1:4000
                 phxEngine('step', w, 2.5e-4);
             end
@@ -3175,7 +3235,7 @@ classdef tEngineProtocol < PhxTestCase
             P = [x(:) y(:) z(:)]';
             P = P(:, vecnorm(P) <= r);
             g = phxEngine('add', w, 'particles', P, d/2, 0.01, false);
-            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0.1));
+            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
             for k = 1:1200
                 phxEngine('step', w, 2.5e-4);
             end
@@ -3195,7 +3255,7 @@ classdef tEngineProtocol < PhxTestCase
             P = [x(:) y(:) z(:)]';
             P = P(:, tEngineProtocol.fromSegment(P, 1, 0.3) <= r);
             g = phxEngine('add', w, 'particles', P, d/2, 0.01, false);
-            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0.1));
+            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
             for k = 1:1200
                 phxEngine('step', w, 2.5e-4);
             end
@@ -3214,7 +3274,7 @@ classdef tEngineProtocol < PhxTestCase
             limit = [0.13 0.08 0.1] - d/2;
             [x, y, z] = ndgrid(-limit(1):d:limit(1), -limit(2):d:limit(2), -limit(3):d:0);
             g = phxEngine('add', w, 'particles', [x(:) y(:) z(:)]', d/2, 0.01, false);
-            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0.1));
+            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
             for k = 1:1200
                 phxEngine('step', w, 2.5e-4);
             end
@@ -3235,7 +3295,7 @@ classdef tEngineProtocol < PhxTestCase
             P = P(:, ~(max(abs(P(1:2, :)), [], 1) < a/2 + d/2 & P(3, :) > 0.12 - a/2 - d/2));
             box = tc.addBox(w, 2, [0 0 0.12], a*[1 1 1], 500*a^3);
             g = phxEngine('add', w, 'particles', P, d/2, 0.01, false);
-            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0.3));
+            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.3));
             for k = 1:round(0.6/2.5e-4)
                 phxEngine('step', w, 2.5e-4);
             end
@@ -3262,7 +3322,7 @@ classdef tEngineProtocol < PhxTestCase
                 P = P(:, P(1, :) < -0.1);
                 tc.addBox(w, 2, [0.1 0 0.03], [0.06 0.06 0.06], 0.1);
                 g = phxEngine('add', w, 'particles', P, d/2, 0.01, false);
-                phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0.1));
+                phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
                 for k = 1:400
                     phxEngine('step', w, 2.5e-4);
                 end

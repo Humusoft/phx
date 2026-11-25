@@ -57,7 +57,7 @@ function phxex_balancewater(Kp, Kd)
     % A ball of water of half the cavity's volume, which settles to the
     % bottom; particles 4 cm apart
     d = 0.04;
-    water = phx.Liquid(ax, "Position", p0, "Spacing", d, "SoundSpeed", 10, "Viscosity", 0.1, "Shape", {"Sphere", "Radius", ballR*0.75});
+    water = phx.Liquid(ax, "Position", p0, "Spacing", d, "SoundSpeed", 10, "Shape", {"Sphere", "Radius", ballR*0.75});
 
     % Visual trail of the ball path on the plate
     phx.Trace(ball, "TracePoints", 400, "Color", [1 0.7 0.3]);

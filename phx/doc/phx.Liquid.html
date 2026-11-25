@@ -41,7 +41,9 @@ fastest flow, for example 0.5&nbsp;ms at a <code class="phx-inline">Spacing</cod
 <code class="phx-inline">SoundSpeed</code> of 30&nbsp;m/s and flows of up to 4&nbsp;m/s. The liquid
 stays stable to about 1.5 times that step and breaks up from about twice; below it the step does not
 change the accuracy, which <code class="phx-inline">Spacing</code>,
-<code class="phx-inline">Viscosity</code> and <code class="phx-inline">SoundSpeed</code> set. The
+<code class="phx-inline">SoundSpeed</code> and the viscosities set. A viscous liquid also needs a step of
+at most about <code class="phx-inline">0.1*Density*Spacing^2/Viscosity</code>, for example 0.4&nbsp;ms at a
+<code class="phx-inline">Spacing</code> of 1&nbsp;cm and 25&nbsp;Pa&nbsp;s. The
 particles touch the walls with a radius of <code class="phx-inline">Spacing/2</code>: give the
 simulation an engine <code class="phx-inline">LengthScale</code> of the order of the
 <code class="phx-inline">Spacing</code> (<a href="phx.engine.Settings.html">phx.engine.Settings</a>),
@@ -94,7 +96,8 @@ and get its particles by <code class="phx-inline">add</code>. A shape and
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
 <tr><td class="name">Density</td><td class="dflt">1000</td><td>Density of the liquid at rest, <span class="phx-unit">kg/m&sup3;</span>.</td></tr>
 <tr><td class="name">SoundSpeed</td><td class="dflt">20</td><td>Speed of sound in the liquid, <span class="phx-unit">m/s</span>: how stiff it is against compression. Ten times the fastest flow keeps the density within about 1&nbsp;%; the step must be shorter the faster the sound.</td></tr>
-<tr><td class="name">Viscosity</td><td class="dflt">0.1</td><td>Viscosity coefficient (Monaghan's artificial viscosity, no unit): 0.1 lets the liquid flow freely and calms its noise, 1 is a thick liquid; below about 0.05 the liquid becomes unstable.</td></tr>
+<tr><td class="name">Viscosity</td><td class="dflt">0</td><td>Dynamic viscosity, <span class="phx-unit">Pa&nbsp;s</span>: 0 for water, whose own (0.001&nbsp;Pa&nbsp;s) the liquid does not resolve; honey some 10, a thick paste 100 and more. The liquid sticks to the walls and drags the bodies in it. A viscous liquid needs a step of at most about <code class="phx-inline">0.1*Density*Spacing^2/Viscosity</code>.</td></tr>
+<tr><td class="name">ArtificialViscosity</td><td class="dflt">0.1</td><td>Artificial viscosity (Monaghan's, no unit): damping between particles that approach each other, which keeps the liquid stable. 0.1 lets water flow freely and calms its noise; below about 0.05 water becomes unstable.</td></tr>
 <tr><td class="name">Bounds</td><td class="dflt">[1000 1000 1000]</td><td>Size of the box the liquid stays in, <span class="phx-unit">m</span>, centred at <code class="phx-inline">Position</code> and turned with <code class="phx-inline">Orientation</code>: a particle that leaves it, splashed out of an open tank or thrown away when the liquid breaks up, is removed before the next step, and <code class="phx-inline">Count</code> falls. <code class="phx-inline">Inf</code> leaves an axis unbounded.</td></tr>
 </table>
 

@@ -29,7 +29,10 @@ classdef Liquid < phx.base.ParticleGroup
 %   fastest flow, for example 0.5 ms at a Spacing of 2 cm, a SoundSpeed of
 %   30 m/s and flows of up to 4 m/s. The liquid stays stable to about 1.5
 %   times that step and breaks up from about twice; below it the step does
-%   not change the accuracy, which Spacing, Viscosity and SoundSpeed set.
+%   not change the accuracy, which Spacing, SoundSpeed and the viscosities
+%   set. A viscous liquid also needs a step of at most about
+%   0.1*Density*Spacing^2/Viscosity, for example 0.4 ms at a Spacing of
+%   1 cm and 25 Pa s.
 %   The particles touch the walls with a radius of Spacing/2: give the
 %   simulation an engine LengthScale of the order of the Spacing
 %   (phx.engine.Settings), or the default contact margin of 4 cm rounds
@@ -74,10 +77,18 @@ classdef Liquid < phx.base.ParticleGroup
         % about 1 %; the step must be shorter the faster the sound.
         SoundSpeed (1, 1) double {mustBePositive, mustBeFinite} = 20
 
-        % Viscosity coefficient (Monaghan's artificial viscosity, no unit):
-        % 0.1 lets the liquid flow freely and calms its noise, 1 is a thick
-        % liquid; below about 0.05 the liquid becomes unstable
-        Viscosity (1, 1) double {mustBeNonnegative, mustBeFinite} = 0.1
+        % Dynamic viscosity (Pa s): 0 for water, whose own (0.001 Pa s) the
+        % liquid does not resolve; honey some 10, a thick paste 100 and
+        % more. The liquid sticks to the walls and drags the bodies in it.
+        % A viscous liquid needs a step of at most about
+        % 0.1*Density*Spacing^2/Viscosity
+        Viscosity (1, 1) double {mustBeNonnegative, mustBeFinite} = 0
+
+        % Artificial viscosity (Monaghan's, no unit): damping between
+        % particles that approach each other, which keeps the liquid
+        % stable. 0.1 lets water flow freely and calms its noise; below
+        % about 0.05 water becomes unstable
+        ArtificialViscosity (1, 1) double {mustBeNonnegative, mustBeFinite} = 0.1
 
         % Size of the box the liquid stays in (1x3, m), centred at Position
         % and turned with Orientation: a particle that leaves it, splashed
@@ -191,6 +202,11 @@ classdef Liquid < phx.base.ParticleGroup
             obj.pushFluid;
         end
 
+        function set.ArtificialViscosity(obj, value)
+            obj.ArtificialViscosity = value;
+            obj.pushFluid;
+        end
+
         function set.Bounds(obj, value)
             obj.Bounds = value;
             obj.engineSet('bounds', obj.boundsStruct);
@@ -275,7 +291,8 @@ classdef Liquid < phx.base.ParticleGroup
             end
         end
         function s = fluidStruct(obj)
-            s = struct("density", obj.Density, "soundspeed", obj.SoundSpeed, "viscosity", obj.Viscosity);
+            s = struct("density", obj.Density, "soundspeed", obj.SoundSpeed, "viscosity", obj.Viscosity, ...
+                "artificialviscosity", obj.ArtificialViscosity);
         end
 
         function s = boundsStruct(obj)

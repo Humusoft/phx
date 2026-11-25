@@ -20,7 +20,7 @@ function phxex_dambreak
     % Column of water 0.2 m wide and 0.4 m high against the left wall,
     % particles 1 cm apart; drawn as its surface
     phx.Liquid(ax, "Shape", {"Box", "Size", [0.2 0.4 0.4]}, "Position", [-0.5 0 0.2], ...
-        "Spacing", 0.01, "SoundSpeed", 10, "Viscosity", 0.1);
+        "Spacing", 0.01, "SoundSpeed", 10);
 
     % Concrete block in the middle of the tank, heavier than water
     phx.Body(ax, "Position", [0.1 0 0.1], "Friction", 0.4, ...

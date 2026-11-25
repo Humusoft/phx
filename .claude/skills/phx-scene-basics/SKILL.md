@@ -475,7 +475,7 @@ reaction). Same frames, `Vertices`/`Velocities`, `Shape` filling, `add`/`remove`
 ```matlab
 tank = phx.assembly.arena(ax, "Size", [1.2 0.4 0.5], "Thickness", 0.04);
 water = phx.Liquid(ax, "Shape", {"Box", "Size", [0.2 0.4 0.4]}, "Position", [-0.5 0 0.2], ...
-    "Spacing", 0.02, "SoundSpeed", 30, "Viscosity", 0.1);
+    "Spacing", 0.02, "SoundSpeed", 30);
 crate = phx.Body(ax, "Position", [-0.5 0 0.45], "Shape", {"Box", "Size", [0.1 0.1 0.06]}, ...
     "Density", 400);                                   % floats
 sim = phx.Simulation(ax, "EngineSettings", phx.engine.Settings("LengthScale", 0.02));
@@ -484,15 +484,21 @@ sim.step(2, 4000);                                     % 0.5 ms steps
 
 - `Spacing` (default 0.02 m) is the rest distance of the particles, read when the
   simulation is created; their radius is half of it. `Density` (1000 kg/m³), `SoundSpeed`
-  (20 m/s, how stiff the liquid is against compression) and `Viscosity` (0.1, Monaghan's
-  artificial viscosity, no unit: 0.1 flows freely, 1 is thick; below about 0.05 the
-  liquid becomes unstable) apply at any time.
+  (20 m/s, how stiff the liquid is against compression), `Viscosity` (0, the dynamic
+  viscosity in Pa s: 0 for water, honey some 10, a thick paste 100 and more; a viscous
+  liquid sticks to the walls and drags bodies) and `ArtificialViscosity` (0.1, Monaghan's,
+  no unit: damping that keeps water stable, leave it; below about 0.05 water becomes
+  unstable) apply at any time. `Viscosity` was Monaghan's coefficient up to PHX 2.1;
+  an old `"Viscosity", 0.1` now means 0.1 Pa s.
 - **Step:** explicit in time — keep the step (interval/substeps) under
   `Spacing/(SoundSpeed + v)`, v the fastest flow (a falling column of height h reaches
   about `2*sqrt(9.81*h)`). It stays stable to about 1.5× that and breaks up (particles
   shot out, the liquid boils apart) from about 2×; below it the step does not change the
   accuracy. A `SoundSpeed` of about 10× the fastest flow keeps the density within about
   1 %; less compresses the liquid more but moves it much the same.
+- **Viscous step:** a viscous liquid also needs a step of at most about
+  `0.1*Density*Spacing^2/Viscosity` (0.4 ms at 1 cm and 25 Pa s); a finer `Spacing`
+  costs the square.
 - **`LengthScale`** of the order of the `Spacing`, or the default 4 cm contact margin
   rounds thin walls and lets the liquid into the corners of a tank.
 - `ParticleMass` (0.990 `Density*Spacing^3`) and `Mass` are read-only, derived from

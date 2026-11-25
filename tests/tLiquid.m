@@ -46,7 +46,7 @@ classdef tLiquid < PhxTestCase
             % particle is that of the lattice that reads the Density
             L = phx.Liquid([], "Vertices", [0 0 1; 1 0 1]);
             tc.verifyEqual([L.Friction L.Restitution], [0 0]);
-            tc.verifyEqual([L.Spacing L.Density L.SoundSpeed L.Viscosity], [0.02 1000 20 0.1]);
+            tc.verifyEqual([L.Spacing L.Density L.SoundSpeed L.Viscosity L.ArtificialViscosity], [0.02 1000 20 0 0.1]);
             tc.verifyEqual(L.Bounds, [1000 1000 1000]);
             tc.verifyEqual(L.ParticleMass, 1000*0.02^3*32768*pi/103950, "RelTol", 1e-12);
             tc.verifyEqual(L.ParticleMass/(1000*0.02^3), 0.990, "AbsTol", 5e-4);
