@@ -6,11 +6,12 @@ classdef Simulation < phx.base.Object
 %
 %   phx.Simulation() creates a simulation of all objects in the current axes.
 %
-%   phx.Simulation(bodies) creates a simulation of given bodies (array or
-%   cell array) and their children objects.
+%   phx.Simulation(source) creates a simulation of the top-level objects
+%   of the source (axes, MAT file name, structure, or an array or cell
+%   array of objects) and the objects attached to them.
 %
 %   phx.Simulation(___, Name, Value, ...) creates a simulation and sets
-%   properties values according to given name-value pairs.
+%   property values according to the given name-value pairs.
 %
 %   See also phx.Body
 
@@ -121,8 +122,8 @@ classdef Simulation < phx.base.Object
         HideInvalid (1, 1) logical = false
 
         % Maximum ratio of simulation time to real time (Inf = unpaced)
-        %   Checked at every requested redraw and at the end of each step; a
-        %   delay of up to 0.1 s is made up, a simulation that is later
+        %   Checked at every requested redraw and at the end of each step. A
+        %   delay of up to 0.1 s is made up; a simulation later than that
         %   continues from there and never catches up.
         PacingRate (1, 1) double {mustBePositive} = Inf
 
@@ -136,7 +137,8 @@ classdef Simulation < phx.base.Object
         % Global gravitational acceleration
         Gravity (1, 3) double = [0 0 -9.81]
 
-        % Initial engine-specific settings
+        % Initial settings of the physics engine, a phx.engine.Settings
+        % object ([] = defaults)
         EngineSettings = []
 
         % Diagnostic information on the accuracy of the engine, after every step
@@ -164,7 +166,7 @@ classdef Simulation < phx.base.Object
                 Options.?phx.Simulation
             end
 
-            % Set default values
+            % Pipeline order of this class
             obj.SimulationOrder = "after";
             obj.RedrawOrder = "none";
 
@@ -176,20 +178,24 @@ classdef Simulation < phx.base.Object
         end
 
         function bodies = addObjects(obj, simObjects)
-        %addObjects Adds top-level objects with all of their children objects to
-        % the current simulation and rebuilds execution pipelines.
+        %addObjects Adds top-level objects and all attached objects.
         %
-        %   A top-level object is one that no other object owns, such as a
-        %   phx.Body: everything attached to it (joints, springs, sensors)
-        %   comes along as its child. Soft bodies, flexible bodies and
-        %   particle groups are top-level objects too.
+        %   addObjects adds the objects to the simulation and rebuilds its
+        %   execution pipelines. A top-level object is one that no other
+        %   object owns, such as a phx.Body: everything attached to it
+        %   (joints, springs, sensors) comes along as its child. Soft
+        %   bodies, flexible bodies and particle groups are top-level
+        %   objects too.
         %
         %   addObjects(axes) adds all top-level objects drawn in the given axes.
         %
         %   addObjects(fileName) adds all top-level objects in the given MAT file.
         %
-        %   addObjects(objects) adds the objects of the given array, cell array
-        %   or structure; an object owned by another one is an error.
+        %   addObjects(objects) adds the objects of the given array or cell
+        %   array; an object owned by another one is an error.
+        %
+        %   addObjects(structure) adds the top-level objects among the fields
+        %   of the given structure; other fields are left out.
         %
         %   bodies = addObjects(___) returns the added objects for further
         %   manipulation.
@@ -253,7 +259,9 @@ classdef Simulation < phx.base.Object
         end
 
         function step(obj, interval, substeps, redrawStep)
-        %STEP Performs one or more simulation steps.
+        %step Performs one or more simulation steps.
+        %
+        %   step(simulation) advances the simulation by 0.01 s in one step.
         %
         %   step(simulation, interval) simulates the entire interval as one
         %   step and redraws the view.
@@ -265,9 +273,9 @@ classdef Simulation < phx.base.Object
         %
         %   step(simulation, interval, substeps, redrawStep) requests a redraw
         %   on every redrawStep-th substep (the adaptive mode treats any
-        %   positive value alike). With 0 the view is not redrawn, the graphics
-        %   are only brought up to date at the end of the step; with -1 the
-        %   graphics are not touched at all (headless runs).
+        %   positive value alike). With 0 the graphics are only brought up to
+        %   date at the end of the step, without a redraw; with -1 they are
+        %   not touched at all (headless runs).
         %
         % See also phx.Simulation
 
@@ -695,7 +703,7 @@ classdef Simulation < phx.base.Object
             end
 
             % New scene: the first adaptive redraw waits for the renderer. Objects
-            % added or removed while running do not, a wait at every rebuild
+            % added or removed while running do not: a wait at every rebuild
             % would stall scenes that change all the time
             if obj.Time == 0
                 obj.RedrawSync = true;
@@ -706,7 +714,7 @@ classdef Simulation < phx.base.Object
             obj.DiagnosticObjects = [];
             obj.DiagnosticNewScene = true;
 
-            % Prepare empty execution pipelines structs
+            % Prepare empty execution pipeline structs
             epStruct = @(f, o) struct("Function", f, "Objects", o);
             obj.EPCompute = epStruct([], []);
             obj.EPComplete = epStruct([], []);
@@ -742,10 +750,8 @@ classdef Simulation < phx.base.Object
             end
             phxEngine('set', obj.ObjectHandle, uint64(0), 'slots', hs);
 
-            % Read everything the grouping below needs in a single pass. The
-            % properties are named literally, so these are plain static reads;
-            % filtering the cell array four times over asked for each of them
-            % by name and paid for a dynamic lookup every time.
+            % Read everything the grouping below needs in a single pass; the
+            % literal property names make these plain static reads
             n = numel(simObjects);
             simOrder = strings(1, n);
             redrawOrder = strings(1, n);
@@ -786,7 +792,7 @@ classdef Simulation < phx.base.Object
                 phxEngine('set', obj.ObjectHandle, uint64(0), 'gravity', obj.Gravity);
                 phxEngine('set', obj.ObjectHandle, uint64(0), 'settings', struct('sleeping', false));
 
-                % Apply engine-specific settings
+                % Apply the engine settings
                 if ~isempty(obj.EngineSettings)
                     obj.EngineSettings.apply(obj.ObjectHandle);
                 end

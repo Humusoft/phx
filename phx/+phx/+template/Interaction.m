@@ -38,8 +38,8 @@ classdef Interaction < phx.base.Object
 
     methods
         function obj = Interaction(ParentA, ParentB, Options)
-        % This function shows a typical constructor for interaction between
-        % two bodies
+        % This function shows a typical constructor of an interaction
+        % between two bodies
 
             arguments
                 ParentA (1, 1) {mustBeA(ParentA, "phx.Body")}
@@ -106,12 +106,12 @@ classdef Interaction < phx.base.Object
 
     methods (Static, Access = protected)
         function resolveState(cellObjs, dt, time, world)
-        % This is a typical form of the computational method. The input is
-        % a cell array of all objects of the same class in the scene and
-        % then the actual time step and time value.
+        % This is a typical form of the computational method. The inputs
+        % are a cell array of all objects of this class in the scene, the
+        % current time step, the time and the engine world handle.
         %
-        % This method is called once per simulation step and must perform
-        % the calculation for all passed objects.
+        % This method is called once per substep (unless SimulationOrder is
+        % "none") and must perform the calculation for all passed objects.
 
             for i = 1:numel(cellObjs)
                 obj = cellObjs{i};
@@ -129,12 +129,12 @@ classdef Interaction < phx.base.Object
         end
 
         function updateView(cellObjs, dt, time, world)
-        % This is a typical form of the rendering method. The input is
-        % a cell array of all objects of the same class in the scene and
-        % then the actual time step and time value.
+        % This is a typical form of the rendering method. The inputs are a
+        % cell array of all objects of this class in the scene, the current
+        % time step, the time and the engine world handle.
         %
-        % This method is called once per simulation step and must perform
-        % the rendering for all passed objects.
+        % This method is called on every redraw (unless RedrawOrder is
+        % "none") and must perform the rendering for all passed objects.
 
             for i = 1:numel(cellObjs)
                 obj = cellObjs{i};

@@ -9,8 +9,8 @@ classdef BushingJoint < phx.base.Joint
 %
 %   The springs are solved implicitly, so a bushing stays stable at any
 %   stiffness and a very stiff one holds almost like phx.FixedJoint. The
-%   implicit step damps a little of its own, the more the coarser the time
-%   step is compared to the period of the spring.
+%   implicit step adds a little damping of its own, the more so the coarser
+%   the time step is compared with the period of the spring.
 %
 %   Optional hard end stops bound the travel: LinearLimits (m) for
 %   translation, AngularLimits (rad) for rotation, each a 3-by-2 matrix with
@@ -34,7 +34,7 @@ classdef BushingJoint < phx.base.Joint
 %   EulerAnglesB helpers.
 %
 %   phx.BushingJoint(___, name, value, ...) creates a bushing joint and sets
-%   properties values according to given name-value pairs.
+%   property values according to the given name-value pairs.
 %
 %   See also phx.FixedJoint, phx.GenericJoint, phx.Spring
 

@@ -1,5 +1,5 @@
 classdef CapsuleShell < phx.base.Shape
-%phx.shape.CapsuleShell Capsule shell shape with a wall of given thickness
+%phx.shape.CapsuleShell Capsule shell with a wall of a given thickness
 %
 %   A hollow capsule: a wall of WallThickness inside the outer Diameter,
 %   around a cylindrical part of Height along Axis closed by two
@@ -14,26 +14,27 @@ classdef CapsuleShell < phx.base.Shape
 %
 %   Collision shape and mass properties are modeled as an ideal capsule
 %   shell, independent of the visual details. The shell collides with all
-%   other shapes, meshes, terrains and shells included. As any thin wall,
+%   other shapes, meshes, terrains and shells included. Like any thin wall,
 %   it lets through a body that moves farther in one step than the wall
 %   thickness plus its own size; shorten the step for fast bodies.
 %
 %   phx.shape.CapsuleShell() creates a shape with default parameters.
 %
 %   phx.shape.CapsuleShell(Name, Value, ...) creates a shape and sets
-%   properties values according to given name-value pairs:
+%   property values according to the given name-value pairs:
 %
 %       drum = phx.Body(gca, "Shape", phx.shape.CapsuleShell( ...
 %           "Diameter", 0.6, "Height", 1, "Axis", "x", "WallThickness", 0.02));
 %
-%   See also phx.Body, phx.shape.Capsule, phx.shape.SphereShell, phx.Liquid
+%   See also phx.Body, phx.shape.Capsule, phx.shape.SphereShell,
+%   phx.shape.BoxShell, phx.Liquid
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
         % Outer diameter of the shell

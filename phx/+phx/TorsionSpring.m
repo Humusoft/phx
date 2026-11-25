@@ -3,22 +3,22 @@ classdef TorsionSpring < phx.base.Object
 %
 %   TorsionSpring is a combined element that consists of an ideal torsion
 %   spring, an ideal rotary damper and, with a nonzero Inertance, an ideal
-%   rotary inerter in parallel, acting about the z axis of TransformA.
+%   rotary inerter in parallel, acting about the Z axis of TransformA.
 %
 %   phx.TorsionSpring(bodyA, bodyB) creates a torsion spring between two
-%   bodies A and B about the z axis of their frames of origin.
+%   bodies A and B about the Z axis of their local coordinate systems.
 %   The frames are set by TransformA and TransformB as for the joints; use
 %   those of a phx.RevoluteJoint to spring its hinge.
 %
 %   phx.TorsionSpring(___, name, value, ...) creates a torsion spring and
-%   sets properties values according to given name-value pairs.
+%   sets property values according to the given name-value pairs.
 %
-%   The angle is that of the joints (phx.base.Joint.Angle): of the x axis of
-%   frame B about the z axis of frame A, but followed continuously while the
-%   simulation runs, so that the spring winds over any number of turns. The
-%   engine solves it together with the joints and contacts, by a step that
-%   keeps its energy and is stable at any stiffness, damping and inertance.
-%   The frames are read when the simulation starts.
+%   The angle is that of the joints (phx.base.Joint.Angle): of the X axis
+%   of frame B about the Z axis of frame A, but followed continuously while
+%   the simulation runs, so that the spring winds over any number of turns.
+%   The engine solves it together with the joints and contacts, by a step
+%   that keeps its energy and is stable at any stiffness, damping and
+%   inertance. The frames are read when the simulation starts.
 %
 %   See also phx.Spring, phx.RevoluteJoint
 
@@ -48,7 +48,7 @@ classdef TorsionSpring < phx.base.Object
 
     properties
         % Frame of the spring in the local space of the first body; the
-        % spring acts about its z axis
+        % spring acts about its Z axis
         TransformA (4, 4) double = eye(4)
 
         % Frame of the spring in the local space of the second body

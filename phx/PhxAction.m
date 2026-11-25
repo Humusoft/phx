@@ -12,10 +12,12 @@ function PhxAction(block)
 %          sized per OutputSizes.
 %   The Code runs with these variables in scope: sim (phx.Simulation), ax
 %   (viewer axes or []), t (time), input1..inputN, state (persistent struct,
-%   read/write), and must assign output1..outputN.
+%   read/write), and may assign output1..outputM; an output it does not
+%   assign is 0.
 %
-%   The scene block is found automatically (first block with MaskType
-%   "PHX Physics Simulation"); resolution is lazy (first step).
+%   Unless MainBlock names it, the scene block is the first block with
+%   MaskType "PHX Physics Simulation"; it is bound lazily, at the first
+%   Outputs call.
 %
 %   See also PhxModel, phx.simulink.ActionBackend
 
@@ -102,7 +104,7 @@ function Outputs(block, AB)
                 sid = [get_param(bdroot(block.BlockHandle), 'Name') ':' sid];
             end
             target = Simulink.ID.getHandle(sid);
-        else                                              % auto-bind to the single PhxModel block
+        else                                              % auto-bind to the first PhxModel block
             blks = find_system(bdroot(block.BlockHandle), 'LookUnderMasks', 'all', 'FollowLinks', 'on', 'MaskType', 'PHX Physics Simulation');
             if isempty(blks)
                 error('phx:PhxAction:noMainBlock', 'No PHX (PhxModel) block found to bind to.');

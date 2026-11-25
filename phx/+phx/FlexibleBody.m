@@ -6,8 +6,9 @@ classdef FlexibleBody < phx.base.Object
 %   pad, a bushing, a beam. Its mesh of tetrahedra deforms as a fixed
 %   corotated material, which also holds for large rotations; the vertices
 %   carry the mass of the tetrahedra around them. It collides with rigid
-%   bodies (phx.Body), not with soft or flexible bodies; its contacts have
-%   no restitution, it rebounds only by its own elasticity. No joint holds
+%   bodies (phx.Body), not with soft or flexible bodies or a phx.Liquid;
+%   its contacts have no restitution: it rebounds only by its own
+%   elasticity. No joint holds
 %   it directly: a body welded into it with phx.IntersectionWeld holds and
 %   loads it instead.
 %
@@ -31,8 +32,8 @@ classdef FlexibleBody < phx.base.Object
 %   phx.FlexibleBody(axes, Vertices=V, Tetrahedra=T) creates a flexible body
 %   of the tetrahedral mesh V (Nx3, in the body frame) and T (vertex
 %   indices) and draws its surface into the given axes object; [] draws
-%   nothing. T is either Kx4, as delaunayTriangulation gives it, and the
-%   vertices in the middles of the edges are added to V, or Kx10, a
+%   nothing. T is either Kx4, as delaunayTriangulation gives it, and
+%   vertices in the middles of the edges are added after those of V, or Kx10, a
 %   quadratic mesh (the corners, then the vertices of the edges 12 23 13 14
 %   24 34), whose edges are curved when the vertices are off their middles.
 %   The added vertices follow V in CurrentVertices, CurrentVelocities,
@@ -57,7 +58,7 @@ classdef FlexibleBody < phx.base.Object
 %
 %       flex = phx.FlexibleBody(gca, Shape={"Box", "Size", [1 0.1 0.1]});
 %
-%   phx.FlexibleBody(___, Name, Value, ...) sets properties values according
+%   phx.FlexibleBody(___, Name, Value, ...) sets property values according
 %   to given name-value pairs.
 %
 %   See also phx.SoftBody, phx.IntersectionWeld, phx.Body, phx.shape.Box
@@ -321,9 +322,8 @@ classdef FlexibleBody < phx.base.Object
         %   body = copyAsRigidBody(flex) creates a phx.Body whose shape is
         %   the present surface of the flexible body (a phx.shape.Mesh, by
         %   default with the "concave" envelope), of the same Mass, Friction
-        %   and Color,
-        %   moving with the momentum and the angular momentum of the
-        %   flexible body, and adds it to the simulation of the flexible
+        %   and Color, moving with the momentum and the angular momentum of
+        %   the flexible body, and adds it to the simulation of the flexible
         %   body. The flexible body stays as it is: delete it before the
         %   next step, or the two bodies overlap and push each other apart.
         %   Bodies welded into the flexible body are not joined to the copy;
@@ -694,7 +694,7 @@ classdef FlexibleBody < phx.base.Object
         end
 
         function value = checkVelocities(obj, value)
-            % Velocities of another number of rows than the vertices fail
+            % Velocities whose row count differs from the vertices fail
             if size(value, 1) ~= size(obj.Vertices, 1)
                 error("phx:FlexibleBody:sizeMismatch", "Give the flexible body one velocity per " + ...
                     "vertex (%d), or one for all.", size(obj.Vertices, 1));
@@ -703,8 +703,8 @@ classdef FlexibleBody < phx.base.Object
 
         function W = meshVelocities(obj)
             % The Velocities of the vertices handed to the engine, in the
-            % world frame: those of the middles of the edges of a Kx4 mesh
-            % the means of their ends
+            % world frame; those of the middles of the edges of a Kx4 mesh
+            % are the means of their ends
             W = obj.checkVelocities(obj.Velocities);
             if size(obj.Tetrahedra, 2) == 4
                 W = phx.internal.Geometry.quadraticTetrahedra(W, obj.Tetrahedra);
@@ -713,7 +713,7 @@ classdef FlexibleBody < phx.base.Object
         end
 
         function recolor(obj)
-            % The plain colour, or the stress mapped on the colormap per
+            % The plain color, or the stress mapped on the colormap per
             % vertex, interpolated over the faces
             if isempty(obj.hP) || ~isvalid(obj.hP)
                 return

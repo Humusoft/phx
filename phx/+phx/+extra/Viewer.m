@@ -1,23 +1,30 @@
 classdef Viewer < handle
 %phx.extra.Viewer Interactive scene viewer
 %
+%   viewer = phx.extra.Viewer attaches a viewer to the current axes (gca).
+%   viewer = phx.extra.Viewer(ax) attaches it to the axes ax.
+%   viewer = phx.extra.Viewer("clear") clears the current figure and
+%   creates new UIAxes in it; "newfigure" creates them in a new uifigure.
+%   viewer = phx.extra.Viewer(___, Name=Value) also sets properties.
+%   [viewer, ax] = phx.extra.Viewer(___) also returns the axes used.
+%
 %   Mouse navigation
 %   - left button: pan or move selected object
 %   - middle button: orbit or rotate selected object
 %   - right button: context menu
 %   - scroll wheel: zoom
 %   - shift+scroll wheel: field of view
-%   - double click: select/unselect object or activate assigned event
-% 
-%   Edit mode (for selected body)
-%   - If you click directly on the axis of the highlighted coordinate
-%     system, you can move or rotate objects relative to that axis.
+%   - double click: select or deselect a body, or run its OnDoubleClickFcn
 %
-%   Keyboard navigation (if enabled)
+%   Edit mode (for a selected body)
+%   - If you click directly on an axis of the editing gizmo, you can move
+%     or rotate the body relative to that axis.
+%
+%   Keyboard navigation (enabled by ArrowsEnable and WASDEnable)
 %   - arrow keys: camera panning
 %   - WASD keys: camera movement
 %
-%   Functions
+%   Function keys
 %   - F1: show help
 %   - F2: lighting mode (headlight/studio/none)
 %   - F3: view mode (texture/axis/plain)
@@ -74,7 +81,8 @@ classdef Viewer < handle
 
     properties (SetAccess = private)
         % Currently selected body (empty if none). Selection is toggled by
-        % double-clicking a body, or programmatically via the select and
+        % double-clicking a body that has no OnDoubleClickFcn, or
+        % programmatically via the select and
         % deselect methods. While a body is selected it is temporarily set to
         % the kinematic type so it can be dragged without falling.
         SelectedBody = []
@@ -87,13 +95,16 @@ classdef Viewer < handle
         % Default camera target (where you can return using the Home key)
         DefaultCameraTarget (1, 3) double = [0 0 0];
 
-        % Default camera view angle (which you can revert using the Home key)
+        % Default camera view angle (restored by the Home key)
         DefaultCameraViewAngle (1, 1) double = 30;
 
-        % Viewing mode
+        % Viewing mode: "texture" (sky sphere), "axis" (axes with grid) or
+        % "plain" (neither)
         ViewMode {mustBeMember(ViewMode, ["texture", "plain", "axis"])} = "texture"
 
-        % Background texture file (in equirectangular projection)
+        % Background texture in equirectangular projection: an image file
+        % or the name of a built-in texture ("sky", "nebula", "gradient",
+        % "hall", "checker" or "tiles"); left empty, "sky" is loaded
         Texture (1, 1) string = ""
 
         % Lighting mode ("studio" is three world-fixed lights, "headlight" is
@@ -109,10 +120,11 @@ classdef Viewer < handle
         % Restrict mouse navigation to the active area of the parent axes
         RestrictedNavigation (1, 1) logical = false
 
-        % Sky sphere size multiplier
+        % Sky sphere radius as a multiple of the camera distance from the
+        % origin
         SkySphereSize = 4;
 
-        % Free run step size
+        % Free run step size (simulation time per timer tick, s)
         FreeRunStep (1, 1) double = 0.05;
 
         % Free run speed factor (1 for real-time, Inf for maximal speed)
@@ -130,12 +142,12 @@ classdef Viewer < handle
     end
 
     properties (Dependent)
-        % Actual camera position (use this property instead of direct access
-        % to the axes.CameraPosition for proper viewer behavior)
+        % Current camera position. Set it here rather than on the axes, so
+        % that the headlight and the sky sphere follow.
         CameraPosition (1, 3) double
 
-        % Actual camera target (use this property instead of direct access
-        % to the axes.CameraTarget for proper viewer behavior)
+        % Current camera target. Set it here rather than on the axes, so
+        % that the navigation triad follows.
         CameraTarget (1, 3) double
 
         % Figure position
@@ -166,7 +178,7 @@ classdef Viewer < handle
             end
             obj.Figure = parentFigure;
 
-            % Store viewer object
+            % Replace any previous viewer of this figure
             delete(getappdata(obj.Figure, 'phxViewer'));
             setappdata(obj.Figure, 'phxViewer', obj);
             setappdata(obj.Axes, 'phxAxes', true); 
@@ -179,7 +191,8 @@ classdef Viewer < handle
             obj.Figure.WindowKeyReleaseFcn = @obj.navKeyRelease;
             obj.Figure.WindowScrollWheelFcn = @obj.navScrollWheel;
 
-            % Get "default default" camera settings
+            % Axes that already hold a scene keep their current view as the
+            % default
             if ~isempty(obj.Axes.Children)
                 obj.DefaultCameraTarget = obj.CameraTarget;
                 obj.DefaultCameraPosition = obj.CameraPosition;
@@ -188,11 +201,11 @@ classdef Viewer < handle
 
             % Set default 3D view settings
             obj.Axes.Interactions = [];
-            obj.Axes.Toolbar = []; %obj.Axes.Toolbar.Visible = "off";
+            obj.Axes.Toolbar = [];
             obj.Axes.Visible = false;
             obj.Axes.NextPlot = 'add';
             obj.Axes.Clipping = false;
-            obj.Axes.DataAspectRatio = [1 1 1]; %axis(obj.Axes, "equal");
+            obj.Axes.DataAspectRatio = [1 1 1];
             obj.Axes.XGrid = true;
             obj.Axes.YGrid = true;
             obj.Axes.ZGrid = true;
@@ -251,8 +264,7 @@ classdef Viewer < handle
             % Axes delete callback
             obj.Axes.DeleteFcn = @obj.axesDeleted;
 
-            % Tweaks
-            obj.Axes.Camera.DepthSort = 'on'; % can be off when there are only lowlevel objects in the scene
+            obj.Axes.Camera.DepthSort = 'on'; % can be off when there are only low-level objects in the scene
 
             % Apply initial view settings
             obj.ViewMode = obj.ViewMode;
@@ -266,6 +278,13 @@ classdef Viewer < handle
         end
 
         function close(objs)
+        %close Closes the viewer figure and deletes the viewer.
+        %
+        %   close(viewer) closes the figure of each viewer in the array
+        %   and deletes the viewer.
+        %
+        % See also phx.extra.Viewer
+
             arguments
                 objs (1, :) phx.extra.Viewer
             end
@@ -307,7 +326,7 @@ classdef Viewer < handle
         %
         %   basicView(viewer, "home") restores the default (home) view.
         %   basicView(viewer, "next") / basicView(viewer, "previous") cycle
-        %   through the basic views (front/side/back/top/bottom).
+        %   through the basic views (front/right/back/left/top/bottom).
         %
         % See also phx.extra.Viewer
 
@@ -426,7 +445,7 @@ classdef Viewer < handle
         function set.Texture(obj, fileName)
             % Resolve texture file
             if ~isfile(fileName)
-                % Redirect to default textures
+                % Fall back to the built-in textures in assets/
                 testName = strrep(mfilename("fullpath"), mfilename, "assets/"+lower(fileName)+".*");
                 defTexture = dir(testName);
                 if ~isempty(defTexture)
@@ -506,6 +525,14 @@ classdef Viewer < handle
         end
 
         function cla(obj)
+        %cla Clears the scene from the viewer axes.
+        %
+        %   cla(viewer) deselects the selected body and deletes everything
+        %   drawn in the viewer axes except the viewer's own graphics (the
+        %   sky sphere, the triad and the lights).
+        %
+        % See also phx.extra.Viewer
+
             % Deselect first, so that SelectionChangedFcn reports the change
             % before the selected body disappears with the others
             obj.deselect;
@@ -529,7 +556,7 @@ classdef Viewer < handle
                 delete(obj.FreerunTimer);
             end
 
-            % Delete auxiliar sim object
+            % Delete the free-run simulation
             delete(obj.FreerunSim);
             obj.FreerunSim = [];
 
@@ -589,9 +616,8 @@ classdef Viewer < handle
                 fontColor = [1 1 1]
             end
             
-            % Create uilabel object if not exist
+            % Create the label if it does not exist
             if isempty(obj.HUD)
-                %drawnow;
                 if obj.Axes.Parent == obj.Figure
                     posInFig = [20 20 1 1];
                 else
@@ -619,7 +645,7 @@ classdef Viewer < handle
                     text = text(1:min(maxLines, end));
             end
 
-            % Update position
+            % Show the text and size the label to it
             obj.HUD.Text = text;
             r = numel(text);
             c = max(strlength(text));
@@ -629,7 +655,7 @@ classdef Viewer < handle
 
     methods (Access = private)
         function navBtnDown(obj, source, event)
-            % Navigate only when cursor is inside axes region
+            % Navigate only when the cursor is inside the axes
             if obj.RestrictedNavigation
                 cp = event.Point;
                 ar = getpixelposition(obj.Axes, true);
@@ -660,8 +686,8 @@ classdef Viewer < handle
             else
                 body = [];
             end
-            % Only a phx.Body is selected and moved; other objects drawn
-            % there (soft and flexible bodies) keep their context menu
+            % Only a phx.Body is selected and moved; other hit objects (soft
+            % and flexible bodies) get only the context menu
             if ~isa(body, 'phx.Body')
                 body = [];
             end
@@ -707,7 +733,7 @@ classdef Viewer < handle
                     end
             end
 
-            obj.Triad.Matrix(13:15) = obj.CameraPosition; % put triad at invisible place (so it appears only during movement)
+            obj.Triad.Matrix(13:15) = obj.CameraPosition; % park the triad at the camera, unseen, until the view moves
             obj.Triad.Visible = "on";
         end
 

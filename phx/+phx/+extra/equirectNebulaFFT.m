@@ -1,5 +1,8 @@
 function [rgb, density] = equirectNebulaFFT(varargin)
-%phx.extra.equirectNebulaFFT Fast deep-space nebula via FFT spectral synthesis
+%phx.extra.equirectNebulaFFT Fast deep-space nebula via FFT synthesis
+%   [RGB, DENSITY] = phx.extra.equirectNebulaFFT(Name,Value,...) renders
+%   a deep-space nebula with a star field into an equirectangular image.
+%
 %   The smooth gas/warp/dust/hue fields are generated with FFT power-law
 %   spectra (1/f^beta) - all frequencies in a single O(N log N) transform
 %   instead of a per-pixel octave loop - and domain warping is done by
@@ -8,19 +11,23 @@ function [rgb, density] = equirectNebulaFFT(varargin)
 %   The fields are periodic, so the result is seamless across the 0/360 deg
 %   meridian. Because the spectral field lives in the image plane (not on
 %   the sphere) there is mild horizontal stretching toward the poles; the
-%   pole rows are blended to their mean so the wrapped sphere has clean
-%   poles instead of a pinwheel.
+%   gas is confined to a latitude band (the Band* options), so the
+%   stretched polar caps stay clear.
 %
 %   Name-Value options:
 %     'Width'         image width in pixels          (default 1024)
 %     'Height'        image height in pixels          (default Width/2, even)
 %     'Palette'       'mixed'|'ember'|'azure'|'emerald' (default 'mixed')
-%     'NebulaStrength'overall gas brightness         (default 1.0)
-%     'NebulaCoverage'fraction of sky with gas, 0..1 (default 0.25)
+%     'NebulaStrength' overall gas brightness        (default 1.0)
+%     'NebulaCoverage' fraction of sky with gas, 0..1 (default 0.25)
+%     'BandWidth'     half-width of the gas band, deg  (default 70)
+%     'BandSoftness'  faded fraction of the band, 0..1 (default 0.45)
+%     'BandCenter'    latitude of the band centre, deg (default 0)
+%     'BandTilt'      tilt of the band, deg            (default 0)
 %     'Warp'          domain-warp amount (turbulence) (default 0.6)
 %     'DustStrength'  dark dust-lane strength, 0..1   (default 0.5)
 %     'NumStars'      stars over the whole sphere      (default 9000)
-%     'StarContrast'  brightness power law (>1)        (default 3)
+%     'StarContrast'  brightness power law (>=1)       (default 3)
 %     'StarSize'      core glow radius in px (sigma)   (default 0.7)
 %     'BloomStrength' halo strength on bright stars    (default 0.6)
 %     'ColorJitter'   star colour spread, 0..1         (default 0.6)
@@ -30,8 +37,11 @@ function [rgb, density] = equirectNebulaFFT(varargin)
 %
 %   Outputs: RGB (H x W x 3, [0,1]), DENSITY (H x W gas density [0,1]).
 %
+%   With no output arguments a figure compares the flat map with a sphere.
+%
 %   Example:
-%     rgb = equirectNebulaFFT('Width',4096,'Height',2048,'Seed',11);
+%     rgb = phx.extra.equirectNebulaFFT('Width',4096,'Height',2048, ...
+%                                       'Seed',11);
 %     imshow(rgb);
 
 %   Copyright 2026 HUMUSOFT s.r.o.
@@ -91,7 +101,7 @@ function [rgb, density] = equirectNebulaFFT(varargin)
     d   = smoothstep(thr-0.08, thr+0.22, g);
 
     % confine the gas to a latitude band so the (stretched) polar caps stay
-    % clear - leaves clean starfield at the poles, like a galactic plane.
+    % clear - leaves a clean star field at the poles, like a galactic plane.
     lat   = (pi/2) - ((0:H-1).' + 0.5) / H * pi;          % H x 1
     lon   = (0:W-1) / W * 2*pi;                            % 1 x W
     cen   = o.BandCenter*pi/180 + (o.BandTilt*pi/180).*sin(lon);  % 1 x W

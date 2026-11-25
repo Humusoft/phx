@@ -1,23 +1,23 @@
 classdef Logger < phx.base.Object
 %phx.Logger Data logger recording object properties over time
 %
-%   Logger allows you to record the progress of any property of any physical
-%   object during the simulation.
-% 
+%   Logger records the values of any property of any PHX object over the
+%   simulation.
+%
 %   It is also possible to record the value of one property of multiple objects,
 %   multiple properties of one object and even multiple properties of multiple
-%   objects, but in this case all objects must contain these set of properties.
+%   objects, but then every object must have all of these properties.
 %
 %   All recorded data can be read directly from the Data property, or by individual
 %   channels using the getChannel method. The list of channels can be obtained
 %   using the dispChannels method.
 %
 %   phx.Logger(parents, "Parameters", ["PropName1", "PropName2"])
-%   creates a logger which will record the progress of the PropName1 and PropName2
-%   property for all objects given by the array of parents.
+%   creates a logger that records the properties PropName1 and PropName2
+%   of every object in parents (an array or a cell array).
 %
-%   phx.Logger(___, name, value, ...) creates a logger and sets properties
-%   values according to given name-value pairs.
+%   phx.Logger(___, name, value, ...) creates a logger and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Measure, phx.Trace, phx.Script
 
@@ -41,14 +41,14 @@ classdef Logger < phx.base.Object
 
     properties (Dependent, SetAccess = private)
         % Time axis of recorded channels. Each sample is taken at the
-        % simulation step nearest to a multiple of 1/Frequency, so the time
-        % step is irregular if simulation step and recording period are not
-        % divisible. Time is the start of that step; the values are the
+        % simulation step nearest to a multiple of 1/Frequency, so the
+        % samples are unevenly spaced when the recording period is not a
+        % multiple of the simulation step. Time is the start of that step; the values are the
         % state after it.
         Time
 
-        % Common matrix of values of all channels (use getChannel function
-        % if you need to get data of selected channel)
+        % Values of all channels, one column per channel element
+        % (getChannel returns a single channel)
         Data
     end
 
@@ -105,11 +105,11 @@ classdef Logger < phx.base.Object
         end
 
         function data = getChannel(obj, chann)
-        %getChannel Returns data of specified channel. Each channel corresponds
-        % to a unique combination of one object and one parameter. The IDs
-        % assigned to each channel can be found out using the dispChannels method.
+        %getChannel Recorded data of one channel
         %
-        %   y = getChannel(logger, channID)
+        %   y = getChannel(logger, channID) returns the samples of channel
+        %   channID, one row per sample. A channel is one property of one
+        %   object; dispChannels lists the IDs.
         %
         % See also phx.Logger.dispChannels
 
@@ -123,11 +123,9 @@ classdef Logger < phx.base.Object
         end
 
         function dispChannels(obj)
-        %dispChannels Displays list of channels and their IDs, which can then
-        % be used in the getChannel method to read the recorded data as individual
-        % channels.
+        %dispChannels Display the channels and their IDs
         %
-        %   dispChannels(logger)
+        %   dispChannels(logger) lists the channel IDs that getChannel takes.
         %
         % See also phx.Logger.getChannel
 

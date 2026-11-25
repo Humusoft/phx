@@ -1,7 +1,14 @@
 function rgb = equirectChecker(res, count, trsh, filt)
-%phx.extra.equirectChecker Infinite top and bottom planes with checker pattern
+%phx.extra.equirectChecker Infinite top and bottom checkered planes
 %
-% default phx.extra.equirectChecker(2048, 10, 0, [2 4]);
+%   RGB = phx.extra.equirectChecker(RES, COUNT, TRSH, FILT) returns a
+%   RES/2-by-RES-by-3 uint8 equirectangular image. COUNT scales the
+%   frequency of the checker, TRSH is the threshold applied to
+%   sin(COUNT*x).*sin(COUNT*y), and FILT is the sigma of the Gaussian
+%   blur (scalar or [rows cols], no blur when FILT(1) is 0).
+%
+%   The built-in "checker" texture of phx.extra.Viewer:
+%     rgb = phx.extra.equirectChecker(2048, 10, 0, [2 4]);
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0

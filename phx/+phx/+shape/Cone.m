@@ -1,11 +1,11 @@
 classdef Cone < phx.base.Shape
 %phx.shape.Cone Cone or truncated cone shape
 %
-%   Visual appearance is based on a geometry of revolved profile with
-%   an adjustable level of details.
+%   Visual appearance is based on a revolved profile with an adjustable
+%   level of detail (Segments).
 %
 %   Collision shape and mass properties are modeled as an ideal cone
-%   independent on visual details. Diameter gives the diameters at the
+%   independent of the visual details. Diameter gives the diameters at the
 %   negative and the positive end of Axis; a single value is a sharp cone
 %   with its apex on the positive axis, two values a truncated cone (or a
 %   cylinder when they are equal).
@@ -17,8 +17,8 @@ classdef Cone < phx.base.Shape
 %
 %   phx.shape.Cone() creates a shape with default parameters.
 %
-%   phx.shape.Cone(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Cone(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Body, phx.FlexibleBody, phx.SoftBody, phx.shape.Cylinder
 
@@ -27,12 +27,12 @@ classdef Cone < phx.base.Shape
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
-        % Diameters at the negative and the positive end of Axis
-        % A single value d is [d 0], a sharp cone with its apex on the
-        % positive axis; two values make a truncated cone.
+        % Diameters at the negative and the positive end of Axis: a single
+        % value d is [d 0], a sharp cone with its apex on the positive
+        % axis; two values make a truncated cone.
         Diameter (1, :) double {mustBeConeSize} = [1 0]
 
         % Cone height
@@ -41,7 +41,7 @@ classdef Cone < phx.base.Shape
         % Modeling axis of the cone
         Axis {mustBeMember(Axis, ["x", "y", "z"])} = "z"
 
-        % Number of cone segments
+        % Number of segments around the axis
         Segments (1, 1) double = 24
 
         % Resolution of the meshes of flexible and soft bodies: the number
@@ -130,20 +130,21 @@ classdef Cone < phx.base.Shape
         %
         %   [V, T] = generateVolumetricMesh(cone) returns a mesh of
         %   tetrahedra that fills the cone, as phx.FlexibleBody takes it: its
-        %   vertices V (Mx3, in the shape frame) and its quadratic
+        %   vertices V (Nx3, in the shape frame) and its quadratic
         %   tetrahedra T (Kx10 vertex indices: the corners, of positive
         %   volume, then the vertices in the middles of the edges 12 23 13
         %   14 24 34). Its cross-section is a square core surrounded by four
         %   blocks of cells reaching the circle, stacked in layers along the
-        %   axis and narrowing with the cone, about as many cells across the
-        %   larger diameter and along the height as ElementResolution sets;
-        %   each cell is split into six tetrahedra. At the apex of a sharp
-        %   cone the last layer closes into pyramids, whose tetrahedra are
-        %   as slender as the cone itself. The vertices in the middles of
-        %   the edges on the curved surface are moved onto it.
+        %   axis and narrowing with the cone, with about as many cells
+        %   across the larger diameter and along the height as
+        %   ElementResolution sets; each cell is split into six tetrahedra.
+        %   At the apex of a sharp cone the last layer closes into pyramids,
+        %   whose tetrahedra are as slender as the cone itself. The vertices
+        %   in the middles of the edges on the curved surface are moved
+        %   onto it.
         %
         %   See also phx.FlexibleBody, phx.shape.Cone.ElementResolution,
-        %   phx.base.Shape.generateSurfaceMesh
+        %   phx.shape.Cone.generateSurfaceMesh
 
             radii = obj.Radius;
             r = max(radii);

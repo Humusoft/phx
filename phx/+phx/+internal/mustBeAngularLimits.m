@@ -7,9 +7,9 @@ function mustBeAngularLimits(value)
 %   angles within (-pi, pi) with lower <= upper.
 %
 %   The engine measures the angle wrapped to [-pi, pi], so a stop on one
-%   side alone is not possible: the rest of the circle would close the
-%   other side at the back point. Angles of pi and beyond are reserved for
-%   limits over several turns.
+%   side alone is not possible: the rest of the circle is the gap behind
+%   the two stops. Angles of pi and beyond are reserved for limits over
+%   several turns.
 %
 %   See also phx.internal.mustBeLinearLimits, phx.RevoluteJoint
 

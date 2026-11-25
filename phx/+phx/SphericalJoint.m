@@ -2,31 +2,34 @@ classdef SphericalJoint < phx.base.Joint
 %phx.SphericalJoint Spherical joint (ball joint, 3 DOF)
 %
 %   Spherical joint realizes a kinematic constraint with 3 degrees of freedom
-%   specified as rotations around the X, Y and Z axis.
+%   specified as rotations about the X, Y and Z axes.
 %
 %   phx.SphericalJoint(bodyA, bodyB) creates a joint between two bodies A and B
 %   attached to their points of origin.
-%   Custom connection points can be set using PointA and PointB properties.
+%   Custom connection points can be set using the PointA and PointB
+%   properties.
 %
 %   ConeAngle and TwistLimits bound the rotation with hard end stops that do
 %   not bounce; their reaction is part of ForceA, TorqueA, ForceB and TorqueB.
 %   ConeAngle bounds the swing of the Z axis of the joint coordinate system of
-%   body B: [angleX angleY] are the largest angles it may turn by about the X
-%   and the Y axis of that of body A, the half-angles of an elliptic cone
-%   about the Z axis of A; a scalar makes the cone circular, 0 locks the
-%   swing in that direction and pi, the default, leaves it free (any angle
-%   above about 179.5 deg bounds nothing). TwistLimits bounds the rotation
-%   about the Z axis to [lower upper], as Limits of phx.RevoluteJoint does:
-%   both within (-pi, pi), or [-Inf Inf], the default, for no stop. The twist
-%   is measured after the swing, so at zero swing it is the Angle of the
-%   joint. A circular cone is exact; an elliptic one is exact on its axes and
-%   close to an elliptic cone between them. Near a swing of pi the twist is
-%   undefined, so bound the twist only with a cone well inside that.
+%   body B: [angleX angleY] are the largest angles by which it may turn
+%   about the X and Y axes of the joint coordinate system of body A, the
+%   half-angles of an elliptic cone about the Z axis of A; a scalar makes
+%   the cone circular, 0 locks the swing in that direction and pi, the
+%   default, leaves it free (any angle above about 179.5 deg bounds
+%   nothing). TwistLimits bounds the rotation about the Z axis to
+%   [lower upper], as Limits of phx.RevoluteJoint does: both within
+%   (-pi, pi), or [-Inf Inf], the default, for no stop. The twist is
+%   measured after the swing, so at zero swing it is the Angle of the
+%   joint. A circular cone is exact; an elliptic one is exact on its axes
+%   and close to an elliptic cone between them. Near a swing of pi the
+%   twist is undefined, so bound the twist only with a cone well inside
+%   that.
 %
 %   With the limits, the axes of the joint coordinate systems matter: set
 %   them with AxisA and AxisB, TransformA and TransformB or the EulerAngles
-%   helpers (the Z axis is the axis of the cone and of the twist). Free, the
-%   joint uses only the points.
+%   helpers (the Z axis is the axis of the cone and of the twist). Without
+%   limits, the joint uses only the points.
 %
 %   TwistLimits = 0 with a free cone makes a constant-velocity joint: body B
 %   turns about its Z axis by just the angle body A turns about its own,
@@ -35,8 +38,8 @@ classdef SphericalJoint < phx.base.Joint
 %   ConeAngle and TwistLimits can be changed while the simulation runs or set
 %   from Simulink.
 %
-%   phx.SphericalJoint(___, name, value, ...) creates a joint and sets properties
-%   values according to given name-value pairs.
+%   phx.SphericalJoint(___, name, value, ...) creates a joint and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.RevoluteJoint, phx.FixedJoint, phx.GenericJoint
 
@@ -55,9 +58,9 @@ classdef SphericalJoint < phx.base.Joint
 
     properties
         % Largest swing about the X and Y axes [angleX angleY] (rad, hard stops)
-        % Half-angles of a cone about the Z axis of frame A within [0, pi]: a
-        % scalar for a circular cone, 0 to lock that direction, pi to leave
-        % it free (default).
+        % Half-angles of a cone about the Z axis of the joint coordinate
+        % system of body A, within [0, pi]: a scalar for a circular cone, 0
+        % to lock that direction, pi to leave it free (default).
         ConeAngle (1, 2) double {phx.internal.mustBeConeAngle} = [pi pi]
 
         % Range of the twist about the Z axis [lower upper] (rad, hard stops)

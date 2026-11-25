@@ -3,10 +3,11 @@ classdef Shape
 %
 %   Abstract superclass for all shapes that define the visual and collision
 %   geometry of a phx.Body. Concrete shapes (see phx.shape.*) derive from
-%   this class and implement how they are drawn and how their mass and
-%   moments of inertia are computed. The class provides the appearance
-%   parameters shared by all shapes - surface color, material, style and
-%   optional texture.
+%   this class and implement how they are drawn and how their volume and
+%   its moments of inertia are computed, which the density of the body
+%   turns into mass properties. The class provides the appearance
+%   parameters shared by all shapes - surface color, material, style,
+%   opacity and optional texture.
 %
 %   Texture coordinates (u, v) address the image like a matrix: u runs
 %   along the columns from left to right and v along the rows from top to
@@ -49,7 +50,7 @@ classdef Shape
         % the alpha of a texture
         Alpha (1, 1) double {mustBeInRange(Alpha, 0, 1)} = 1
 
-        % Use patch object for drawing
+        % Use a patch object for drawing
         ForcePatch (1, 1) logical = false
     end
 
@@ -57,14 +58,16 @@ classdef Shape
         % Texture: an image file, the name of a built-in texture, or an
         % image matrix - MxNx3 RGB (uint8, or 0-1) or MxN gray levels
         % mapped through TextureColormap: uint8 as they are (0-255), other
-        % classes scaled to their full range; "" removes the texture
+        % classes scaled from their minimum to their maximum; "" removes
+        % the texture
         Texture = ""
 
         % Colormap of an MxN texture matrix (Nx3), empty for grayscale;
         % uint8 0-255 and the range of other data span the whole colormap
         TextureColormap (:, 3) double {mustBeInRange(TextureColormap, 0, 1)} = zeros(0, 3)
 
-        % Texture blending ratio (0-1)
+        % Texture blending ratio (0-1): 1 shows the texture alone, 0 the
+        % plain Color
         TextureBlend (1, 1) double {mustBeInRange(TextureBlend, 0, 1)} = 1
 
         % Texture image operations, applied from left to right before
@@ -87,8 +90,8 @@ classdef Shape
         drawTo(obj, target)
 
         % Compute the volume (m^3), the principal moments of inertia of the
-        % volume at unit density about its centre (1x3, kg*m^2 per kg/m^3,
-        % that is m^5), and the centre of the volume (shape axes, relative
+        % volume at unit density about its center (1x3, kg*m^2 per kg/m^3,
+        % that is m^5), and the center of the volume (shape axes, relative
         % to its origin): the geometry, which a density turns into mass
         % properties
         [volume, inertia, center] = computeVolume(obj)
@@ -136,7 +139,7 @@ classdef Shape
         end
 
         function obj = set.TextureColormap(obj, cmap)
-            % Remap a scalar texture matrix, whichever of the two was set first
+            % Remap an MxN texture matrix, whichever of the two was set first
             obj.TextureColormap = cmap;
             if ~isstring(obj.Texture) && ismatrix(obj.Texture)
                 obj.TextureData = phx.base.Shape.matrixTexture(obj.Texture, cmap);
@@ -151,17 +154,17 @@ classdef Shape
         end
 
         function [mass, inertia, center] = computeMass(obj, density)
-        %computeMass Mass properties of the shape at a density.
+        %computeMass Returns the mass properties of the shape at a density.
         %
         %   [mass, inertia, center] = computeMass(shape, density) returns the
-        %   mass (kg), the principal moments of inertia about the centre of
-        %   mass (1x3, kg*m^2) and the centre of mass (shape axes, relative
+        %   mass (kg), the principal moments of inertia about the center of
+        %   mass (1x3, kg*m^2) and the center of mass (shape axes, relative
         %   to its origin) of the shape's volume at the density (kg/m^3).
         %
         %   [mass, inertia, center] = computeMass(shape) takes the density
         %   given to the shape, or 1000 kg/m^3.
         %
-        % See also phx.base.Shape.computeVolume, phx.Body.Density
+        %   See also phx.base.Shape.computeVolume, phx.Body.Density
 
             if nargin < 2
                 density = obj.Density;
@@ -181,7 +184,7 @@ classdef Shape
         %   next color in the cyclic color order. Consecutive calls iterate
         %   through the palette, wrapping around to the beginning.
         %
-        % See also phx.base.Shape.resetColorOrder, phx.base.Shape.Color
+        %   See also phx.base.Shape.resetColorOrder, phx.base.Shape.Color
 
             obj.Color = phx.base.Shape.newColor;
         end
@@ -197,7 +200,7 @@ classdef Shape
         %   The ElementResolution of the shape sets how fine it is. A shape
         %   that cannot generate the mesh raises an error.
         %
-        % See also phx.base.Shape.generateSurfaceMesh, phx.FlexibleBody
+        %   See also phx.base.Shape.generateSurfaceMesh, phx.FlexibleBody
 
             error("phx:Shape:noVolumetricMesh", "%s cannot generate a mesh of tetrahedra for a flexible body. Give the flexible body its Vertices and Tetrahedra, or the Mesh that PDE Toolbox generates.", class(obj));
         end
@@ -214,7 +217,7 @@ classdef Shape
         %   volumetric mesh unless the shape generates its own. A shape that
         %   cannot generate the mesh raises an error.
         %
-        % See also phx.base.Shape.generateVolumetricMesh, phx.SoftBody
+        %   See also phx.base.Shape.generateVolumetricMesh, phx.SoftBody
 
             try
                 [V, T] = obj.generateVolumetricMesh;
@@ -328,7 +331,8 @@ classdef Shape
                 end
                 if isempty(texture)
                     go = matlab.graphics.primitive.world.TriangleStrip('Parent', target, 'VertexIndices', faces, 'VertexData', vertices, 'NormalData', normals, 'NormalBinding', normBinding, 'ColorData', clr, 'ColorBinding', 'object', 'HitTest', 'on', 'FaceOffsetFactor', 0, 'FaceOffsetBias', 0);
-                    % truecoloralpha only for real transparency (antialiasing)
+                    % truecoloralpha only for real transparency, because it
+                    % turns antialiasing off
                     if obj.Alpha < 1
                         go.ColorType = 'truecoloralpha';
                     end
@@ -411,7 +415,7 @@ classdef Shape
         %   that the next call to nextColor starts again from the first color
         %   of the palette.
         %
-        % See also phx.base.Shape.nextColor
+        %   See also phx.base.Shape.nextColor
 
             phx.base.Shape.newColor(1);
         end
@@ -427,7 +431,7 @@ classdef Shape
         %   pattern = phx.base.Shape.xor(resolution) sets the image size as
         %   [width height] in pixels.
         %
-        % See also phx.base.Shape.Texture, phx.base.Shape.checker
+        %   See also phx.base.Shape.Texture, phx.base.Shape.checker
 
             arguments
                 resolution (1, 2) double = [512 512]
@@ -441,16 +445,16 @@ classdef Shape
         %checker Generates a checkerboard.
         %
         %   pattern = phx.base.Shape.checker() returns a 512-by-512 uint8 image of
-        %   a black and white checkerboard of 2-by-2 squares. It is the built-in
-        %   texture "checker".
+        %   a 2-by-2 black and white checkerboard (squares of 256 pixels). It
+        %   is the built-in texture "checker".
         %
         %   pattern = phx.base.Shape.checker(resolution) sets the image size as
         %   [width height] in pixels.
         %
         %   pattern = phx.base.Shape.checker(resolution, count) sets the number of
-        %   squares as [across down].
+        %   squares as [across down] (default [2 2]).
         %
-        % See also phx.base.Shape.Texture, phx.base.Shape.tiles
+        %   See also phx.base.Shape.Texture, phx.base.Shape.tiles
 
             arguments
                 resolution (1, 2) double = [512 512]
@@ -473,9 +477,9 @@ classdef Shape
         %   [width height] in pixels.
         %
         %   pattern = phx.base.Shape.stripes(resolution, width) sets the width of
-        %   one stripe in pixels.
+        %   one stripe in pixels (default 128).
         %
-        % See also phx.base.Shape.Texture, phx.base.Shape.arrows
+        %   See also phx.base.Shape.Texture, phx.base.Shape.arrows
 
             arguments
                 resolution (1, 2) double = [512 512]
@@ -498,7 +502,7 @@ classdef Shape
         %   pattern = phx.base.Shape.circles(resolution, width) sets the width of
         %   one ring in pixels (default 32).
         %
-        % See also phx.base.Shape.Texture, phx.base.Shape.wood
+        %   See also phx.base.Shape.Texture, phx.base.Shape.wood
 
             arguments
                 resolution (1, 2) double = [512 512]
@@ -531,7 +535,7 @@ classdef Shape
         %   another variant of the noise (default 0). The global random number
         %   generator is left untouched.
         %
-        % See also phx.base.Shape.Texture, phx.base.Shape.scratches
+        %   See also phx.base.Shape.Texture, phx.base.Shape.scratches
 
             arguments
                 resolution (1, 2) double = [512 512]
@@ -557,7 +561,8 @@ classdef Shape
         %   [width height] in pixels.
         %
         %   pattern = phx.base.Shape.tiles(resolution, count) sets the number of
-        %   tiles as [across down]. The image size must be divisible by it.
+        %   tiles as [across down] (default [8 8]). The image size must be
+        %   divisible by it.
         %
         %   pattern = phx.base.Shape.tiles(resolution, count, base) sets the
         %   lightness of the joints from 0 to 1 (default 0.8); the tiles are a
@@ -567,7 +572,7 @@ classdef Shape
         %   another variant of the shades and grain (default 0). The global
         %   random number generator is left untouched.
         %
-        % See also phx.base.Shape.Texture, phx.base.Shape.checker
+        %   See also phx.base.Shape.Texture, phx.base.Shape.checker
 
             arguments
                 resolution (1, 2) double = [512 512]
@@ -610,7 +615,7 @@ classdef Shape
         %   variant of the scratches (default 0). The global random number
         %   generator is left untouched.
         %
-        % See also phx.base.Shape.Texture, phx.base.Shape.stone
+        %   See also phx.base.Shape.Texture, phx.base.Shape.stone
 
             arguments
                 resolution (1, 2) double = [512 512]
@@ -646,7 +651,7 @@ classdef Shape
         %   pattern = phx.base.Shape.arrows(resolution, width) sets the width of
         %   one chevron band in pixels (default 64).
         %
-        % See also phx.base.Shape.Texture, phx.base.Shape.TextureTransform
+        %   See also phx.base.Shape.Texture, phx.base.Shape.TextureTransform
 
             arguments
                 resolution (1, 2) double = [512 512]
@@ -668,13 +673,13 @@ classdef Shape
         %   [width height] in pixels.
         %
         %   pattern = phx.base.Shape.cells(resolution, density) sets the number of
-        %   cells.
+        %   cells (default 40).
         %
         %   pattern = phx.base.Shape.cells(resolution, density, seed) selects
         %   another layout of the cells (default 0). The global random number
         %   generator is left untouched.
         %
-        % See also phx.base.Shape.Texture, phx.base.Shape.stone
+        %   See also phx.base.Shape.Texture, phx.base.Shape.stone
 
             arguments
                 resolution (1, 2) double = [512 512]
@@ -717,7 +722,7 @@ classdef Shape
         %   variant, with the rings and the knot slightly moved (default 0). The
         %   global random number generator is left untouched.
         %
-        % See also phx.base.Shape.Texture, phx.base.Shape.stone
+        %   See also phx.base.Shape.Texture, phx.base.Shape.stone
 
             arguments
                 resolution (1, 2) double = [512 512]

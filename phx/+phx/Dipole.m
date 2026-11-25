@@ -20,7 +20,7 @@ classdef Dipole < phx.base.Object
 %   bodies, thus creating a mutually interacting group.
 %
 %   phx.Dipole(___, name, value, ...) creates a Dipole object and sets
-%   properties values according to given name-value pairs.
+%   property values according to the given name-value pairs.
 %
 %   See also phx.Monopole
 
@@ -45,8 +45,8 @@ classdef Dipole < phx.base.Object
 
         % Dipole axis
         % Specifies the dipole orientation (direction) and the pole offset
-        % from the center (magnitude). One row per body; a single row is
-        % applied to all bodies.
+        % from the body origin (magnitude). One row per body; a single row
+        % is applied to all bodies.
         Axis (:, 3) double = [1 0 0]
 
         % Attractivity
@@ -55,20 +55,20 @@ classdef Dipole < phx.base.Object
         % positive values make like poles attract
         Attractivity (1, 1) double = -1
 
-        % Position of vector field origin
+        % Center of the drawn field arrows (m)
         % Can be moved while the simulation runs, e.g. to follow a body
         VectorFieldCenter (1, 3) double = [0 0 0]
 
-        % Vector field size [x y z]
+        % Size of the box of drawn field arrows [x y z] (m)
         VectorFieldSize (1, 3) double = [10 10 0]
 
-        % Step of vector field grid
+        % Grid step of the drawn field arrows (m)
         VectorFieldStep (1, 1) double = 1
 
-        % Number of segments of each vector
+        % Number of segments of each drawn field line
         VectorSegments (1, 1) double = 4
 
-        % Length of vectors
+        % Length of each drawn field line (m)
         VectorLength (1, 1) double = 1
     end
 

@@ -23,6 +23,8 @@ function mesh = readMesh(fileName, Details)
 %               uv       - (V x 2) texture coordinates, or []
 %               color    - (1 x 3) diffuse color, or []
 %               texture  - texture image file, or "" (only when it exists)
+%               flip     - true to reverse the face winding for display
+%                          (STL), false otherwise
 %
 %   A single-body shape merges all groups; phx.assembly.import turns each
 %   group into its own phx.Body.
@@ -67,7 +69,7 @@ function mesh = readStl(fileName, Details)
     sub.uv = [];
     sub.color = [];
     sub.texture = "";
-    sub.flip = true; % STL winding is flipped for display and collision
+    sub.flip = true; % STL faces are flipped for display only
     mesh.groups = struct('name', "", 'submeshes', sub);
 end
 
@@ -138,7 +140,8 @@ function N = vertexNormals(V, F)
     end
     len = vecnorm(N, 2, 2);
     N = N./len;
-    N(~(len > 0), :) = repmat([0 0 1], nnz(~(len > 0)), 1); % only on zero-area faces
+    % Fallback normal for vertices whose faces all have zero area
+    N(~(len > 0), :) = repmat([0 0 1], nnz(~(len > 0)), 1);
 end
 
 function [color, texture] = resolveMaterial(materials, name)

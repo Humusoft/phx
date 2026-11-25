@@ -6,7 +6,7 @@ function [ax, args] = axesTarget(args)
 %   target is either an axes object, or an empty [] requesting objects
 %   without graphics (the phx.Body([], ...) headless convention, see
 %   phxex_noview). When the arguments carry no target, ax comes back as
-%   missing and the builders fall back to gca at drawing time.
+%   missing and the builders fall back to gca when they create the parts.
 %
 %   See also phx.assembly.arena, phx.assembly.chain, phx.assembly.scatter,
 %   phx.assembly.wall, phx.assembly.import, phx.Body

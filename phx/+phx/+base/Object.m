@@ -5,19 +5,20 @@ classdef Object < matlab.mixin.SetGetExactNames
 %
 %   This superclass also defines four abstract methods which must be
 %   implemented in the custom derived subclass:
-%   - initObject(obj, world) this function is called each time when the execution
-%     pipelines are created or changed. Is used to create the corresponding
-%     object inside the physical engine or to initialize state of the
-%     derived class.
-%   - destroyObject(obj) this function is called once within the main destructor
-%     of the object (delete). Is used to destroy the corresponding object
-%     inside the physical engine.
-%   - resolveState(cellObjs, dt, time, world) this function is called at each simulation
-%     step (including substeps) in the order specified by the SimulationOrder
-%     parameter. 
-%   - updateView(cellObjs, dt, time, world) this function is called at each rendering
-%     step in the order specified by the RedrawOrder parameter.
-%   If certain function is not needed the body can stay empty.
+%   - initObject(obj, world) is called each time the execution pipelines
+%     are built. It creates the object's counterpart in the physics engine
+%     or initializes its state, and returns false to exclude the object
+%     from the simulation.
+%   - destroyObject(obj) is called once from the destructor (delete). It
+%     removes the object's counterpart from the physics engine.
+%   - resolveState(cellObjs, dt, time, world), static, is called once per
+%     class at each simulation step (including substeps) with all objects
+%     of that class in cellObjs, in the order set by the SimulationOrder
+%     property.
+%   - updateView(cellObjs, dt, time, world), static, is called once per
+%     class at each rendering step with all objects of that class in
+%     cellObjs, in the order set by the RedrawOrder property.
+%   A method that is not needed can have an empty body.
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0
@@ -32,10 +33,10 @@ classdef Object < matlab.mixin.SetGetExactNames
         % Instance of a hgtransform object
         Graphics
 
-        % Cell array of any phx.* objects
+        % Objects this object is attached to (cell array of phx.* objects)
         Parents = {}
 
-        % Cell array of any phx.* objects
+        % Objects attached to this object (cell array of phx.* objects)
         Children = {}
     end
 
@@ -59,7 +60,7 @@ classdef Object < matlab.mixin.SetGetExactNames
     end
 
     properties
-        % Global object color
+        % Color of all the object's graphics
         Color (1, 3) double
 
         % Draw the object's graphics as overlay, in front of the scene
@@ -114,10 +115,11 @@ classdef Object < matlab.mixin.SetGetExactNames
         end
 
         function propagate(objs, propName, propValue)
-        %PROPAGATE Propagates value through the object structure.
+        %propagate Sets a property of objects and all their descendants.
         %
         %   propagate(objects, propertyName, propertyValue) sets the given
-        %   value to all given objects and all their children.
+        %   property of all given objects and all their descendants to the
+        %   value.
         %
         % See also phx.base.Object.findBy
 
@@ -136,14 +138,14 @@ classdef Object < matlab.mixin.SetGetExactNames
         end
 
         function cobjs = findBy(objs, propName, propValue, className)
-        %findBy Finds objects by the value of the given parameter.
+        %findBy Finds objects by the value of the given property.
         %
         %   c = findBy(objects, propertyName, propertyValue) returns a
         %   cell array of all objects of any class that have the given
         %   property with the given value.
         %
         %   c = findBy(___, className) searches only through objects of
-        %   the given class (default "handle")
+        %   the given class (default "handle").
         %
         %   The array of found objects is sorted by hierarchy level
         %   (parents before children).
@@ -393,7 +395,7 @@ classdef Object < matlab.mixin.SetGetExactNames
             % raw references to both of its bodies, and removing it once
             % either body is gone is not safe.
 
-            % Remove this object from parent's children
+            % Remove this object from its parents' children
             removeChild(obj.Parents, obj);
 
             % Remove this object from children's parents, deleting those
@@ -431,15 +433,16 @@ classdef Object < matlab.mixin.SetGetExactNames
     end
 
     methods (Abstract, Access = protected)
-        % Initialize object or it's engine counterpart and return the state
+        % Initialize the object or its engine counterpart; return false to
+        % exclude it
         valid = initObject(obj, world)
 
-        % Destroy object or it's engine counterpart
+        % Destroy the object's engine counterpart
         destroyObject(obj)
     end
 
     methods (Abstract, Static, Access = protected)
-        % Resolve the simulation step
+        % Advance a batch of objects of one class by a (sub)step
         resolveState(cellObjs, dt, time, world)
 
         % Update graphic objects

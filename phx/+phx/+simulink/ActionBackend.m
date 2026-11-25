@@ -17,7 +17,7 @@ classdef ActionBackend < handle
         PrevTrig (1, 1) double = 0
         Resolved (1, 1) logical = false
         Sim = []                   % bound phx.Simulation (from the PhxModel block)
-        Ax = []                    % bound viewer axes (BB.hA)
+        Ax = []                    % bound viewer axes (BlockBackend.hA)
     end
 
 end

@@ -1,5 +1,5 @@
 function P = transformPoint(m, p)
-%phx.internal.transformPoint Apply a 4-by-4 transform (column-major M) to 3-D point P
+%phx.internal.transformPoint Transform 3-D point p by 4-by-4 matrix m
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0

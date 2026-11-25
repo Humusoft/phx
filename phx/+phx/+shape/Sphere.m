@@ -2,12 +2,13 @@ classdef Sphere < phx.base.Shape
 %phx.shape.Sphere Sphere shape
 %
 %   Visual appearance is based on a latitude-longitude grid with an
-%   adjustable level of details. A texture is mapped as a standard 2:1
-%   equirectangular image: its top row at the +z pole, its left and right
-%   edges on the +x meridian, longitude growing anticlockwise about +z.
+%   adjustable level of detail (Segments). A texture is mapped as a
+%   standard 2:1 equirectangular image: its top row at the +z pole, its
+%   left and right edges on the +x meridian, longitude growing
+%   counter-clockwise about +z.
 %
 %   Collision shape and mass properties are modeled as an ideal sphere
-%   independent on visual details.
+%   independent of the visual details.
 %
 %   As the Shape of a phx.FlexibleBody, the sphere is filled with a mesh of
 %   tetrahedra (generateVolumetricMesh); as the Shape of a phx.SoftBody, it
@@ -16,17 +17,17 @@ classdef Sphere < phx.base.Shape
 %
 %   phx.shape.Sphere() creates a shape with default parameters.
 %
-%   phx.shape.Sphere(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Sphere(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
-%   See also phx.Body, phx.SoftBody, phx.shape.Rock
+%   See also phx.Body, phx.FlexibleBody, phx.SoftBody, phx.shape.Rock
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
         % Sphere diameter
@@ -85,12 +86,12 @@ classdef Sphere < phx.base.Shape
         %
         %   [V, T] = generateVolumetricMesh(sphere) returns a mesh of
         %   tetrahedra that fills the sphere, as phx.FlexibleBody takes it:
-        %   its vertices V (Mx3, in the shape frame) and its quadratic
+        %   its vertices V (Nx3, in the shape frame) and its quadratic
         %   tetrahedra T (Kx10 vertex indices: the corners, of positive
         %   volume, then the vertices in the middles of the edges 12 23 13
         %   14 24 34). A cube core is surrounded by six blocks of cells
-        %   reaching the sphere, about ElementResolution cells across the
-        %   diameter; each cell is split into six tetrahedra. The vertices
+        %   reaching the sphere, with about ElementResolution cells across
+        %   the diameter; each cell is split into six tetrahedra. The vertices
         %   in the middles of the edges on the surface are moved onto the
         %   sphere, so that the curved tetrahedra follow it even when they
         %   are coarse.
@@ -103,7 +104,7 @@ classdef Sphere < phx.base.Shape
             r = obj.Diameter/2;
             V = V*r;
 
-            % The middles of the edges on the surface onto the sphere
+            % The middles of the edges on the surface moved onto the sphere
             [V, T, on] = phx.internal.Geometry.quadraticSurface(V, T);
             V(on, :) = r*V(on, :)./sqrt(sum(V(on, :).^2, 2));
         end
@@ -117,11 +118,11 @@ classdef Sphere < phx.base.Shape
         %   counter-clockwise seen from outside). Each edge of a regular
         %   icosahedron is cut into as many parts as make the edges about
         %   Diameter/ElementResolution long, each face into triangles of
-        %   about the same size, and the vertices are projected on the
+        %   about the same size, and the vertices are projected onto the
         %   sphere.
         %
         %   See also phx.SoftBody, phx.shape.Sphere.ElementResolution,
-        %   phx.base.Shape.generateVolumetricMesh
+        %   phx.shape.Sphere.generateVolumetricMesh
 
             % The edge of the icosahedron is 1.05 of its circumradius
             edge = 4/sqrt(10 + 2*sqrt(5));

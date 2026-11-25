@@ -84,7 +84,7 @@ classdef Math
             M = Z*Y*X;
         end
 
-        % Decomposition of transformation matrix for rotations in order Z -> Y -> X
+        % Decomposition of a rotation matrix into rotations in order Z -> Y -> X
         % (R is a 3x3 rotation or a whole 4x4 transform; only R(1:3, 1:3) is read)
         function xyz = decomp321(R)
             sy = min(max(-R(3, 1), -1), 1);
@@ -107,7 +107,7 @@ classdef Math
                  2*(x*z - w*y),     2*(y*z + w*x),     1 - 2*(x*x + y*y)];
         end
 
-        % Decomposition of transformation matrix for quaternion rotation [w x y z]
+        % Decomposition of a rotation matrix into a quaternion [w x y z]
         % (R is a 3x3 rotation or a whole 4x4 transform; only R(1:3, 1:3) is read)
         function q = decompQ(R)
             % Shepperd's method: pivot on the largest of trace and diagonal
@@ -151,7 +151,7 @@ classdef Math
             end
         end
 
-        % Decomposition of transformation matrix for axis-angle rotation
+        % Decomposition of a rotation matrix into an axis and an angle
         % (R is a 3x3 rotation or a whole 4x4 transform; only R(1:3, 1:3) is read)
         function aa = decompAA(R)
             % Scalar arithmetic; norm(q(2:4)) and q(2:4)/sinHalf on three

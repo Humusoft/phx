@@ -1,5 +1,5 @@
 classdef ParameterReference
-%phx.simulink.ParameterReference Port definition structure
+%phx.simulink.ParameterReference Port reference of the PhxModel block
 %
 %   A reference describes one input or output port of the PhxModel block as
 %   a piece of text:

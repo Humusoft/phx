@@ -1,10 +1,9 @@
 function [rgb, density] = equirectNebula(varargin)
 %phx.extra.equirectNebula Procedural deep-space nebula with a dense star field
-%   [RGB, DENSITY] = EQUIRECTNEBULA(Name,Value,...) renders a full-sphere
-%   (equirectangular) cosmic background: colourful nebula gas built from
-%   domain-warped 3-D fractal noise, dark dust lanes, and a star field
-%   scattered uniformly on the sphere. Unlike the sky/horizon maps there is
-%   no water reflection - this is deep space, so the whole sphere is used.
+%   [RGB, DENSITY] = phx.extra.equirectNebula(Name,Value,...) renders a
+%   full-sphere (equirectangular) cosmic background: colourful nebula gas
+%   built from domain-warped 3-D fractal noise, dark dust lanes, and a
+%   star field scattered uniformly on the sphere.
 %
 %   Everything is sampled on the unit sphere, so the texture is seamless
 %   across the 0/360 deg meridian and free of pole distortion; the star
@@ -14,12 +13,12 @@ function [rgb, density] = equirectNebula(varargin)
 %     'Width'         image width in pixels          (default 1024)
 %     'Height'        image height in pixels          (default Width/2, even)
 %     'Palette'       'mixed'|'ember'|'azure'|'emerald' (default 'mixed')
-%     'NebulaStrength'overall gas brightness         (default 0.9)
-%     'NebulaCoverage'fraction of sky with gas, 0..1 (default 0.55)
+%     'NebulaStrength' overall gas brightness        (default 0.9)
+%     'NebulaCoverage' fraction of sky with gas, 0..1 (default 0.55)
 %     'Warp'          domain-warp amount (turbulence) (default 0.6)
 %     'DustStrength'  dark dust-lane strength, 0..1   (default 0.5)
 %     'NumStars'      stars over the whole sphere      (default 10000)
-%     'StarContrast'  brightness power law (>1)        (default 3)
+%     'StarContrast'  brightness power law (>=1)       (default 3)
 %     'StarSize'      core glow radius in px (sigma)   (default 0.7)
 %     'BloomStrength' halo strength on bright stars    (default 0.6)
 %     'ColorJitter'   star colour spread, 0..1         (default 0.6)
@@ -29,12 +28,11 @@ function [rgb, density] = equirectNebula(varargin)
 %     RGB      H-by-W-by-3 double image in [0,1]
 %     DENSITY  H-by-W nebula gas density in [0,1] (use as mask/emissive)
 %
-%   With no output arguments a figure compares the flat map with the same
-%   map wrapped onto a sphere.
-%
 %   Example:
-%     equirectNebula('Palette','mixed','Seed',11);
-%     rgb = equirectNebula('Palette','ember','NumStars',15000,'Width',2048);
+%     rgb = phx.extra.equirectNebula('Palette','mixed','Seed',11);
+%     imshow(rgb);
+%     rgb = phx.extra.equirectNebula('Palette','ember', ...
+%                                    'NumStars',15000,'Width',2048);
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0

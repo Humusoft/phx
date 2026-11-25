@@ -1,5 +1,5 @@
 classdef Terrain < phx.base.Shape
-%phx.shape.Terrain Terrain heightfield
+%phx.shape.Terrain Terrain height field
 %
 %   Visual appearance is a surface generated from the Height matrix sampled
 %   over a rectangle of the given Size, optionally textured. The columns of
@@ -11,13 +11,13 @@ classdef Terrain < phx.base.Shape
 %   The rectangle is centred on the body origin, and height 0 of the
 %   Height data lies at the origin.
 %
-%   The collision shape is a heightfield built in the engine from the same
+%   The collision shape is a height field built in the engine from the same
 %   data. A terrain is typically used as a static body.
 %
 %   phx.shape.Terrain() creates a shape with default parameters.
 %
-%   phx.shape.Terrain(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Terrain(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Body, phx.shape.Box
 
@@ -26,10 +26,10 @@ classdef Terrain < phx.base.Shape
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
-        % Length and width of the terrain rectangle
+        % Extent of the terrain rectangle along x and y
         Size (1, 2) double = [10 10]
 
         % Height matrix of the terrain rectangle, at least 2-by-2 samples
@@ -80,6 +80,7 @@ classdef Terrain < phx.base.Shape
 end
 
 function mustBeHeightGrid(h)
+%mustBeHeightGrid Validates Height: at least two samples along each side
 % The engine spaces the samples Size/(n - 1) apart, so it needs at least
 % two of them along each side
     if size(h, 1) < 2 || size(h, 2) < 2

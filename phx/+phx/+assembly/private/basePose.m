@@ -7,7 +7,8 @@ function T = basePose(Options, component)
 %   EulerAngles (z->y->x order) are alternatives; when both request a
 %   rotation the error phx:<component>:conflictingOptions is raised.
 %
-%   See also phx.assembly.import, phx.assembly.arena, phx.assembly.wall
+%   See also phx.assembly.arena, phx.assembly.chain, phx.assembly.scatter,
+%   phx.assembly.wall, phx.assembly.import
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0

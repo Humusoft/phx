@@ -19,7 +19,7 @@ classdef Particles < phx.base.ParticleGroup
 %       grains = phx.Particles(gca, Shape={"Cylinder", "Radius", 0.1, ...
 %           "Height", 0.3}, Position=[0 0 0.5], Radius=0.01);
 %
-%   phx.Particles(___, Name, Value, ...) sets properties values according
+%   phx.Particles(___, Name, Value, ...) sets property values according
 %   to given name-value pairs.
 %
 %   See also phx.Body, phx.Simulation, phx.base.ParticleGroup

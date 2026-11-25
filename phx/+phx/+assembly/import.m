@@ -7,36 +7,38 @@ function [bodies, joints] = import(varargin)
 %   - URDF (.urdf, .xml) - one body per robot link, connected by joints;
 %   - OBJ (.obj) - one body per Wavefront object (o/g group), with no joints;
 %   - STL (.stl) and PLY (.ply) - a single body from the whole mesh.
-%   The bodies are returned in a struct whose field names are the link or
-%   object names (made valid MATLAB identifiers by matlab.lang.makeValidName;
-%   the original name is preserved in the Name property of each object). Like
+%   The bodies are returned in a struct whose field names are the link,
+%   object or file names (made valid and unique MATLAB identifiers by
+%   matlab.lang.makeValidName and matlab.lang.makeUniqueStrings; the
+%   original name is preserved in the Name property of each object). As
 %   with phx.Body, a target axes to draw into may be passed as an optional
-%   first argument: phx.assembly.import(ax, file, ___), where an empty target
-%   ([]) creates the bodies without graphics for headless simulations.
+%   first argument: phx.assembly.import(ax, file, ___), where an empty
+%   target ([]) creates the bodies without graphics for headless
+%   simulations.
 %
 %   bodies = phx.assembly.import(tree) imports a rigidBodyTree object of
 %   Robotics System Toolbox instead of a file, one body per rigid body of
 %   the tree that carries mass or geometry, its base included (the bodies
 %   that carry neither are frames and are merged away, see below). This
-%   also reaches the formats that
-%   importrobot reads but this function does not - Xacro and SDF files,
-%   robot description text and Simscape Multibody models - and the robot
-%   library of loadrobot:
+%   also reaches the formats that importrobot reads but this function does
+%   not - Xacro and SDF files, robot description text and Simscape
+%   Multibody models - and the robot library of loadrobot:
 %       bodies = phx.assembly.import(loadrobot("kinovaGen3"));
 %
 %   For an OBJ file the mesh objects become separate dynamic bodies with a
 %   convex collision envelope (set Envelope to override); each body frame
-%   sits at its object's centroid. Only genuine 3D solids are imported - flat
-%   objects (ground planes, light quads, decals) and line- or point-only
-%   objects carry no useful collision volume and are skipped. Use
-%   phx.shape.Mesh instead to load a whole OBJ as a single merged body. The
-%   URDF path is described below.
+%   sits at the centre of its object's bounding box. Only genuine 3D
+%   solids are imported - flat objects (ground planes, light quads,
+%   decals) and line- or point-only objects carry no useful collision
+%   volume and are skipped. Use phx.shape.Mesh instead to load a whole OBJ
+%   as a single merged body. The URDF path is described below.
 %
-%   A URDF file or a rigidBodyTree creates a phx.Body for every link. The
-%   bodies are drawn into the current axes and placed at the world poses of
-%   the robot in its zero (home) configuration, with the base (root link
-%   frame) at the world origin unless a pose is given by the Position and
-%   Orientation or EulerAngles options.
+%   A URDF file creates a phx.Body for every link, a rigidBodyTree one for
+%   every rigid body that is a part (frames are merged, see below). The
+%   bodies are drawn into the current axes and placed at the world poses
+%   of the robot in its zero (home) configuration, with the base (root
+%   link frame) at the world origin unless a pose is given by the Position
+%   and Orientation or EulerAngles options.
 %
 %   [bodies, joints] = phx.assembly.import(file) also returns all created
 %   joints in a struct whose field names are the joint names.
@@ -60,6 +62,15 @@ function [bodies, joints] = import(varargin)
 %   - JointLimits: whether revolute and prismatic joints take the position
 %     limits of the description as their Limits (URDF and rigidBodyTree),
 %     default true; false leaves every joint free.
+%   - Scale: scale factors [sx sy sz] of an OBJ, STL or PLY mesh, default
+%     [1 1 1].
+%   - Envelope: collision envelope of the bodies of an OBJ, STL or PLY
+%     file, one of "box", "cylinder", "sphere", "convex" (default) or
+%     "concave"; see phx.shape.Mesh.
+%   - FlipFaces: whether to reverse the triangle winding of an OBJ, STL or
+%     PLY mesh, default false.
+%   - Density: density of the bodies of an OBJ, STL or PLY file (kg/m^3),
+%     default 1000.
 %
 %   To simulate the imported robot, pass the bodies to a simulation; the
 %   joints are collected automatically through the object hierarchy. All
@@ -83,11 +94,12 @@ function [bodies, joints] = import(varargin)
 %     <capsule radius="r" length="l"/> - a common vendor extension of the
 %     URDF format - maps to phx.shape.Capsule.
 %   - Joints of type "revolute" and "continuous" become phx.RevoluteJoint,
-%     "prismatic" joints become phx.PrismaticJoint (sliding along the joint
-%     axis) and "fixed" joints become phx.FixedJoint. Joint frames are derived
-%     from the initial link poses, so the assembled robot is in equilibrium
-%     at its zero configuration, and the Angle of a revolute joint (the
-%     Distance of a prismatic one) reads the joint position of the URDF.
+%     "prismatic" joints become phx.PrismaticJoint (sliding along the
+%     joint axis) and "fixed" joints become phx.FixedJoint. Joint frames
+%     are derived from the initial link poses, so the joint constraints
+%     hold exactly at the zero configuration, and the Angle of a revolute
+%     joint (the Distance of a prismatic one) reads the joint position of
+%     the URDF.
 %   - The lower and upper attributes of the <limit> element become the
 %     Limits of a revolute or prismatic joint (see the JointLimits option);
 %     a joint whose <limit> lacks either of them stays free, and so does a
@@ -484,15 +496,12 @@ function [bodies, joints] = importTree(ax, tree, Options)
     bodies = struct;
     joints = struct;
 
-    % Mass properties standing in for the base, which a tree never gives any.
-    % The base carries the whole robot, and the generic placeholder of
-    % massProperties is a gram - a ratio of thousands to one against the link
-    % above it, which the solver answers with joints that visibly pull apart
-    % (on the arms of loadrobot the anchors separate by 0.19 m with a gram
-    % base against 0.017 m with the lightest real body of the tree standing
-    % in). A link that is merely massless gets no such help: those are tool
-    % and sensor frames hung on the end of a chain, and mass invented there is
-    % payload the robot does not carry.
+    % Mass properties standing in for the base, which a tree never gives
+    % any: with the gram placeholder of massProperties the joints visibly
+    % pull apart (the anchors of the loadrobot arms separate by 0.19 m,
+    % against 0.017 m with the lightest real body standing in). A link that
+    % is merely massless gets no such help: those are tool and sensor
+    % frames, and mass invented there is payload the robot does not carry.
     placeholder = lightestBody(rigidBodies(2:end));
 
     % World pose of every body frame in the requested configuration;
@@ -568,8 +577,8 @@ function [bodies, joints] = importTree(ax, tree, Options)
         % side the successor frame (ChildToJointTransform divided out of the
         % child pose). They differ by exactly the joint motion, so the created
         % joint reads the joint position of the tree in its Angle or Distance
-        % instead of counting from the imported pose. Both are rolled to put
-        % the joint axis on Z, which is the axis PHX joints move about.
+        % instead of counting from the imported pose. Both are rotated to
+        % put the joint axis on Z, the axis of every PHX joint.
         % The predecessor frame is still the one of the true parent link, only
         % expressed in the body that took that link over.
         R = axisFrame(joint);
@@ -786,7 +795,7 @@ function [bodies, joints] = importOBJ(ax, file, Options)
 
     for i = 1:n
         % Recentre each object on its own bounding box, so the body frame
-        % sits at the object's centroid (see phx.shape.Mesh, Centered)
+        % sits at the bounding-box centre (see phx.shape.Mesh, Centered)
         V = groupVertices(groups(i));
 
         % Import only genuine 3D solids; flat objects (ground planes, light
@@ -1160,10 +1169,10 @@ function source = resolveMeshFile(uri, meshPath, urdfDir)
 end
 
 function [mass, inertia, center] = massProperties(link, G)
-% Mass, principal moments and centre of mass in the frame of a body that
-% sits at G in the link frame. The centre is the origin of the inertial
-% frame; it is empty for a link that states no mass properties, whose body
-% keeps the centre of its shape.
+% Mass, diagonal moments of inertia and centre of mass in the frame of a
+% body that sits at G in the link frame. The centre is the origin of the
+% inertial frame; it is empty for a link that states no mass properties,
+% whose body keeps the centre of its shape.
     if isempty(link.mass)
         mass = 0;
     else

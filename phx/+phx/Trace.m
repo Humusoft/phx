@@ -1,15 +1,15 @@
 classdef Trace < phx.base.Object
 %phx.Trace Trail of a moving point of a body
 %
-%   Trace allows you to draw the trace of a moving object into the scene. It is
-%   possible to set any color of the trace, the number of points and the 
-%   position of the tracked point in the local space of the body.
+%   Trace draws the trail of a point of a moving body. Color, TracePoints
+%   and Point set its color, its length and the traced point in the body
+%   frame.
 %
-%   phx.Trace(body) creates a tracer attached to the point of origin of the
-%   given body.
+%   phx.Trace(body) creates a tracer following the origin of the given
+%   body.
 %
-%   phx.Trace(___, name, value, ...) creates a tracer and sets properties values
-%   according to given name-value pairs.
+%   phx.Trace(___, name, value, ...) creates a tracer and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Logger, phx.Measure
 
@@ -30,7 +30,8 @@ classdef Trace < phx.base.Object
         % Point in the local frame of the body to be traced
         Point (1, 3) double = [0 0 0]
 
-        % Number of points of the tracing curve
+        % Number of points of the trail, one per redraw; read when the
+        % simulation pipeline is built
         TracePoints (1, 1) double = 100
     end
 
@@ -69,7 +70,7 @@ classdef Trace < phx.base.Object
         end
 
         function valid = initObject(obj, world)
-            % Prepare data structures
+            % Start the trail collapsed at the current point
             p = phx.internal.transformPoint(obj.Parents{1}.Matrix, obj.Point);
             obj.XYZData = single(zeros(3, obj.TracePoints) + p');
             obj.hL.VertexData = obj.XYZData;

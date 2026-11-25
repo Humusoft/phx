@@ -15,9 +15,9 @@ classdef Mesh < phx.base.Shape
 %   data with no UVs) is box-projected: each face takes the image projected
 %   along the axis closest to its normal, the whole image spanning the
 %   largest extent of the mesh. A noise-like texture (such as the built-in
-%   "stone") hides the jumps where neighbouring faces change axis best.
+%   "stone") best hides the jumps where neighboring faces change axis.
 %
-%   The mesh can be scaled (Scale), recentred to its bounding-box origin
+%   The mesh can be scaled (Scale), centered on its bounding box
 %   (Centered) and, for STL, decimated (Details).
 %
 %   The collision shape is selected by the Envelope property:
@@ -41,8 +41,8 @@ classdef Mesh < phx.base.Shape
 %
 %   phx.shape.Mesh() creates a shape with default parameters.
 %
-%   phx.shape.Mesh(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Mesh(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Body, phx.FlexibleBody, phx.SoftBody, phx.assembly.import,
 %   phx.shape.Box
@@ -53,12 +53,13 @@ classdef Mesh < phx.base.Shape
 %   ^..^
 
 %#ok<*MCSUP> OK to access other properties in setters
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties (Access = private, Transient)
         % Loaded mesh: struct with a groups(name, submeshes) field. Held only
-        % as scratch for drawing and mass - the geometry itself is carried by
-        % the graphics primitives, so it is not persisted.
+        % as scratch for drawing, the volume and the meshes - the geometry
+        % itself is carried by the graphics primitives, so it is not
+        % persisted.
         Data
     end
 
@@ -72,7 +73,7 @@ classdef Mesh < phx.base.Shape
         % factor mirrors the mesh along that axis
         Scale (1, 3) double {mustBeFinite, mustBeNonzero} = [1 1 1]
 
-        % Move the origin to the centre of the shape's bounding box
+        % Move the origin to the center of the shape's bounding box
         Centered (1, 1) logical = true
 
         % Collision envelope: bounding "box", "cylinder" or "sphere",
@@ -105,7 +106,8 @@ classdef Mesh < phx.base.Shape
         % Keep only this named OBJ object/group (default: all, merged)
         Group (1, 1) string
 
-        % Mesh details reduction factor (STL only, 0-1)
+        % Fraction of the faces an STL mesh keeps after decimation (0-1,
+        % 1 keeps them all)
         Details (1, 1) double = 1
 
         % Matrix Nx3 of vertices (direct geometry input)
@@ -150,10 +152,10 @@ classdef Mesh < phx.base.Shape
 
         function [volume, inertia, center] = computeVolume(obj)
             % Integrate the solid where it is drawn. Centered moves the origin
-            % to the centre of the bounding box for display, and the centre of
+            % to the center of the bounding box for display, and the center of
             % volume has to follow: integrating the raw vertices instead puts
             % it where the model sits in the source file. The moments are
-            % about the centre of volume.
+            % about the center of volume.
             [V, F] = obj.placedGeometry;
             [volume, ~, Icm, center] = phx.internal.Geometry.meshMass(V, F, 1);
             inertia = Icm([1 5 9]);
@@ -185,11 +187,11 @@ classdef Mesh < phx.base.Shape
         end
 
         function [V, T] = generateVolumetricMesh(obj)
-        %generateVolumetricMesh Returns a mesh of tetrahedra that fills the mesh.
+        %generateVolumetricMesh Returns a mesh of tetrahedra that fills the solid.
         %
         %   [V, T] = generateVolumetricMesh(mesh) returns a mesh of
         %   tetrahedra that fills the solid the triangle mesh bounds, as
-        %   phx.FlexibleBody takes it: its vertices V (Mx3, in the shape
+        %   phx.FlexibleBody takes it: its vertices V (Nx3, in the shape
         %   frame) and its quadratic tetrahedra T (Kx10 vertex indices: the
         %   corners, of positive volume, then the vertices in the middles of
         %   the edges 12 23 13 14 24 34). The bounding box is cut into a
@@ -375,7 +377,7 @@ classdef Mesh < phx.base.Shape
         end
 
         function [V, F] = placedGeometry(obj)
-            % The merged geometry where it is drawn: centred, scaled, and
+            % The merged geometry where it is drawn: centered, scaled, and
             % wound back where a mirror turned it
             [V, F] = obj.mergedGeometry;
             if obj.Centered

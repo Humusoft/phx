@@ -5,12 +5,15 @@ classdef FixedJoint < phx.base.Joint
 %
 %   phx.FixedJoint(bodyA, bodyB) creates a joint between two bodies A and B
 %   attached to their points of origin.
-%   Custom connection points can be set using PointA, PointB properties.
+%   Custom joint coordinate systems can be set using the TransformA and
+%   TransformB properties, or the PointA, PointB, EulerAnglesA and
+%   EulerAnglesB helpers; the joint holds both coordinate systems
+%   coincident, orientation included.
 %
-%   phx.FixedJoint(___, name, value, ...) creates a joint and sets properties
-%   values according to given name-value pairs.
+%   phx.FixedJoint(___, name, value, ...) creates a joint and sets property
+%   values according to the given name-value pairs.
 %
-%   See also phx.SphericalJoint
+%   See also phx.BushingJoint, phx.GenericJoint, phx.SphericalJoint
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0

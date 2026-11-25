@@ -14,13 +14,12 @@ function [V, F, N] = computeLiquidSurface(P, d, threads) %#ok<INUSD>
 %
 % The particles are spread trilinearly onto a grid of cells d/2 aligned
 % with the world origin (the surface does not shift as the liquid's
-% extent changes), the grid
-% is smoothed by a separable Gaussian of 0.6 d, and the surface is the
-% level 0.5 of that field normalised so that a liquid at rest reads 1 in
-% its interior. isosurface without vertex sharing is welded by the grid
-% edge each vertex lies on (the same mesh, a third of the time); the
-% normals are the sums of the normals of the faces around, weighted by
-% their area.
+% extent changes), the grid is smoothed by a separable Gaussian of 0.6 d,
+% and the surface is the level 0.5 of that field normalised so that a
+% liquid at rest reads 1 in its interior. The vertices of isosurface
+% without vertex sharing are welded by the grid edge each lies on (the
+% same mesh as with sharing, in a third of the time); the normals are the
+% sums of the normals of the faces around, weighted by their area.
 %
 % Each cluster of particles gets a grid of its own: the particles are
 % sorted into blocks of 4 d, and blocks that touch (also at an edge or a
@@ -78,7 +77,7 @@ function [V, F, N] = surfaceOf(P, d)
     lo = floor((min(P, [], 2) - pad)/h)*h;   % on the world lattice of cells h
     dims = ceil((max(P, [], 2) + pad - lo)/h)' + 1;
 
-    % Trilinear splat: 8 cells per particle, one accumarray
+    % Trilinear splat: 8 grid nodes per particle, one accumarray
     u = (P - lo)/h;
     i0 = floor(u);
     f = u - i0;

@@ -13,16 +13,16 @@ classdef Rope < phx.base.Object
 %   The rope transfers tension only: it acts as a spring and damper when
 %   stretched beyond its free length and goes slack otherwise. The free
 %   length is measured from the initial configuration of the bodies
-%   (InitialLength) and can be changed while the simulation runs through
-%   the Displacement property - positive values pay the rope out, negative
+%   (InitialLength) and can be changed through the Displacement property
+%   while the simulation runs - positive values pay the rope out, negative
 %   values winch it in (drivable by a phx.Script, loggable along with the
 %   Length and Force readouts by a phx.Logger).
 %
 %   phx.Rope(bodies) creates a rope through the points of origin of the
 %   given bodies.
 %
-%   phx.Rope(___, name, value, ...) creates a rope and sets properties
-%   values according to given name-value pairs.
+%   phx.Rope(___, name, value, ...) creates a rope and sets property
+%   values according to the given name-value pairs.
 %
 %   The engine holds the rope over its pulleys and solves it together with
 %   the joints and contacts, by a step that keeps its energy and is stable
@@ -46,7 +46,7 @@ classdef Rope < phx.base.Object
     end
 
     properties (Dependent, SetAccess = private)
-        % Current tension in the rope (N)
+        % Tension in the rope over the last step (N)
         Force (1, 1) double
 
         % Current total length of the rope (m)
@@ -54,13 +54,15 @@ classdef Rope < phx.base.Object
     end
 
     properties
-        % Routing points in the local spaces of the bodies (one row per body)
+        % Routing points in the local spaces of the bodies (one row per
+        % entry of the chain)
         Points (:, 3) double
 
-        % Unstretched rope length; NaN = measure the initial configuration
+        % Unstretched rope length (m); NaN = measure the initial
+        % configuration
         InitialLength (1, 1) double = NaN
 
-        % Free length change: positive pays out, negative winches in
+        % Free length change (m): positive pays out, negative winches in
         Displacement (1, 1) double = 0
 
         % Stiffness of the stretched rope (N/m)
@@ -73,12 +75,12 @@ classdef Rope < phx.base.Object
         % over ColorRange, e.g. hot(64); empty for the fixed Color
         Colormap (:, 3) double {mustBeInRange(Colormap, 0, 1)} = zeros(0, 3)
 
-        % Tension range mapped on the whole color map
+        % Tension range (N) mapped onto the whole Colormap
         ColorRange (1, 2) double = [0 100]
     end
 
     properties (Dependent, SetAccess = private)
-        % Free length of the rope (InitialLength + Displacement)
+        % Free length of the rope (m), InitialLength + Displacement
         FreeLength
 
         % Elastic energy stored in the stretched rope (J)
@@ -231,7 +233,7 @@ classdef Rope < phx.base.Object
             valid = obj.checkObject;
             if valid && isempty(obj.ObjectHandle)
                 % Built once and kept across pipeline rebuilds; the setters
-                % update it
+                % update it, except for Points, which are taken only here
                 obj.WorldHandle = world;
                 handles = cellfun(@(p) p.ObjectHandle, obj.Parents);
                 obj.ObjectHandle = phxEngine('add', world, 'rope', handles, obj.Points', ...

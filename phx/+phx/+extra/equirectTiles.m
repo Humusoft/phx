@@ -1,8 +1,8 @@
 function [rgb, ground] = equirectTiles(varargin)
 %phx.extra.equirectTiles Infinite patterned ground plane fading into fog
-%   [RGB, GROUND] = EQUIRECTPLANE(Name,Value,...) renders, into an
-%   equirectangular (sphere-mappable) image, the view from an observer
-%   standing above an infinite horizontal tiles. Rays below the horizon hit
+%   [RGB, GROUND] = phx.extra.equirectTiles(Name,Value,...) renders, into
+%   an equirectangular (sphere-mappable) image, the view from an observer
+%   standing above an infinite tiled floor. Rays below the horizon hit
 %   the plane and are textured with a grid/checker pattern at a fixed world
 %   scale, so the pattern foreshortens with distance and converges at the
 %   horizon (clear depth + perspective). Distance drives exponential fog,
@@ -19,10 +19,10 @@ function [rgb, ground] = equirectTiles(varargin)
 %     'TileSize'    cell size in world units      (default 1.0)
 %     'EyeHeight'   observer height above plane   (default 1.6)
 %     'FogDistance' distance of ~63% fog          (default 6)
-%     'LineWidth'   grid line width (world units) (default 0.01)
+%     'LineWidth'   grid line half width (world)  (default 0.01)
 %     'MajorEvery'  major grid line every N cells (default 8)
 %     'FloorColor'  1x3 base floor colour         (default [0.30 0.32 0.36])
-%     'LineColor'   1x3 grid / light-square col   (default [0.58 0.61 0.66])
+%     'LineColor'   1x3 grid/light-square colour (default [0.58 0.61 0.66])
 %     'FogColor'    1x3 mist colour               (default [0.78 0.81 0.85])
 %     'SkyZenith'   1x3 zenith colour             (default [0.95 0.95 0.95])
 %
@@ -31,8 +31,9 @@ function [rgb, ground] = equirectTiles(varargin)
 %   With no output arguments a figure compares the flat map with a sphere.
 %
 %   Example:
-%     rgb = equirectTiles('Pattern','checker','EyeHeight',2); imshow(rgb);
-%     equirectTiles('TileSize',0.5,'FogDistance',40);
+%     rgb = phx.extra.equirectTiles('Pattern','checker','EyeHeight',2);
+%     imshow(rgb);
+%     phx.extra.equirectTiles('TileSize',0.5,'FogDistance',40);
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0

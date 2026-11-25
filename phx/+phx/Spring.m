@@ -6,10 +6,11 @@ classdef Spring < phx.base.Object
 %
 %   phx.Spring(bodyA, bodyB) creates a spring between two bodies A and B
 %   attached to their points of origin.
-%   Custom connection points can be set using PointA and PointB properties.
+%   Custom connection points can be set using the PointA and PointB
+%   properties.
 %
-%   phx.Spring(___, name, value, ...) creates a spring and sets properties values
-%   according to given name-value pairs.
+%   phx.Spring(___, name, value, ...) creates a spring and sets
+%   property values according to the given name-value pairs.
 %
 %   The engine solves the spring together with the joints and contacts, by
 %   a step that keeps its energy and is stable at any stiffness and damping.
@@ -49,7 +50,7 @@ classdef Spring < phx.base.Object
         % Connecting point in the local space of the second body
         PointB (1, 3) double = [0 0 0]
 
-        % Free length of the spring
+        % Free length of the spring (m)
         FreeLength (1, 1) double {mustBeNonnegative, mustBeFinite} = 0
 
         % Stiffness coefficient of the spring (N/m)
@@ -67,7 +68,7 @@ classdef Spring < phx.base.Object
         % for the fixed Color
         Colormap (:, 3) double {mustBeInRange(Colormap, 0, 1)} = zeros(0, 3)
 
-        % Force range mapped on the whole color map
+        % Force range (N) mapped onto the whole Colormap
         ColorRange (1, 2) double = [0 100]
     end
 
@@ -229,8 +230,9 @@ classdef Spring < phx.base.Object
         function valid = initObject(obj, world)
             valid = obj.checkObject;
             if valid && isempty(obj.ObjectHandle)
-                % Built once and kept across pipeline rebuilds; the setters
-                % update it
+                % Built once and kept across pipeline rebuilds; the
+                % setters of FreeLength, Stiffness, Damping and Inertance
+                % update it, PointA and PointB are taken only here
                 obj.WorldHandle = world;
                 obj.ObjectHandle = phxEngine('add', world, 'spring', ...
                     [obj.Parents{1}.ObjectHandle obj.Parents{2}.ObjectHandle], ...
@@ -272,8 +274,8 @@ classdef Spring < phx.base.Object
     end
 
     methods (Static)
-        % Real range to int range
         function id = x2id(x, xRange, idRange)
+        %x2id Maps a value in xRange to a clamped index in idRange.
             x = (x - xRange(1))/(xRange(2) - xRange(1));
             id = round(idRange(1) + x*(idRange(2) - idRange(1)));
             if id < idRange(1)

@@ -9,16 +9,19 @@ function mesh = readPly(fileName)
 %   (plain fopen/fgetl/fread, no toolbox APIs) and understands all three
 %   standard encodings: ascii, binary_little_endian and binary_big_endian.
 %
-%   Recognised vertex properties are the position x/y/z, the optional normal
-%   nx/ny/nz, the optional texture coordinates s/t (also accepted as u/v or
-%   texture_u/texture_v) and the optional per-vertex color red/green/blue.
+%   Recognised vertex properties are the position x/y/z, the optional
+%   normal nx/ny/nz, the optional texture coordinates s/t (also accepted
+%   as u/v or texture_u/texture_v) and the optional per-vertex color
+%   red/green/blue (also accepted as r/g/b or
+%   diffuse_red/diffuse_green/diffuse_blue), averaged into one color.
 %   Polygon faces of more than three corners are fan-triangulated, exactly
-%   like phx.internal.readObj. Unknown elements and properties in the header
-%   are parsed and skipped so their bytes do not desync the reader.
+%   like phx.internal.readObj. Unknown elements and properties in the
+%   header are parsed and skipped so their bytes do not desync the reader.
 %
-%   The returned structure matches emptySubmesh() in phx.internal.readMesh
-%   (fields vertices, faces, normals, uv, color, texture, flip), so the rest
-%   of phx.shape.Mesh (drawing, mass, collision) works with it unchanged.
+%   Its single submesh has the fields of emptySubmesh() in
+%   phx.internal.readMesh (vertices, faces, normals, uv, color, texture,
+%   flip), so the rest of phx.shape.Mesh (drawing, mass, collision) works
+%   with it unchanged.
 %
 %   See also phx.internal.readMesh, phx.internal.readObj, phx.shape.Mesh
 

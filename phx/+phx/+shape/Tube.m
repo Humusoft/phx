@@ -21,8 +21,8 @@ classdef Tube < phx.base.Shape
 %
 %   phx.shape.Tube() creates a shape with default parameters.
 %
-%   phx.shape.Tube(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Tube(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Body, phx.FlexibleBody, phx.SoftBody, phx.shape.Cylinder,
 %   phx.shape.Revolution
@@ -33,13 +33,13 @@ classdef Tube < phx.base.Shape
 %   ^..^
 
 %#ok<*MCSUP> OK to access other properties in setters
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
-        % Inner diameters at the negative and the positive end of Axis
-        % A single value d is [d d], a straight tube; two values taper the
-        % bore while the wall keeps its thickness. A zero closes the bore at
-        % that end, leaving a disc as wide as the wall is thick.
+        % Inner diameters at the negative and the positive end of Axis: a
+        % single value d is [d d], a straight tube; two values taper the
+        % bore while the wall keeps its thickness. A zero closes the bore
+        % at that end, leaving a disc as wide as the wall is thick.
         InnerDiameter (1, :) double {mustBeBoreSize} = [0.9 0.9]
 
         % Thickness of the tube wall
@@ -51,7 +51,7 @@ classdef Tube < phx.base.Shape
         % Modeling axis of the tube
         Axis {mustBeMember(Axis, ["x", "y", "z"])} = "z"
 
-        % Number of tube segments
+        % Number of segments around the axis
         Segments (1, 1) double = 24
 
         % Collision envelope: "concave" triangle mesh, "convex" hull or
@@ -72,8 +72,8 @@ classdef Tube < phx.base.Shape
         % InnerDiameter)
         InnerRadius (1, :) double {mustBeBoreSize}
 
-        % Outer diameters at the negative and the positive end of Axis
-        % The bore plus twice the wall; setting it keeps WallThickness and
+        % Outer diameters at the negative and the positive end of Axis:
+        % the bore plus twice the wall; setting it keeps WallThickness and
         % moves the bore.
         Diameter (1, :) double
 
@@ -155,7 +155,7 @@ classdef Tube < phx.base.Shape
         %
         %   [V, T] = generateVolumetricMesh(tube) returns a mesh of
         %   tetrahedra that fills the tube wall, as phx.FlexibleBody takes
-        %   it: its vertices V (Mx3, in the shape frame) and its quadratic
+        %   it: its vertices V (Nx3, in the shape frame) and its quadratic
         %   tetrahedra T (Kx10 vertex indices: the corners, of positive
         %   volume, then the vertices in the middles of the edges 12 23 13
         %   14 24 34). The wall is cut into a polar grid of cells across

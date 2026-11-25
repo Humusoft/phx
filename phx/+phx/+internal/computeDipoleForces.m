@@ -27,7 +27,7 @@ function F = computeDipoleForces(pos, charge, attractivity)
         l = sqrt(sum(dp.^2, 2));
         l = l.*l.*l;
         Fab = dp*charge(a).*charge(b:end)./l;
-        Fab(body(b:end) == body(a), :) = 0; % the two poles of the same body do not interact
+        Fab(body(b:end) == body(a), :) = 0;
         F(a, :) = F(a, :) + sum(Fab, 1);
         F(b:end, :) = F(b:end, :) - Fab;
     end

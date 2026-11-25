@@ -1,12 +1,12 @@
 function portEditor(block)
 %phx.simulink.portEditor Interactive editor for PhxModel input/output port references
 %
-%   portEditor(block) opens a dialog that lists the objects and properties of
-%   the block's model source and lets the user assemble the InputRefs and
-%   OutputRefs lists. Pick an object and a property, set the element indices,
-%   then add the reference to the Inputs or Outputs list with the Add button
-%   below that list. On OK the assembled lists are written back to the block,
-%   which triggers the mask validation.
+%   phx.simulink.portEditor(block) opens a dialog that lists the objects
+%   and properties of the block's model source and lets the user assemble
+%   the InputRefs and OutputRefs lists. Pick an object and a property, set
+%   the element indices, then add the reference to the Inputs or Outputs
+%   list with the Add button below that list. On OK the assembled lists
+%   are written back to the block, which triggers the mask validation.
 %
 %   The property list shows every addressable, statically sizeable numeric
 %   property with its width; read-only properties are marked and may only be

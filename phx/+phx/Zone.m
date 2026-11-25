@@ -10,14 +10,14 @@ classdef Zone < phx.base.Object
 %   (Contents) and their number (Count). The total mass of the dynamic
 %   occupants and their common center of mass are available as Mass and
 %   CenterOfMass. Cumulative throughput is available as EnteredCount /
-%   ExitedCount. Optional EnteredFcn / ExitedFcn callbacks
-%   fire the moment a body enters or leaves the region.
+%   ExitedCount. Optional EnteredFcn / ExitedFcn callbacks fire the moment
+%   a body enters or leaves the region.
 %
 %   z = phx.Zone(body) creates a unit-cube zone centered on the origin of
 %   the given anchor body.
 %
 %   z = phx.Zone(___, name, value, ...) creates a zone and sets property
-%   values according to given name-value pairs.
+%   values according to the given name-value pairs.
 %
 %   See also phx.Measure, phx.Trace, phx.Logger
 
@@ -31,7 +31,8 @@ classdef Zone < phx.base.Object
 
     properties (Access = private, Transient)
         % Bodies actually tested each step (resolved watch set). Cached at
-        % initObject; only changes on a pipeline rebuild.
+        % initObject (active zone) or at the first update() after a rebuild
+        % (passive zone); only changes on a pipeline rebuild.
         Watched = phx.Body.empty
 
         % Engine handles of Watched, for reading their positions in one
@@ -88,9 +89,9 @@ classdef Zone < phx.base.Object
         % following the phx.Body.EulerAngles convention
         EulerAngles (1, 3) double = [0 0 0]
 
-        % Bodies to watch. Empty (default) watches every non-static body in
-        % the simulation except the parent. If parent is non-static, it 
-        % watches also other static bodies.
+        % Bodies to watch. Empty (default) watches every body of the
+        % simulation except the anchor; static bodies are skipped when the
+        % anchor is static too.
         Bodies (1, :) = phx.Body.empty
 
         % Callback fired as EnteredFcn(zone, body) when a body enters

@@ -4,7 +4,8 @@ classdef SoftBody < phx.base.Object
 %   SoftBody is a mesh whose vertices are particles of equal mass held
 %   together by its edges: a cloth if the mesh is open, a cushion or a ball
 %   if it is closed, optionally inflated by a gas pressure. It collides with
-%   rigid bodies (phx.Body), not with other soft bodies. No joint can hold
+%   rigid bodies (phx.Body), not with other soft or flexible bodies or a
+%   phx.Liquid. No joint can hold
 %   it directly: a body welded into it with phx.IntersectionWeld holds and
 %   loads it instead.
 %
@@ -24,7 +25,7 @@ classdef SoftBody < phx.base.Object
 %
 %       cushion = phx.SoftBody(gca, Shape={"Box", "Size", [0.4 0.4 0.1]}, Pressure=100);
 %
-%   phx.SoftBody(___, Name, Value, ...) sets properties values according to
+%   phx.SoftBody(___, Name, Value, ...) sets property values according to
 %   given name-value pairs.
 %
 %   See also phx.Body, phx.IntersectionWeld, phx.Simulation, phx.shape.Box
@@ -117,8 +118,8 @@ classdef SoftBody < phx.base.Object
 
     % Settings that apply at any time
     properties
-        % Gas pressure inside a closed mesh, as n*R*T (J): it pushes on the
-        % faces with this over the enclosed volume
+        % Gas pressure inside a closed mesh, given as n*R*T (J): the
+        % pressure on the faces is this value over the enclosed volume
         Pressure (1, 1) double {mustBeNonnegative} = 0
 
         % Radius (m) of the spheres the vertices collide as
@@ -395,7 +396,7 @@ classdef SoftBody < phx.base.Object
         end
 
         function value = checkVelocities(obj, value)
-            % Velocities of another number of rows than the vertices fail
+            % Velocities whose row count differs from the vertices fail
             if size(value, 1) ~= size(obj.Vertices, 1)
                 error("phx:SoftBody:sizeMismatch", "Give the soft body one velocity per vertex " + ...
                     "(%d), or one for all.", size(obj.Vertices, 1));

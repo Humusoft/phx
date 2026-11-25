@@ -25,8 +25,8 @@ classdef PrismaticJoint < phx.base.Joint
 %   coincide in every axis, otherwise the solver twists the bodies into line
 %   over the first steps.
 %
-%   phx.PrismaticJoint(___, name, value, ...) creates a joint and sets properties
-%   values according to given name-value pairs.
+%   phx.PrismaticJoint(___, name, value, ...) creates a joint and sets property
+%   values according to the given name-value pairs.
 %
 %   The joint can be driven by a motor. The motor regulates the sliding velocity
 %   to TargetVelocity as long as it needs less than MaxForce, which is zero (no
@@ -35,9 +35,10 @@ classdef PrismaticJoint < phx.base.Joint
 %   TargetVelocity = 0 makes it a friction brake holding the joint until the
 %   load exceeds MaxForce.
 %
-%   AppliedForce adds a force along the axis, acting on the second body and,
-%   reversed, on the first one until changed. It is independent of the motor:
-%   the two act together, so a motor can regulate against an applied load.
+%   AppliedForce adds a force along the axis, acting on the second body
+%   and, reversed, on the first one, until changed. It is independent of
+%   the motor: the two act together, so a motor can regulate against an
+%   applied load.
 %
 %   Limits bounds the travel to a range [lower upper] of the Distance (m),
 %   with hard end stops that do not bounce; their reaction is part of

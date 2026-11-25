@@ -17,7 +17,7 @@ classdef Buoyancy < phx.base.Object
 %   given bodies. All assigned bodies float in the same liquid.
 %
 %   phx.Buoyancy(___, name, value, ...) creates a Buoyancy object and sets
-%   properties values according to given name-value pairs.
+%   property values according to the given name-value pairs.
 %
 %   Limitations:
 %   - The volume sampling sees only the outer visual mesh, so thin-walled
@@ -71,16 +71,18 @@ classdef Buoyancy < phx.base.Object
         % (takes effect when the simulation pipelines are (re)built)
         Resolution (1, 1) double {mustBeInteger, mustBeGreaterThanOrEqual(Resolution, 2)} = 8
 
-        % Center of the drawn liquid surface [x y]
+        % Center of the drawn liquid surface [x y] (m, set at construction)
         SurfaceCenter (1, 2) double = [0 0]
 
-        % Size of the drawn liquid surface [x y] (set [0 0] to hide)
+        % Size of the drawn liquid surface [x y] (m, set at construction)
+        % Set [0 0] to hide the surface.
         SurfaceSize (1, 2) double = [10 10]
 
-        % Grid step of the drawn liquid surface
+        % Grid step of the drawn liquid surface (m, set at construction)
         SurfaceStep (1, 1) double {mustBePositive} = 0.5
 
-        % Transparency of the drawn liquid surface (0 = invisible, 1 = opaque)
+        % Opacity of the drawn liquid surface (0 = invisible, 1 = opaque)
+        % Set at construction.
         SurfaceAlpha (1, 1) double = 0.35
     end
 

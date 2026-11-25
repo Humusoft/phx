@@ -15,7 +15,8 @@ function OBJ = readObj(objFileName)
 %     materials - struct array of the materials from the .mtl libraries
 %
 %   Each element of OBJ.groups describes one body-level part:
-%     name      - object name (from the "o", or "g" fallback, marker)
+%     name      - object name (from the "o" marker, or the "g" marker as a
+%                 fallback)
 %     submeshes - struct array, one entry per contiguous material run:
 %         material - material name ("" when none is active)
 %         v        - (F x 3) vertex indices of the triangulated faces
@@ -280,7 +281,8 @@ function path = resolveMap(data, folder)
 % and resolve it against the .mtl folder.
     tokens = split(string(strtrim(data)));
     tokens(strlength(tokens) == 0) = [];
-    % The file name is the last token that is not an option flag or its value
+    % The file name is the last token (options come before it); the name
+    % stays empty when that token is an option flag
     name = "";
     i = numel(tokens);
     while i >= 1
@@ -289,7 +291,7 @@ function path = resolveMap(data, folder)
         end
         name = tokens(i);
         i = i - 1;
-        % stop at the first non-option token from the end
+        % only the last token is examined
         break
     end
     if strlength(name) == 0

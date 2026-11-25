@@ -2,18 +2,17 @@ function parts = chain(varargin)
 %phx.assembly.chain Build a chain of rigid links along a polyline
 %
 %   parts = phx.assembly.chain(points) creates a chain of rigid links in the
-%   current axes: between every two consecutive rows of the N-by-3 points
-%   matrix a link body is stretched, and at every interior point the two
-%   neighbouring links are connected by a joint. Like with phx.Body, a
-%   target axes to draw into may be passed as an optional first argument:
+%   current axes: a link body spans every two consecutive rows of the
+%   N-by-3 points matrix, and at every interior point the two neighbouring
+%   links are connected by a joint. As with phx.Body, a target axes to
+%   draw into may be passed as an optional first argument:
 %   phx.assembly.chain(ax, points, ___), where an empty target ([])
-%   creates the parts without graphics. With N points the chain
-%   has N-1 links and N-2 interior joints; a two-row matrix gives a single
-%   free rod. The parts are returned in a struct with the fields:
+%   creates the parts without graphics. With N points the chain has N-1
+%   links and N-2 interior joints; a two-row matrix gives a single free
+%   rod. The parts are returned in a struct with the fields:
 %   - links: the link bodies (1x(N-1) phx.Body, in the order of the points)
-%   - joints: cell row of the joints, interior joints first, then the
-%     anchor joints (a cell array, because revolute and spherical joints
-%     may mix in one chain)
+%   - joints: the joints as a cell row (revolute and spherical joints may
+%     mix), interior joints first, then the anchor joints
 %   - anchors: static mount bodies created by the Anchor option (possibly
 %     empty)
 %
@@ -141,8 +140,8 @@ function parts = build(ax, points, Options)
     % the local frames of both connected links
     joints = {};
     for i = 1:nLinks - 1
-        pa = [0 0 lengths(i)/2];      % lower end of link i = point i+1
-        pb = [0 0 -lengths(i + 1)/2]; % upper end of link i+1 = point i+1
+        pa = [0 0 lengths(i)/2];      % +z end of link i = point i+1
+        pb = [0 0 -lengths(i + 1)/2]; % -z end of link i+1 = point i+1
         joints{end + 1} = makeJoint(links(i), links(i + 1), pa, pb, ...
             axes_(i + 1, :), R{i}, R{i + 1}); %#ok<AGROW> few joints
     end
@@ -167,7 +166,7 @@ function parts = build(ax, points, Options)
 end
 
 function j = makeJoint(bodyA, bodyB, pa, pb, axis, RA, RB)
-% Revolute joint around the world-space axis, or a spherical joint for a
+% Revolute joint around the chain-frame axis, or a spherical joint for a
 % zero axis; the axis is transformed into the local frames of the bodies
     if any(axis)
         axis = axis/norm(axis);

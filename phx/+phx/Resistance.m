@@ -8,7 +8,7 @@ classdef Resistance < phx.base.Object
 %   bodies. All assigned bodies share the same environmental parameters.
 %
 %   phx.Resistance(___, name, value, ...) creates a Resistance object and sets
-%   properties values according to given name-value pairs.
+%   property values according to the given name-value pairs.
 %
 %   See also phx.Buoyancy, phx.Thruster, phx.Spring
 
@@ -26,7 +26,10 @@ classdef Resistance < phx.base.Object
     end
 
     properties
-        % Linear movement resistance force factors (F = f(1)*v^0 + f(2)*v^1 + ...)
+        % Drag force factors (N, N*s/m, N*s^2/m^2, ...)
+        % On each world axis
+        % F = -sign(v)*(f(1) + f(2)*|v| + f(3)*v^2 + ...), v the velocity
+        % component relative to the environment.
         VelocityFactors (1, :) double = [0]
         
         % Linear velocity of the environment (m/s); the environment moves at
@@ -37,10 +40,10 @@ classdef Resistance < phx.base.Object
         % Angular velocity of the environment (rad/s) about EnvironmentOrigin
         EnvironmentAngularVelocity (1, 3) double = [0 0 0]
 
-        % Point about which the environment rotates
+        % Point about which the environment rotates (m, world frame)
         EnvironmentOrigin (1, 3) double = [0 0 0]
 
-        % Force vector multiplication factor for drawing
+        % Drawn force vector length per unit force (m/N)
         ForceVectorSize (1, 1) double = 0.001
     end
 
@@ -150,7 +153,8 @@ classdef Resistance < phx.base.Object
                     F = zeros(3, n);
                 end
 
-                % Interleave start- and end-points matrices (for drawing)
+                % Interleave the start and end points of the drawn force
+                % vectors
                 obj.XYZData = reshape([pos; pos + F*obj.ForceVectorSize], size(pos, 1), []);
             end
         end

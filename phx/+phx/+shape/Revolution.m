@@ -1,8 +1,7 @@
 classdef Revolution < phx.base.Shape
 %phx.shape.Revolution Profile revolved about an axis
 %
-%   Visual appearance is based on a geometry of revolved profile defined by
-%   the user.
+%   Visual appearance is based on a revolved profile defined by the user.
 %
 %   Collision shape is selected by the Envelope property: the convex hull of
 %   the revolved mesh, the exact concave triangle mesh, a bounding cylinder
@@ -24,8 +23,8 @@ classdef Revolution < phx.base.Shape
 %
 %   phx.shape.Revolution() creates a shape with default parameters.
 %
-%   phx.shape.Revolution(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Revolution(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Body, phx.FlexibleBody, phx.SoftBody, phx.shape.Extrusion
 
@@ -34,23 +33,23 @@ classdef Revolution < phx.base.Shape
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
-        % Revolution profile along modeling axis
-        % Matrix Mx2 where each row is one point of the generatrix as
-        % [axis radius]. The curve is reversed automatically when it runs the
-        % way that would turn the solid inside out. A generatrix ending on the
-        % axis closes the body by revolving; one that returns to its first
-        % point (a loop that leaves the axis) makes a hollow body, such as a
-        % pipe or a cup. An end left off the axis is drawn open, but the mass
-        % is that of the solid closed there by a disc square to the axis.
+        % Revolution profile along the modeling axis: matrix Mx2 where each
+        % row is one point of the generatrix as [axis radius]. The curve is
+        % reversed automatically when it runs the way that would turn the
+        % solid inside out. A generatrix ending on the axis closes the body
+        % by revolving; one that returns to its first point (a loop that
+        % leaves the axis) makes a hollow body, such as a pipe or a cup. An
+        % end left off the axis is drawn open, but the mass is that of the
+        % solid closed there by a disc square to the axis.
         Profile (:, 2) double
 
         % Modeling axis of the revolution
         Axis {mustBeMember(Axis, ["x", "y", "z"])} = "z"
 
-        % Number of revolution segments
+        % Number of segments around the axis
         Segments (1, 1) double = 45
 
         % Collision envelope: "convex" hull, "concave" triangle mesh,
@@ -125,7 +124,7 @@ classdef Revolution < phx.base.Shape
         %
         %   [V, T] = generateVolumetricMesh(revolution) returns a mesh of
         %   tetrahedra that fills the solid of revolution, as
-        %   phx.FlexibleBody takes it: its vertices V (Mx3, in the shape
+        %   phx.FlexibleBody takes it: its vertices V (Nx3, in the shape
         %   frame) and its quadratic tetrahedra T (Kx10 vertex indices: the
         %   corners, of positive volume, then the vertices in the middles of
         %   the edges 12 23 13 14 24 34). The section the profile bounds
@@ -178,7 +177,7 @@ classdef Revolution < phx.base.Shape
             [points, corner] = phx.internal.Geometry.resampledPolyline(loop, h, closed);
 
             % Points too near the axis for a ring of three vertices left
-            % out, but for the corners, so that the vertices do not crowd
+            % out, except the corners, so that the vertices do not crowd
             % towards it
             points = points(corner | round(2*pi*points(:, 1)/around) >= 3, :);
             if closed
@@ -195,10 +194,9 @@ classdef Revolution < phx.base.Shape
             % point back on the first) bounds one already, hollow or not, and
             % so does a profile with both ends on the axis. An end off the
             % axis would leave a hole in the revolved surface, which then
-            % bounds no volume (the mass came out as a fraction of the body
-            % that depended on where the origin lay); it is closed by a disc
-            % square to the axis, giving the solid the "convex", "cones" and
-            % "cylinder" envelopes collide with.
+            % bounds no volume; it is closed by a disc square to the axis,
+            % giving the solid the "convex", "cones" and "cylinder"
+            % envelopes collide with.
             profile = obj.Profile;
             if size(profile, 1) < 2 || isequal(profile(1, :), profile(end, :))
                 return
@@ -224,7 +222,7 @@ classdef Revolution < phx.base.Shape
             profile = obj.solidProfile;
             rz = profile(:, [2 1]);
             if sum(rz(1:end - 1, 1).*rz(2:end, 2) - rz(2:end, 1).*rz(1:end - 1, 2)) < 0
-                rz = flipud(rz);    % Profile is reversed to run this way already
+                rz = flipud(rz);    % set.Profile already runs it this way; a safeguard
             end
             area = 0;
             closed = false;

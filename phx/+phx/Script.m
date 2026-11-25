@@ -1,17 +1,17 @@
 classdef Script < phx.base.Object
 %phx.Script Automation script prescribing property profiles over time
 %
-%   The Script object allows you to control the values of selected parameters
-%   of other objects during simulation. The value profile for each parameter
-%   can be defined using an interpolated curve or a time-dependent callback
-%   function.
+%   Script drives the values of selected properties of other objects during
+%   the simulation. The profile of each property is an interpolated curve
+%   or an expression of time.
 %
 %   phx.Script(objects, {propName, time, values}) drives the property
 %   propName of the given objects along the curve interpolated through the
 %   given times and values (one row of values per time).
 %
 %   phx.Script(objects, {propName, time, values, interp, extrap}) also
-%   selects the interpolation and extrapolation methods (default "linear").
+%   selects the interpolation and extrapolation methods (both "linear" by
+%   default); extrap "repeat" loops the curve with the period time(end).
 %
 %   phx.Script(objects, {propName, expression}) sets the property to the
 %   value of the given expression of time t, e.g. "[2*pi*t 0 0]".
@@ -29,7 +29,9 @@ classdef Script < phx.base.Object
 %#ok<*INUSD> OK to see the full list of arguments for callbacks
 
     properties
-        % Interpolation curves {'ParamName', timeVector, valuesVector, 'interpolation_method', 'extrapolation_method'}
+        % Driven properties, one row each: {name, times, values, interp,
+        % extrap} with one row of values per time, or {name, expression, [],
+        % [], []}
         Curves (:, 5) cell
     end
 

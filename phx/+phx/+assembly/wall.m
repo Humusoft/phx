@@ -2,7 +2,7 @@ function bricks = wall(varargin)
 %phx.assembly.wall Build a wall of bricks laid in a running bond
 %
 %   bricks = phx.assembly.wall() creates a wall of loose brick bodies in the
-%   current axes and returns them as a 1-by-n phx.Body array. Like with
+%   current axes and returns them as a 1-by-n phx.Body array. As with
 %   phx.Body, a target axes to draw into may be passed as an optional first
 %   argument: phx.assembly.wall(ax, ___). An empty target ([]) creates the
 %   bricks without graphics for headless simulations. The wall origin lies
@@ -12,11 +12,11 @@ function bricks = wall(varargin)
 %
 %   The bricks are ordinary dynamic bodies that only rest on each other -
 %   there is no mortar - so the wall stands by friction and gravity alone
-%   and can be knocked down. Every row is laid in a running bond: the even
-%   rows are shifted by half a brick against the odd ones. The bricks come
-%   back row by row, the bottom row first and left to right (in the +x
-%   direction) within a row; their names ("brick<row>_<column>") carry the
-%   same indices.
+%   and can be knocked down. They are laid in a running bond: the even
+%   rows are shifted by half a brick relative to the odd ones. The bricks
+%   come back row by row, the bottom row first and left to right (in the
+%   +x direction) within a row; their names ("brick<row>_<column>") carry
+%   the same indices.
 %
 %   bricks = phx.assembly.wall(Name, Value, ...) specifies options as
 %   name-value pairs:
@@ -123,7 +123,8 @@ function bricks = build(ax, Options)
         end
 
         for col = 1:numel(lengths)
-            % Each brick gets its own shade (no draw when the tint is off)
+            % Each brick gets its own shade (no random number is drawn
+            % when the tint is off)
             color = Options.Color;
             if Options.RandomTint > 0
                 color = color*(1 - rand*Options.RandomTint);

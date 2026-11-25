@@ -1,11 +1,12 @@
 function rgb = equirectGradient(varargin)
 %phx.extra.equirectGradient Gridless orientation sky from four colours
 %
-%   RGB = EQUIRECTGRADIENT(Name,Value,...) builds an seamless
+%   RGB = phx.extra.equirectGradient(Name,Value,...) builds a seamless
 %   equirectangular background coloured purely by a gradient between four
-%   colours: NORTH and SOUTH are the sphere's poles (a vertical, pole-to-
-%   pole gradient), while EAST and WEST are two opposite directions around
-%   the equator (a horizontal gradient as you turn around).
+%   colours: NorthColor and SouthColor colour the poles (a vertical,
+%   pole-to-pole gradient), while EastColor and WestColor colour two
+%   opposite directions around the equator (a horizontal gradient as you
+%   turn around).
 %
 %   At each point the colour is a weighted blend of the vertical gradient
 %   (weight |sin lat|) and the horizontal gradient (weight cos lat): the
@@ -15,7 +16,7 @@ function rgb = equirectGradient(varargin)
 %   Name-Value options:
 %     'Width','Height'                          (default 1024, Width/2)
 %     'NorthColor' 1x3  top pole   (default [0.30 0.45 0.70])  cool blue
-%     'SouthColor' 1x3  bottom pole(default [0.72 0.42 0.40])  warm red
+%     'SouthColor' 1x3  bottom pole (default [0.72 0.42 0.40])  warm red
 %     'EastColor'  1x3             (default [0.35 0.65 0.50])  green
 %     'WestColor'  1x3             (default [0.78 0.68 0.40])  amber
 %     'EastAngle'  azimuth of East, deg             (default 0)
@@ -25,9 +26,9 @@ function rgb = equirectGradient(varargin)
 %   With no output arguments a figure compares the flat map with a sphere.
 %
 %   Example:
-%     rgb = equirectGradient; imshow(rgb);
-%     equirectGradient('NorthColor',[0.9 0.9 0.95], ...
-%                                  'SouthColor',[0.12 0.13 0.16]);
+%     rgb = phx.extra.equirectGradient; imshow(rgb);
+%     phx.extra.equirectGradient('NorthColor',[0.9 0.9 0.95], ...
+%                                'SouthColor',[0.12 0.13 0.16]);
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0

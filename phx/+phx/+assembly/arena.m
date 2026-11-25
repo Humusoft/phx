@@ -1,15 +1,15 @@
 function parts = arena(varargin)
 %phx.assembly.arena Build a static arena - a floor plate enclosed by four walls
 %
-%   parts = phx.assembly.arena() creates a static floor with four walls around
-%   it in the current axes, ready to keep dynamic bodies from escaping the
-%   scene. Like with phx.Body, a target axes to draw into may be passed
-%   as an optional first argument: phx.assembly.arena(ax, ___). An empty
-%   target ([]) creates the parts without graphics for headless
-%   simulations. The arena origin lies at the middle of the floor surface, so by
-%   default the inner space spans -x/2..x/2 and -y/2..y/2 in the ground
-%   plane and 0..z upwards around the world origin. The parts are returned
-%   in a struct with the fields:
+%   parts = phx.assembly.arena() creates a static floor with four walls
+%   around it in the current axes, ready to keep dynamic bodies from
+%   escaping the scene. As with phx.Body, a target axes to draw into may
+%   be passed as an optional first argument: phx.assembly.arena(ax, ___).
+%   An empty target ([]) creates the parts without graphics for headless
+%   simulations. The arena origin lies at the middle of the floor surface,
+%   so by default the inner space spans -x/2..x/2 and -y/2..y/2 in the
+%   ground plane and 0..z upwards around the world origin. The parts are
+%   returned in a struct with the fields:
 %   - floor: the floor body (phx.Body)
 %   - walls: the wall bodies (1x4 phx.Body, in the order -x, +x, -y, +y)
 %

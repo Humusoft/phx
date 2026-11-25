@@ -20,7 +20,7 @@ classdef PlanarShadow < phx.base.Object
 %   horizontal plane z = 0, lit from straight above.
 %
 %   phx.PlanarShadow(___, name, value, ...) creates shadows and sets
-%   property values according to given name-value pairs.
+%   property values according to the given name-value pairs.
 %
 %   Limitations:
 %   - The shadow is a projection onto one plane, not a rendered shadow.
@@ -320,7 +320,7 @@ classdef PlanarShadow < phx.base.Object
                     c = p0*(n'*L)/den;
                 end
 
-                % Anything else than the bodies moving invalidates the
+                % Anything other than the bodies moving invalidates the
                 % whole buffer, so remember what it was computed with
                 setup = [n p0 lightSide clamp obj.Extent];
                 if point

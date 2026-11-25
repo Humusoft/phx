@@ -4,9 +4,10 @@ classdef Liquid < phx.base.ParticleGroup
 %   Liquid is a body of liquid made of particles: they do not collide with
 %   each other, the pressure of the liquid keeps them apart instead
 %   (smoothed particle hydrodynamics, weakly compressible). The liquid
-%   flows, splashes and fills containers; it collides with all bodies, and
-%   a dynamic body in it floats and is pushed by it, its weight and the
-%   forces of the liquid acting on each other.
+%   flows, splashes and fills containers; it collides with rigid bodies
+%   (not with soft or flexible bodies or another liquid), and a dynamic
+%   body in it floats and is pushed by it, the body and the liquid acting
+%   on each other.
 %
 %   phx.Liquid(axes, Shape=shape) fills a shape with the liquid, on a
 %   cubic lattice of the Spacing, in the frame of the liquid that Position
@@ -20,7 +21,7 @@ classdef Liquid < phx.base.ParticleGroup
 %   rows of P (Nx3, in the frame of the liquid) instead, best on a cubic
 %   lattice of the Spacing.
 %
-%   phx.Liquid(___, Name, Value, ...) sets properties values according to
+%   phx.Liquid(___, Name, Value, ...) sets property values according to
 %   given name-value pairs.
 %
 %   The liquid is explicit in time: keep the simulation step (interval over
@@ -70,7 +71,7 @@ classdef Liquid < phx.base.ParticleGroup
 
         % Speed of sound in the liquid (m/s): how stiff it is against
         % compression. Ten times the fastest flow keeps the density within
-        % a few per cent; the step must be shorter the faster the sound.
+        % about 1 %; the step must be shorter the faster the sound.
         SoundSpeed (1, 1) double {mustBePositive, mustBeFinite} = 20
 
         % Viscosity coefficient (Monaghan's artificial viscosity, no unit):
@@ -269,7 +270,6 @@ classdef Liquid < phx.base.ParticleGroup
                 hS.VertexData = V;
                 hS.NormalData = N;
                 hS.VertexIndices = reshape(F, 1, []);
-                % set(obj.hS, "VertexData", V, "NormalData", N, "VertexIndices", reshape(F, 1, []));
             else
                 set(obj.hS, "Faces", double(F'), "Vertices", double(V'), "VertexNormals", double(N'));
             end

@@ -26,15 +26,15 @@ classdef CylindricalJoint < phx.base.Joint
 %   end stops that do not bounce; their reaction is part of ForceA, TorqueA,
 %   ForceB and TorqueB. Equal limits lock that motion at that value, and
 %   [-Inf Inf], the default, leaves it free. A linear limit of -Inf or Inf
-%   leaves out the stop on that side. As Angle, the angular limits lie
-%   within (-pi, pi), and both are finite unless the rotation is free. A
-%   body that passes an angular stop by more than half the gap behind the
-%   stops within one step comes out at the other stop, so a fast joint needs
-%   that gap. The limits can be changed while the simulation runs or set
-%   from Simulink.
+%   leaves out the stop on that side. Like the Angle they bound, the
+%   angular limits lie within (-pi, pi), and both are finite unless the
+%   rotation is free. A body that overshoots an angular stop within one
+%   step by more than half the blocked arc (2*pi minus the range) comes out
+%   at the other stop, so a fast joint needs a wide enough blocked arc. The
+%   limits can be changed while the simulation runs or set from Simulink.
 %
 %   phx.CylindricalJoint(___, name, value, ...) creates a joint and sets
-%   properties values according to given name-value pairs.
+%   property values according to the given name-value pairs.
 %
 %   See also phx.PrismaticJoint, phx.RevoluteJoint, phx.GenericJoint
 

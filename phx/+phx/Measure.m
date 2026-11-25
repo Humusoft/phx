@@ -1,16 +1,16 @@
 classdef Measure < phx.base.Object
 %phx.Measure Relative kinematics between two bodies
 %
-%   Measure allows to measure mutual kinematic quantities between two moving
-%   bodies. These quantities are intended to be read immediately during the
-%   simulation.
+%   Measure gives the relative position and velocity of two points on two
+%   bodies. The values describe the last step; record them over time with
+%   phx.Logger.
 %
 %   m = phx.Measure(bodyA, bodyB) creates the measuring object between the
-%   points of origin of both bodies.
+%   origins of the two bodies.
 %
 %   m = phx.Measure(___, name, value, ...) creates the measuring object and
-%   sets properties values according to given name-value pairs; PointA and
-%   PointB set the measuring points in the local spaces of the bodies.
+%   sets property values according to the given name-value pairs; PointA
+%   and PointB set the measuring points in the local frames of the bodies.
 %
 %   See also phx.Logger, phx.Trace
 
@@ -32,25 +32,29 @@ classdef Measure < phx.base.Object
     end
 
     properties (Dependent, SetAccess = private)
-        % Scalar distance between both measuring points
+        % Distance between the two measuring points
         Distance
 
-        % Position vector between both measuring points in the global frame
+        % Vector from the first measuring point to the second, in the
+        % global frame
         Position
 
-        % Position vector of the second measuring point in the local frame of the first body
+        % Vector from the first measuring point to the second, in the axes
+        % of the first body
         PositionInA
 
-        % Position vector of the first measuring point in the local frame of the second body
+        % Vector from the second measuring point to the first, in the axes
+        % of the second body
         PositionInB
 
-        % Velocity vector between both measuring points in the global frame
+        % Velocity of the second measuring point relative to the first, in
+        % the global frame (mean over the last step)
         Velocity
 
-        % Velocity vector of the second measuring point in the local frame of the first body
+        % Velocity, in the axes of the first body
         VelocityInA
 
-        % Velocity vector of the first measuring point in the local frame of the second body
+        % Velocity with the sign reversed, in the axes of the second body
         VelocityInB
     end
 

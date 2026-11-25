@@ -42,8 +42,7 @@ function s = BulletSettings(Options)
     end
     warning("phx:BulletSettings:replaced", "%s", msg);
 
-    % The remaining options are applied as the former constructor applied
-    % them
+    % Pass LengthScale, Margin and MarginMode on unchanged
     Options = rmfield(Options, cellstr(dropped));
     args = namedargs2cell(Options);
     s = phx.engine.Settings(args{:});

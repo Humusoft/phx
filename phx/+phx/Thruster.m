@@ -19,7 +19,7 @@ classdef Thruster < phx.base.Object
 %   of the body, thrusting along its local Z axis.
 %
 %   phx.Thruster(___, name, value, ...) creates a thruster and sets
-%   properties values according to given name-value pairs.
+%   property values according to the given name-value pairs.
 %
 %   See also phx.Spring, phx.Resistance, phx.Script, phx.Logger
 
@@ -36,18 +36,18 @@ classdef Thruster < phx.base.Object
     end
 
     properties (SetAccess = private)
-        % Current thrust force magnitude (after the throttle lag)
+        % Current thrust force (N), signed, after the throttle lag
         Thrust (1, 1) double = 0
     end
 
     properties
-        % Mounting point in the local space of the body
+        % Mounting point in the local space of the body (m)
         Point (1, 3) double = [0 0 0]
 
         % Thrust direction in the local space of the body (unit vector)
         Direction (1, 3) double = [0 0 1]
 
-        % Maximal thrust force at full throttle
+        % Maximal thrust force at full throttle (N)
         MaxThrust (1, 1) double = 1
 
         % Throttle setting (-1 to 1, negative for reverse thrust)
@@ -59,7 +59,7 @@ classdef Thruster < phx.base.Object
         % Reaction torque about the thrust axis per unit thrust (N*m/N)
         ReactionFactor (1, 1) double = 0
 
-        % Exhaust vector multiplication factor for drawing
+        % Drawn exhaust length per unit thrust (m/N)
         ForceVectorSize (1, 1) double = 0.001
     end
 

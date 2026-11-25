@@ -1,5 +1,5 @@
 classdef BoxShell < phx.base.Shape
-%phx.shape.BoxShell Box shell shape with a wall of given thickness
+%phx.shape.BoxShell Box shell with a wall of a given thickness
 %
 %   A hollow box: a wall of WallThickness inside the outer Size, solid
 %   from both sides, like a vessel of sheet metal. A body outside the shell
@@ -17,7 +17,7 @@ classdef BoxShell < phx.base.Shape
 %   Collision shape and mass properties are modeled as an ideal box shell
 %   with those rounded edges, independent of the visual details. The shell
 %   collides with all other shapes, meshes, terrains and shells included;
-%   a body in a corner of the cavity touches every wall it meets. As any
+%   a body in a corner of the cavity touches every wall it meets. Like any
 %   thin wall, it lets through a body that moves farther in one step than
 %   the wall thickness plus its own size; shorten the step for fast
 %   bodies.
@@ -25,7 +25,7 @@ classdef BoxShell < phx.base.Shape
 %   phx.shape.BoxShell() creates a shape with default parameters.
 %
 %   phx.shape.BoxShell(Name, Value, ...) creates a shape and sets
-%   properties values according to given name-value pairs:
+%   property values according to the given name-value pairs:
 %
 %       tank = phx.Body(gca, "Type", "static", "Shape", ...
 %           phx.shape.BoxShell("Size", [1.2 0.6 0.8], "WallThickness", 0.02));
@@ -38,7 +38,7 @@ classdef BoxShell < phx.base.Shape
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
         % Outer size of the shell (X Y Z)

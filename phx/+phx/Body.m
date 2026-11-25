@@ -1,16 +1,15 @@
 classdef Body < phx.base.Object
 %phx.Body Rigid body with pose, mass, friction and forces
 %
-%   Body is the principal object of PHX. It represents all
-%   movable objects in the virtual world.
+%   Body is the principal object of PHX. It represents the rigid
+%   objects of the scene, whether static, kinematic or dynamic.
 %
-%   phx.Body(axes) creates a physical object and draws its visual representation
-%   into given axes object. If the visualization is not needed, it is possible
-%   to pass an empty value []. Target axes object can be also assigned later
-%   using the ParentAxes property.
+%   phx.Body(axes) creates a body and draws it into the given axes
+%   (default: the current axes). Pass [] when no drawing is needed; the
+%   axes can also be assigned later through the ParentAxes property.
 %
-%   phx.Body(___, Name, Value, ...) creates a body and sets properties values
-%   according to given name-value pairs.
+%   phx.Body(___, Name, Value, ...) creates a body and sets property values
+%   according to the given name-value pairs.
 %
 %   The Shape gives the geometry, the body its material: Mass is Density
 %   times the Volume of the shape, and the shape gives the Inertia and the
@@ -73,16 +72,16 @@ classdef Body < phx.base.Object
         % Quaternion rotation
         Quaternion (1, 4) double {mustBeFinite}
 
-        % Direction of the body X axis, it turns the body from its current
-        % orientation by the smallest rotation that points the axis there
+        % Direction of the body X axis; setting it turns the body by the
+        % smallest rotation that points the axis there
         XAxis (1, 3) double {mustBeFinite}
 
-        % Direction of the body Y axis, it turns the body from its current
-        % orientation by the smallest rotation that points the axis there
+        % Direction of the body Y axis; setting it turns the body by the
+        % smallest rotation that points the axis there
         YAxis (1, 3) double {mustBeFinite}
 
-        % Direction of the body Z axis, it turns the body from its current
-        % orientation by the smallest rotation that points the axis there
+        % Direction of the body Z axis; setting it turns the body by the
+        % smallest rotation that points the axis there
         ZAxis (1, 3) double {mustBeFinite}
     end
 
@@ -110,7 +109,9 @@ classdef Body < phx.base.Object
     properties (Dependent, GetAccess = private)
         % Body shape can be defined as
         % - phx.shape.* object
-        % - cell array of phx.shape.* function name and constructor arguments 
+        % - cell array of a phx.shape.* class name and constructor arguments
+        % - cell array of a mesh file name (.stl, .obj, .ply) and
+        %   phx.shape.Mesh arguments
         Shape
     end
 
@@ -129,8 +130,8 @@ classdef Body < phx.base.Object
         % Body mass (kg), Density times Volume. Setting it sets the Density
         % for the present Volume and scales the Inertia by the ratio of the
         % new mass to the old, so that the mass keeps its distribution.
-        % (Declared before Inertia: a saved body loads its mass first.)
         Mass (1, 1) double {mustBePositive, mustBeFinite} = 1000
+        % (Mass is declared before Inertia: a saved body loads its mass first.)
 
         % Principal moments of inertia (kg*m^2) about the centre of mass, in
         % the body axes. The shape gives them at the Density; setting them
@@ -160,9 +161,9 @@ classdef Body < phx.base.Object
         % Spin radius (m): the effective radius of the contact patch that a
         % point contact (a ball on a floor) stands for; the contact resists
         % spinning about its normal by mu*SpinRadius*N (mu the contact's
-        % combined friction coefficient), in addition to
-        % what a flat patch resists by its own extent. A contact adds the
-        % values of both bodies; about 2/3 of the radius of the real patch.
+        % combined friction coefficient), in addition to what a flat patch
+        % resists by its own extent. A contact adds the values of both
+        % bodies. A good value is about 2/3 of the radius of the real patch.
         SpinRadius (1, 1) double {mustBeNonnegative, mustBeFinite} = 0
 
         % Restitution (bounciness) coefficient, 0 = no bounce; a contact
@@ -193,9 +194,9 @@ classdef Body < phx.base.Object
         Collisions (1, 1) logical = true
 
         % Virtual velocity of the body surface (m/s) in the body frame, e.g. for
-        % conveyor belts; the body does not move, but contacts with it are solved
-        % as if its surface were sliding, so other bodies are dragged along within
-        % the limits of the contact friction
+        % conveyor belts; the body itself is not moved by it, but contacts with
+        % it are solved as if its surface were sliding, so other bodies are
+        % dragged along within the limits of the contact friction
         SurfaceVelocity (1, 3) double {mustBeFinite} = [0 0 0]
 
         % Force at the centre of mass (N) in the body frame
@@ -243,7 +244,7 @@ classdef Body < phx.base.Object
                 Options.?phx.Body
             end
 
-            % Set default values
+            % Pipeline order of this class
             obj.SimulationOrder = "none";
             obj.RedrawOrder = "after";
 
@@ -270,15 +271,17 @@ classdef Body < phx.base.Object
         end
 
         function stateName = storeState(objs, stateName)
-        %storeState Stores the current kinematic state of a body. The kinematic state
-        % consists of position, orientation, linear velocity and angular velocity.
+        %storeState Stores the kinematic state of bodies.
+        %
+        %   The kinematic state consists of the position, the orientation,
+        %   the linear velocity and the angular velocity.
         %
         %   stateName = storeState(bodies) stores the state for all given
         %   bodies under an auto-generated name, which is returned as
         %   output.
         %
-        %   storeState(bodies, stateName) stores the state under given
-        %   name. The name must respect conditions for naming variables.
+        %   storeState(bodies, stateName) stores the state under the given
+        %   name, which must be a valid MATLAB variable name.
         %
         % See also phx.Body.restoreState, phx.Body.clearStates
 
@@ -388,8 +391,8 @@ classdef Body < phx.base.Object
                     end
             end
 
-            % The body keeps its density, unless the shape brings one, as in
-            % PHX 2.0
+            % The body keeps its density unless the shape brings one (the
+            % deprecated shape Density of PHX 2.0)
             density = obj.Density;
             if ~isnan(shape.Density)
                 warning("phx:Shape:densityMoved", "The density of a shape is deprecated: give it to the body " + ...
@@ -397,9 +400,9 @@ classdef Body < phx.base.Object
                 density = shape.Density;
             end
 
-            % The geometry of the shape at that density: the mass (whose
-            % scaling of the old inertia the new inertia then replaces),
-            % the inertia, the centre of mass
+            % Mass, inertia and centre of mass of the shape at that density;
+            % setting Mass scales the old inertia, which the next line
+            % replaces
             shape.drawTo(obj.Graphics);
             [volume, inertia, center] = shape.computeVolume;
             obj.ShapeVolume = volume;
@@ -758,7 +761,8 @@ classdef Body < phx.base.Object
         %   phx.Simulation.step, as for applyForce. A torque that lasts is
         %   AppliedTorque.
         %
-        %   applyTorque(body, torque) applies torque (in any point of the body).
+        %   applyTorque(body, torque) applies torque (a torque acts the same
+        %   at any point of the body).
         %
         %   applyTorque(body, torque, isLocalTorque) specifies if the torque is
         %   in the local (true, default) or global (false) space.
@@ -786,7 +790,7 @@ classdef Body < phx.base.Object
         %
         %   The transformation is relative to the current pose of the group
         %   and is specified by one or more of the following name-value
-        %   arguments, which are combined together:
+        %   arguments, which are combined:
         %   - Transform:   4x4 transformation matrix
         %   - Translation: 1x3 translation vector [x y z]
         %   - EulerAngles: 1x3 vector of Euler angles [x y z]
@@ -825,7 +829,7 @@ classdef Body < phx.base.Object
                 R = R*phx.internal.Math.rotAA(transforms.AxisAngle(1:3), transforms.AxisAngle(4));
             end
 
-            % Use first body as an origin of the group
+            % The first body is the origin of the group
             obj = objs(1);
             oldOrigin = obj.Matrix;
             obj.Matrix(1:3, 1:3) = obj.Matrix(1:3, 1:3)*R;
@@ -849,18 +853,17 @@ classdef Body < phx.base.Object
         end
 
         function transform = offset(obj, translation, rotation)
-        %OFFSET Returns a transformation matrix with relative translation
-        % and rotation to the object itself.
+        %offset Returns the pose of the body offset in its own frame.
         %
         %   M = offset(body, translation) returns a matrix for relative
         %   translation only. The translation input argument should be a
         %   1x3 vector.
         %
-        %   M = offset(body, translation, rotation) returns matrix for both
-        %   relative translation and rotation. According to the size of the
-        %   rotation arguments it will be interpreted as:
-        %   - 1x1 (scalar): rotation around the Z axis
-        %   - 1x3 (vector): euler angles
+        %   M = offset(body, translation, rotation) returns a matrix for
+        %   both relative translation and rotation. According to the size
+        %   of the rotation argument it will be interpreted as:
+        %   - 1x1 (scalar): rotation about the Z axis (rad)
+        %   - 1x3 (vector): Euler angles [x y z] (rad)
         %   - 1x4 (vector): axis and angle ([x y z, angle])
         %
         % See also phx.Body.Transform
@@ -991,6 +994,9 @@ classdef Body < phx.base.Object
         %   given bodies. The result is a 2x3 matrix:
         %   - first row:  minimum corner [xmin ymin zmin]
         %   - second row: maximum corner [xmax ymax zmax]
+        %
+        %   It uses the drawn pose of the bodies, which after headless
+        %   steps (redrawStep -1) lags their Position.
         %
         % See also phx.Body.Position, phx.Body.Transform
 

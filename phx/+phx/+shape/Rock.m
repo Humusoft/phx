@@ -5,8 +5,8 @@ classdef Rock < phx.base.Shape
 %   perturbing an icosahedron. Roundness controls how close the result is to
 %   the ideal spherical shape and Diameter (or Radius) sets its size. Each
 %   face takes the texture projected along the axis closest to its normal,
-%   the whole image spanning the Diameter; a noise-like texture hides the
-%   jumps at the face edges best (such as the built-in "stone").
+%   the whole image spanning the Diameter; a noise-like texture, such as
+%   the built-in "stone", best hides the jumps at the face edges.
 %
 %   The collision shape is the convex hull of the generated mesh, while the
 %   volume and its moments (the mass properties at the density of the body)
@@ -14,8 +14,8 @@ classdef Rock < phx.base.Shape
 %
 %   phx.shape.Rock() creates a shape with default parameters.
 %
-%   phx.shape.Rock(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Rock(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Body, phx.shape.Sphere
 
@@ -24,7 +24,7 @@ classdef Rock < phx.base.Shape
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
         % Rock diameter

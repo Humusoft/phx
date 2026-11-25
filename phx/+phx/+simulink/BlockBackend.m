@@ -16,7 +16,7 @@ classdef BlockBackend < handle
         Viewer (1, 1) logical = false
         RedrawSteps (1, 1) double {mustBeInteger, mustBeGreaterThanOrEqual(RedrawSteps, -1)} = 1   % as the redrawStep of phx.Simulation.step, counted in sample times
         StepCount (1, 1) double = 0            % sample times stepped since Start
-        CameraResolution (1, :) double = []   % [H W]; non-empty/positive enables the rendered-image output port
+        CameraResolution (1, :) double = []   % [H W]; non-empty/positive enables the rendered-image output port when the viewer is on
         CameraOn (1, 1) logical = false       % resolved in setup (needs the viewer)
         CameraPort (1, 1) double = 0           % index of the image output port
         DefaultCameraPosition (1, 3) double = [-10 -10 10]
@@ -301,7 +301,8 @@ classdef BlockBackend < handle
             end
         end
 
-        % Process list of references
+        % Parse a comma- or newline-separated reference list into
+        % ParameterReference objects
         function refs = processRefList(list)
             defs = strtrim(strsplit(string(list), {newline, ','}));
             refs = phx.simulink.ParameterReference.empty;
@@ -312,7 +313,7 @@ classdef BlockBackend < handle
             end
         end
         
-        % Set input params of S-Function block
+        % Set the input port properties of the S-function block
         function sfInput(Block, IDs, DataType, Complexity, Sampling, DimMode, Dimensions)
             dataID = find(strcmpi({'inherited', 'double', 'single', 'int8', 'uint8', 'int16', 'uint16', 'int32', 'uint32', 'boolean'}, DataType)) - 2;
             if isempty(dataID)
@@ -327,7 +328,7 @@ classdef BlockBackend < handle
             end
         end
 
-        % Set output params of S-Function block
+        % Set the output port properties of the S-function block
         function sfOutput(Block, IDs, DataType, Complexity, Sampling, DimMode, Dimensions)
             dataID = find(strcmpi({'inherited', 'double', 'single', 'int8', 'uint8', 'int16', 'uint16', 'int32', 'uint32', 'boolean'}, DataType)) - 2;
             if isempty(dataID)

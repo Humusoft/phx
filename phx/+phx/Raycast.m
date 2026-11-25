@@ -28,7 +28,7 @@ classdef Raycast < phx.base.Object
 %   the -Z axis of the given anchor body.
 %
 %   r = phx.Raycast(___, name, value, ...) creates a sensor and sets property
-%   values according to given name-value pairs.
+%   values according to the given name-value pairs.
 %
 %   See also phx.Zone, phx.Measure, phx.Trace
 

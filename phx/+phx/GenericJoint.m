@@ -29,8 +29,9 @@ classdef GenericJoint < phx.base.Joint
 %   axis of the joint coordinate system is the twist, those about its X and Y
 %   axes are the swing, and each of the three is limited separately. For a
 %   rotation about one axis alone the angle is simply the angle of that
-%   rotation; when several rotate at once, a free rotation is best left to
-%   the Z axis (the twist), as phx.CylindricalJoint does.
+%   rotation; when the joint turns about several axes at once, a free
+%   rotation is best left to the Z axis (the twist), as
+%   phx.CylindricalJoint does.
 %
 %   phx.GenericJoint(bodyA, bodyB) creates a rigid joint between two bodies A
 %   and B with the joint coordinate system of each of them coinciding with the
@@ -39,8 +40,8 @@ classdef GenericJoint < phx.base.Joint
 %   TransformB properties, or via the PointA, PointB, EulerAnglesA and
 %   EulerAnglesB helpers.
 %
-%   phx.GenericJoint(___, name, value, ...) creates a joint and sets properties
-%   values according to given name-value pairs.
+%   phx.GenericJoint(___, name, value, ...) creates a joint and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.BushingJoint, phx.FixedJoint, phx.PrismaticJoint,
 %   phx.RevoluteJoint, phx.CylindricalJoint

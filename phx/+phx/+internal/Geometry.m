@@ -1,5 +1,5 @@
 classdef Geometry
-%phx.internal.Geometry PHX geometric Library
+%phx.internal.Geometry Geometry library of PHX
 
 %   Copyright 1998-2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0
@@ -15,7 +15,7 @@ classdef Geometry
         %   the origin of the vertex coordinates. With rho = 1, Mass is the
         %   volume.
         %
-        %   [Mass, I0, Icm, cm] = meshMass(___) also returns the centre of
+        %   [Mass, I0, Icm, cm] = meshMass(___) also returns the center of
         %   mass cm (1x3) and the inertia tensor Icm about it.
 
             a = vertices(faces(:, 1), :);
@@ -134,7 +134,7 @@ classdef Geometry
         end
 
         function [V, N, F, T] = triBox(Size)
-            % Vertexes
+            % Vertices
             V = repmat(([0 0 0; 1 0 0; 1 1 0; 0 1 0; 0 0 1; 1 0 1; 1 1 1; 0 1 1] - 0.5).*Size, [3, 1]);
 
             % Normal vectors
@@ -147,7 +147,7 @@ classdef Geometry
                 1 1; 0 1; 1 1; 0 1; 1 0; 0 0; 1 0; 0 0;...  % right/left
                 0 1; 1 1; 0 1; 1 1; 0 0; 1 0; 0 0; 1 0];    % front/back
 
-            % Face indexes
+            % Face indices
             %    bottom         front                right               back                 left               top
             F = [1 3 4; 1 2 3;  17 21 22; 22 18 17;  10 14 11; 11 14 15;  19 23 20; 20 23 24;  12 16 9; 9 16 13;  5 8 6; 6 8 7];
         end
@@ -192,7 +192,7 @@ classdef Geometry
                 V = [V; V2];
             end
 
-            % Normalization and scale
+            % Projection onto the unit sphere
             V = V./sqrt(sum(V.^2, 2));
             N = V;
         end
@@ -201,7 +201,7 @@ classdef Geometry
             % Unit sphere of the regular icosahedron with each edge cut into
             % Frequency parts and each face into Frequency^2 triangles,
             % projected on the sphere; the vertices are shared and the faces
-            % counter-clockwise seen from outside
+            % counterclockwise seen from outside
             fi = (1 + sqrt(5))/2;
             C = [0 +1 +fi; 0 +1 -fi; 0 -1 +fi; 0 -1 -fi];
             C = [C; circshift(C, [0 -1]); circshift(C, [0 -2])];
@@ -262,7 +262,7 @@ classdef Geometry
             % as gridHexes does) around its diagonal from corner 1 to corner
             % 8, of positive volume when the axes of the numbering are
             % right-handed. Every face is cut along the diagonal from its
-            % lowest to its highest corner, so neighbours numbered along the
+            % lowest to its highest corner, so neighbors numbered along the
             % same directions share their face diagonals.
             split = [1 2 4 8; 1 6 2 8; 1 4 3 8; 1 3 7 8; 1 5 6 8; 1 7 5 8];
             T = reshape(H(:, split), [], 4);
@@ -295,7 +295,7 @@ classdef Geometry
         function [V, T, on, ends] = quadraticSurface(V, T, onSurface)
             % Kx10 quadratic tetrahedra of Kx4 ones (quadraticTetrahedra),
             % and the vertices in the middles of the edges on the surface,
-            % for the caller to move onto a curved one: their indices on
+            % for the caller to move onto a curved one: their indices (on)
             % and the corners at the ends of each such edge (rows of ends).
             % onSurface (one logical per corner) narrows them to the edges
             % with both ends marked.
@@ -384,7 +384,7 @@ classdef Geometry
         end
 
         function [V, T] = cubedCylinder(nc, m, nz, a, radii)
-            % Cylinder of unit radius and unit height along z, centred at the
+            % Cylinder of unit radius and unit height along z, centered at the
             % origin, filled with tetrahedra: the disk of the equator of
             % cubedBall (a square core of half side a with nc cells along
             % each side, and four blocks of m layers of cells between its
@@ -392,7 +392,7 @@ classdef Geometry
             % stacked in nz layers. The cells are split by hexTetrahedra; in
             % each block the direction along the side follows its global
             % axis, the second one z and the third points outwards, so the
-            % faces of all neighbouring cells match. The tetrahedra are
+            % faces of all neighboring cells match. The tetrahedra are
             % turned to a positive volume.
             %
             % With radii = [r1 r2] the radius changes linearly from r1 at
@@ -439,9 +439,9 @@ classdef Geometry
             V(:, 1:2) = V(:, 1:2).*(radii(1) + (radii(2) - radii(1))*(V(:, 3) + 0.5));
             T = phx.internal.Geometry.hexTetrahedra(vertcat(H{:}));
 
-            % The points the core and the blocks share merged, the end layer
-            % of a sharp cone into one, and the tetrahedra that lost a corner
-            % so dropped
+            % Merge the points that the core and the blocks share, and the
+            % end layer of a sharp cone into one point; drop the tetrahedra
+            % that lost a corner by that
             [V, ~, map] = uniquetol(V, 1e-12, "ByRows", true, "DataScale", 1);
             T = phx.internal.Geometry.orientTetrahedra(V, map(T));
         end
@@ -450,12 +450,12 @@ classdef Geometry
             % Closed triangle mesh of the surface of revolution about z of
             % a profile of [r z] points, from the axis back to the axis, or a
             % closed loop (its last point the first) for a hollow solid,
-            % counter-clockwise in the (r, z) plane, so that the solid lies
+            % counterclockwise in the (r, z) plane, so that the solid lies
             % on its left; its vertices spaced about evenly. Each segment of
             % the profile is cut into parts about spacing(1) long, each point
             % becomes a ring of vertices about spacing(end) apart (a point on
-            % the axis a single vertex), and neighbouring rings are joined by
-            % a band of triangles, counter-clockwise seen from outside.
+            % the axis a single vertex), and neighboring rings are joined by
+            % a band of triangles, counterclockwise seen from outside.
             along = spacing(1);
             around = spacing(end);
 
@@ -471,7 +471,7 @@ classdef Geometry
                 points = [points; part(~inner, :)]; %#ok<AGROW>
             end
 
-            % Neighbouring points, the last one joined to the first in a
+            % Neighboring points, the last one joined to the first in a
             % closed loop, but not two points on the axis
             n = numel(points(:, 1));
             pairs = [(1:n - 1)' (2:n)'];
@@ -501,7 +501,7 @@ classdef Geometry
                 V = [V; r*cos(a) r*sin(a) repmat(points(k, 2), numel(a), 1)]; %#ok<AGROW>
             end
 
-            % Bands between neighbouring rings, merged by angle
+            % Bands between neighboring rings, merged by angle
             F = zeros(0, 3);
             for p = 1:size(pairs, 1)
                 A = rings{pairs(p, 1)};
@@ -563,13 +563,13 @@ classdef Geometry
         end
 
         function [V, T] = polarTube(nr, nt, nz, bore, thickness, height)
-            % Tube wall along z, centred at the origin, filled with
+            % Tube wall along z, centered at the origin, filled with
             % tetrahedra: a polar grid of nr cells across the wall, nt around
             % it and nz along it. The bore radius changes linearly from
             % bore(1) at the bottom to bore(2) at the top, the wall keeps its
             % thickness. The cells are split by hexTetrahedra with the
             % directions around, along and outwards, the same in every cell,
-            % so neighbours share their face diagonals across the seam too. A
+            % so neighbors share their face diagonals across the seam too. A
             % bore closed at an end (radius 0) collapses its inner edge there
             % onto the axis, where the tetrahedra left without volume are
             % dropped. The tetrahedra are turned to a positive volume.
@@ -588,7 +588,7 @@ classdef Geometry
             T = phx.internal.Geometry.hexTetrahedra(H);
 
             % A closed bore merges its points on the axis; the tetrahedra
-            % that lost a corner so are dropped
+            % that lost a corner by that are dropped
             [V, ~, map] = uniquetol(V, 1e-12, "ByRows", true, "DataScale", max([bore + thickness, height]));
             T = phx.internal.Geometry.orientTetrahedra(V, map(T));
         end
@@ -642,7 +642,7 @@ classdef Geometry
             % surface points form an equiangular cubed sphere. The cells are
             % split by hexTetrahedra; in each block the two directions along
             % the face follow the global axes and the third points outwards,
-            % so the faces of all neighbouring cells match. The tetrahedra
+            % so the faces of all neighboring cells match. The tetrahedra
             % are turned to a positive volume.
             g = linspace(-1, 1, nc + 1);
             [x, y, z] = ndgrid(g, g, g);
@@ -680,11 +680,11 @@ classdef Geometry
         end
 
         function t = sectionThickness(loop)
-            % Typical thickness of a polygon (Mx2 corners, counter-clockwise,
+            % Typical thickness of a polygon (Mx2 corners, counterclockwise,
             % closed implicitly): the median of the distances that rays sent
-            % inwards from its boundary, square to it, travel before they
-            % leave it. The rays start evenly along the boundary, so each
-            % part counts by its length.
+            % inwards from its boundary, perpendicular to it, travel before
+            % they leave it. The rays start evenly along the boundary, so
+            % each part counts by its length.
             E = circshift(loop, -1) - loop;
             L = vecnorm(E, 2, 2);
             A = loop(L > 0, :);
@@ -758,7 +758,7 @@ classdef Geometry
 
         function [P, tri] = polygonTriangles(loop, h)
             % Triangles of about side h filling a polygon (Mx2 corners,
-            % counter-clockwise, closed implicitly): its boundary cut into
+            % counterclockwise, closed implicitly): its boundary cut into
             % pieces of about h between the corners that turn by more than
             % 25 degrees, which are kept, a triangular lattice of points
             % inside away from the boundary, a constrained Delaunay
@@ -779,7 +779,7 @@ classdef Geometry
             [~, distance] = phx.internal.Geometry.closestOnPolyline([B; B(1, :)], I);
             P = [B; I(distance > 0.55*h, :)];
 
-            % Smoothing: each inner point to the mean of its neighbours,
+            % Smoothing: each inner point to the mean of its neighbors,
             % unless that leaves the polygon; triangulated again after
             for pass = 1:4
                 dt = delaunayTriangulation(P, C);
@@ -808,10 +808,10 @@ classdef Geometry
             % a triangle and the triangle it is swept into, corner by
             % corner), split by the diagonals from the smallest index on
             % each of its quadrilateral faces (Dompierre et al.), so that
-            % neighbouring prisms share their face diagonals. The prism is
+            % neighboring prisms share their face diagonals. The prism is
             % renumbered so that its smallest index is the first corner,
-            % then split by the smaller index of the diagonals of the face
-            % opposite to it. The tetrahedra are not oriented.
+            % then split by the diagonal through the smaller index on the
+            % face opposite to it. The tetrahedra are not oriented.
             perm = [1 2 3 4 5 6; 2 3 1 5 6 4; 3 1 2 6 4 5; 4 6 5 1 3 2; 5 4 6 2 1 3; 6 5 4 3 2 1];
             [~, m] = min(prisms, [], 2);
             q = zeros(size(prisms));
@@ -828,7 +828,7 @@ classdef Geometry
             % P, triangles tri) revolved about z in S sectors. Each triangle
             % swept over a sector is a prism, split into three tetrahedra
             % by the diagonals from the smallest index on each of its faces
-            % (Dompierre et al.), so neighbours share their face diagonals.
+            % (Dompierre et al.), so neighbors share their face diagonals.
             % The points on the axis are one vertex for all sectors, and the
             % tetrahedra left without volume there are dropped. The
             % tetrahedra are turned to a positive volume.
@@ -901,10 +901,11 @@ classdef Geometry
             inside = votes(:) >= 2;
             cellFaces = facesPerCell(S, F, lo, h, n);
 
-            % Of each edge that crosses the surface, the inside end first,
-            % the end nearer to the crossing nearest that end snaps onto it
-            % (the nearest of several crossings at a vertex wins); an edge
-            % through a hole crosses nothing and is cut halfway
+            % Each edge that crosses the surface is turned inside end first;
+            % of its crossings, the one nearest that end counts, and the end
+            % of the edge nearer to it snaps onto it (the nearest of several
+            % crossings at a vertex wins); an edge through a hole crosses
+            % nothing and is cut halfway
             E = unique(sort([T(:, [1 2]); T(:, [1 3]); T(:, [1 4]); T(:, [2 3]); T(:, [2 4]); T(:, [3 4])], 2), "rows");
             E = E(inside(E(:, 1)) ~= inside(E(:, 2)), :);
             flip = ~inside(E(:, 1));
@@ -989,7 +990,7 @@ classdef Geometry
         %
         %   [V, F, T] = boxUV(V, F, Span) gives each face the image projected
         %   along the coordinate axis closest to its normal, unmirrored when
-        %   seen from outside. The image spans a cube of side Span centred
+        %   seen from outside. The image spans a cube of side Span centered
         %   at the origin, the same on all six sides. A vertex shared by
         %   faces projected along different axes is split, so V and F come
         %   back with the duplicated vertices and T holds one row per
@@ -999,7 +1000,7 @@ classdef Geometry
         %   the new vertices come from, so per-vertex data such as normals
         %   follow with N(idx, :).
         %
-        %   [___] = boxUV(___, Center = c) centres the cube at c (1x3).
+        %   [___] = boxUV(___, Center = c) centers the cube at c (1x3).
         %
         %   [___] = boxUV(___, Normals = FN) selects the axes by the face
         %   normals FN (one row per face) instead of the geometric normals
@@ -1098,7 +1099,7 @@ classdef Geometry
             % so that the texture reads unmirrored from outside
             T(:, 1) = 1 - T(:, 1);
 
-            % Remove degenerated faces. A face is degenerate only when two of
+            % Remove degenerate faces. A face is degenerate only when two of
             % its vertices coincide, which is what the zero-radius rings of
             % caps, poles and closed tips produce. The tolerance is relative
             % to the profile so that it stays a test of coincidence at any
@@ -1137,11 +1138,11 @@ classdef Geometry
             v0 = [Profile(:, 1)*0 Profile(:, 1:2)];
 
             % Compute segment normals. The normal at a profile point is the
-            % chord between its two neighbours - a central difference, centred
+            % chord between its two neighbors - a central difference, centered
             % on the point itself - rotated by -90 deg in the profile plane.
-            % A closed profile repeats its first point, so at
-            % the seam the neighbours are taken across it, not onto the
-            % duplicate, and the two coincident points get the same normal.
+            % A closed profile repeats its first point, so at the seam the
+            % neighbors are taken across it, not onto the duplicate, and the
+            % two coincident points get the same normal.
             nP = size(v0, 1);
             prev = [1, 1:nP - 1];
             next = [2:nP, nP];
@@ -1157,7 +1158,7 @@ classdef Geometry
             Segments = size(Profile, 1) - 1;
             t0 = [linspace(0, 1, Segments + 1)', v0(:, 1)];
 
-            % Face indexes for first part. The winding runs so that a triangle
+            % Face indices for first part. The winding runs so that a triangle
             % normal, (spine step) x (profile tangent), comes out parallel to
             % the vertex normals above, so that the shading and the collision
             % mesh both face out.
@@ -1172,17 +1173,11 @@ classdef Geometry
             nS = size(Spine, 1);
             tY = linspace(1, 0, nS);
 
-            % Main part: one cross-section per spine point. Row 1 of R is the
-            % local tangent, so the profile plane is truly perpendicular to the
-            % curve; rows 2-3 orient the profile within that plane by referencing
-            % a fixed world up-direction. Built from vectors rather than angles,
-            % the frame stays regular for a segment in any direction, including
-            % one with a world-Z component.
-            % (row-vector convention: local basis -> rows of R)
             lp = Segments + 1;
 
-            % Place a scaled, translated ring per point, and its normals
-            % through the same frame (see spineFrames)
+            % Main part: a scaled, translated ring per spine point, and its
+            % normals, in the frame of spineFrames (row-vector convention:
+            % local basis -> rows of R)
             [Tg, U, W] = phx.internal.Geometry.spineFrames(Spine);
             for i = 1:nS
                 R = [Tg(i, :); U(i, :); W(i, :)];
@@ -1228,7 +1223,7 @@ classdef Geometry
             % incoming and outgoing segment directions (a miter), so the plane
             % bisects each bend instead of leaning fully onto one segment.
             % That halves the tilt of a section at a sharp corner and stops a
-            % steeply tilted ring from crossing its neighbour and pinching the
+            % steeply tilted ring from crossing its neighbor and pinching the
             % swept tube into a blade. End points use their single adjacent
             % segment.
             %
@@ -1267,8 +1262,8 @@ classdef Geometry
         function F = capFaces(Profile)
             %capFaces Triangulate a closed profile outline into cap faces
             %
-            %   Indexes refer to the rows of Profile and the winding is
-            %   counter-clockwise in profile coordinates, which puts the face
+            %   Indices refer to the rows of Profile and the winding is
+            %   counterclockwise in profile coordinates, which puts the face
             %   normal along the local sweep tangent.
 
             F = zeros(0, 3);
@@ -1290,7 +1285,7 @@ classdef Geometry
         end
 
         function [V, N, F, T] = sphere(ASize, Segments)
-            % Main geometry: Segments meridians and a parallel at the same
+            % Main geometry: Segments meridians and parallels at the same
             % angular step, so that the cells at the equator are square
             a = linspace(-90, 90, round(Segments/2) + 1)';
             z = sind(a)*0.5;
@@ -1302,7 +1297,7 @@ classdef Geometry
         end
 
         function [V, N, F, T] = terrain(ASize, Height)
-            % Vertexes
+            % Vertices
             x = linspace(0, 1, size(Height, 2));
             y = linspace(0, 1, size(Height, 1));
             [gx, gy] = meshgrid(x, y);
@@ -1404,7 +1399,7 @@ function [item, face] = cellPairs(cellsOfItems, cellFaces)
 end
 
 function t = nearestCrossing(A, B, cells, cellFaces, S, F)
-%nearestCrossing Parameter of the crossing of each segment A->B with the faces of its cell nearest to A; NaN for none
+%nearestCrossing Parameter (0-1) of the crossing nearest to A of each segment A->B with the faces of its cell; NaN for none
     [edge, face] = cellPairs(cells, cellFaces);
     D = B(edge, :) - A(edge, :);
     v0 = S(F(face, 1), :);
@@ -1487,7 +1482,7 @@ function C = closestOnTriangleMesh(P, cells, cellFaces, S, F)
 end
 
 function bad = foldedQuadratic(V, T)
-%foldedQuadratic Kx10 tetrahedra whose Jacobian is not positive at a Gauss point of the four-point rule
+%foldedQuadratic Flags of the Kx10 tetrahedra whose Jacobian is not positive at a Gauss point of the four-point rule
     near = 0.585410196624968;
     far = 0.138196601125011;
     ends = [1 2; 2 3; 1 3; 1 4; 2 4; 3 4];

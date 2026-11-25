@@ -1,18 +1,19 @@
 classdef RevoluteJoint < phx.base.Joint
 %phx.RevoluteJoint Revolute joint (hinge, 1 DOF)
 %
-%   Revolute joint realizes a kinematic constraint with 1 degree of freedom
-%   specified as rotations around the axis. The rotation axis is the Z axis of
-%   the joint coordinate systems of both connected bodies.
+%   Revolute joint realizes a kinematic constraint with 1 degree of
+%   freedom specified as rotation about the axis. The rotation axis is the
+%   Z axis of the joint coordinate systems of both connected bodies.
 %
-%   phx.RevoluteJoint(bodyA, bodyB) creates a joint between two bodies A and B
-%   attached to their points of origin and with rotation axes aligned to axis Z
-%   of the local coordinate system of each body.
-%   Custom connection points and direction vectors of rotation axes can be set
-%   using PointA, PointB, AxisA and AxisB properties.
+%   phx.RevoluteJoint(bodyA, bodyB) creates a joint between two bodies A
+%   and B attached to their points of origin and with rotation axes aligned
+%   to axis Z of the local coordinate system of each body.
+%   Custom connection points and direction vectors of rotation axes can be
+%   set using the PointA, PointB, AxisA and AxisB properties; a roll of the
+%   coordinate systems about the axis shifts the zero of the Angle.
 %
-%   phx.RevoluteJoint(___, name, value, ...) creates a joint and sets properties
-%   values according to given name-value pairs.
+%   phx.RevoluteJoint(___, name, value, ...) creates a joint and sets property
+%   values according to the given name-value pairs.
 %
 %   The joint can be driven by a motor. The motor regulates the joint velocity
 %   to TargetVelocity as long as it needs less than MaxTorque, which is zero
@@ -21,18 +22,20 @@ classdef RevoluteJoint < phx.base.Joint
 %   MaxTorque, and TargetVelocity = 0 makes it a friction brake holding the
 %   joint until the load exceeds MaxTorque.
 %
-%   AppliedTorque adds a torque about the axis, acting on the second body and,
-%   reversed, on the first one until changed. It is independent of the motor:
-%   the two act together, so a motor can regulate against an applied load.
+%   AppliedTorque adds a torque about the axis, acting on the second body
+%   and, reversed, on the first one, until changed. It is independent of
+%   the motor: the two act together, so a motor can regulate against an
+%   applied load.
 %
 %   Limits bounds the rotation to a range [lower upper] of the Angle (rad),
 %   with hard end stops that do not bounce; their reaction is part of
 %   ForceA, TorqueA, ForceB and TorqueB. Equal limits lock the joint at that
-%   angle, and [-Inf Inf], the default, leaves it free. As Angle, the limits
-%   lie within (-pi, pi), and both are finite unless the joint is free: the
-%   rotation is bounded on both sides. A body that passes a stop by more
-%   than half the gap behind the stops within one step comes out at the
-%   other stop, so a fast joint needs that gap.
+%   angle, and [-Inf Inf], the default, leaves it free. Like the Angle they
+%   bound, the limits lie within (-pi, pi), and both are finite unless the
+%   joint is free: the rotation is bounded on both sides. A body that
+%   overshoots a stop within one step by more than half the blocked arc
+%   (2*pi minus the range) comes out at the other stop, so a fast joint
+%   needs a wide enough blocked arc.
 %
 %   The motor properties, AppliedTorque and Limits can be changed while the
 %   simulation runs or set from Simulink.
@@ -53,7 +56,7 @@ classdef RevoluteJoint < phx.base.Joint
     end
 
     properties
-        % Target motor velocity in the joint axis (rad/s)
+        % Target motor velocity about the joint axis (rad/s)
         % The sign gives the direction of rotation.
         TargetVelocity (1, 1) double = 0
 

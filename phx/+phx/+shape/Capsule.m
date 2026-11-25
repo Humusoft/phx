@@ -1,21 +1,21 @@
 classdef Capsule < phx.base.Shape
 %phx.shape.Capsule Capsule shape
 %
-%   Visual appearance is based on a geometry of revolved profile with 
-%   an adjustable level of details.
+%   Visual appearance is based on a revolved profile with an adjustable
+%   level of detail (Segments).
 %
 %   Collision shape and mass properties are modeled as an ideal capsule
-%   independent on visual details.
+%   independent of the visual details.
 %
 %   As the Shape of a phx.FlexibleBody, the capsule is filled with a mesh
 %   of tetrahedra (generateVolumetricMesh); as the Shape of a phx.SoftBody,
-%   it is covered with a mesh of evenly spaced vertices
+%   it is covered with rings of evenly spaced vertices
 %   (generateSurfaceMesh). The ElementResolution sets how fine they are.
 %
 %   phx.shape.Capsule() creates a shape with default parameters.
 %
-%   phx.shape.Capsule(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Capsule(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Body, phx.FlexibleBody, phx.SoftBody, phx.shape.Cone
 
@@ -24,19 +24,19 @@ classdef Capsule < phx.base.Shape
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
         % Capsule diameter
         Diameter (1, 1) double = 1
 
-        % Capsule height
+        % Height of the cylindrical part, without the hemispherical ends
         Height (1, 1) double = 1
 
         % Modeling axis of the capsule
         Axis {mustBeMember(Axis, ["x", "y", "z"])} = "z"
 
-        % Number of Capsule segments
+        % Number of segments around the axis
         Segments (1, 1) double = 24
 
         % Resolution of the meshes of flexible and soft bodies: the number
@@ -106,7 +106,7 @@ classdef Capsule < phx.base.Shape
         %
         %   [V, T] = generateVolumetricMesh(capsule) returns a mesh of
         %   tetrahedra that fills the capsule, as phx.FlexibleBody takes it:
-        %   its vertices V (Mx3, in the shape frame) and its quadratic
+        %   its vertices V (Nx3, in the shape frame) and its quadratic
         %   tetrahedra T (Kx10 vertex indices: the corners, of positive
         %   volume, then the vertices in the middles of the edges 12 23 13
         %   14 24 34). The cylindrical part is meshed as phx.shape.Cylinder

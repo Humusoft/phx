@@ -8,13 +8,14 @@ classdef GearJoint < phx.base.Joint
 %   of the joint coordinate systems of both connected bodies.
 %
 %   phx.GearJoint(bodyA, bodyB) creates a joint between two bodies A and B
-%   attached to their points of origin and with rotation axes aligned to axis Z
-%   of the local coordinate system of each body.
-%   Custom direction vectors of rotation axes can be set using AxisA and AxisB
-%   properties.
+%   with the rotation axes aligned to axis Z of the local coordinate system
+%   of each body.
+%   Custom direction vectors of rotation axes can be set using the AxisA
+%   and AxisB properties. Ratio and the axes are read when the simulation
+%   starts; later changes have no effect.
 %
-%   phx.GearJoint(___, name, value, ...) creates a joint and sets properties
-%   values according to given name-value pairs.
+%   phx.GearJoint(___, name, value, ...) creates a joint and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.RevoluteJoint
 
@@ -32,7 +33,10 @@ classdef GearJoint < phx.base.Joint
     end
 
     properties
-        % Gear ratio
+        % Gear ratio, Ratio = teeth of B / teeth of A
+        % The joint holds wA + Ratio*wB = 0 for the angular velocities
+        % about the two joint axes, so 1 turns the bodies in opposite
+        % senses, like meshing gears.
         Ratio (1, 1) double = 1
     end
 

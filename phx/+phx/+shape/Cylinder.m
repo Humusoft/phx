@@ -1,11 +1,11 @@
 classdef Cylinder < phx.base.Shape
 %phx.shape.Cylinder Cylinder shape
 %
-%   Visual appearance is based on a geometry of revolved profile with 
-%   an adjustable level of details.
+%   Visual appearance is based on a revolved profile with an adjustable
+%   level of detail (Segments).
 %
 %   Collision shape and mass properties are modeled as an ideal cylinder
-%   independent on visual details.
+%   independent of the visual details.
 %
 %   As the Shape of a phx.FlexibleBody, the cylinder is filled with a mesh
 %   of tetrahedra (generateVolumetricMesh); as the Shape of a phx.SoftBody,
@@ -14,8 +14,8 @@ classdef Cylinder < phx.base.Shape
 %
 %   phx.shape.Cylinder() creates a shape with default parameters.
 %
-%   phx.shape.Cylinder(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Cylinder(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Body, phx.FlexibleBody, phx.SoftBody, phx.shape.Cone
 
@@ -24,7 +24,7 @@ classdef Cylinder < phx.base.Shape
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
         % Cylinder diameter
@@ -36,7 +36,7 @@ classdef Cylinder < phx.base.Shape
         % Modeling axis of the cylinder
         Axis {mustBeMember(Axis, ["x", "y", "z"])} = "z"
 
-        % Number of cylinder segments
+        % Number of segments around the axis
         Segments (1, 1) double = 24
 
         % Resolution of the meshes of flexible and soft bodies: the number
@@ -96,19 +96,19 @@ classdef Cylinder < phx.base.Shape
         %
         %   [V, T] = generateVolumetricMesh(cylinder) returns a mesh of
         %   tetrahedra that fills the cylinder, as phx.FlexibleBody takes
-        %   it: its vertices V (Mx3, in the shape frame) and its quadratic
+        %   it: its vertices V (Nx3, in the shape frame) and its quadratic
         %   tetrahedra T (Kx10 vertex indices: the corners, of positive
         %   volume, then the vertices in the middles of the edges 12 23 13
         %   14 24 34). Its cross-section is a square core surrounded by four
         %   blocks of cells reaching the circle, stacked in layers along the
-        %   axis, about as many cells across the diameter and along the
-        %   height as ElementResolution sets; each cell is split into six
-        %   tetrahedra. The vertices in the middles of the edges on the
+        %   axis, with about as many cells across the diameter and along
+        %   the height as ElementResolution sets; each cell is split into
+        %   six tetrahedra. The vertices in the middles of the edges on the
         %   curved surface are moved onto it, so that the curved tetrahedra
         %   follow it even when they are coarse.
         %
         %   See also phx.FlexibleBody, phx.shape.Cylinder.ElementResolution,
-        %   phx.base.Shape.generateSurfaceMesh
+        %   phx.shape.Cylinder.generateSurfaceMesh
 
             r = obj.Diameter/2;
             h = obj.Height;

@@ -8,8 +8,8 @@ classdef Function < phx.base.Object
 %   custom force laws, feedback control, filters or any per-step logic to
 %   one or more bodies.
 %
-%   The supplied callback is called at every simulation step (including
-%   substeps) with the signature:
+%   The supplied callback is called at every substep of the simulation
+%   with the signature:
 %
 %       fcn(obj, parents, dt, time)
 %

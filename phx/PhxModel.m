@@ -17,14 +17,14 @@ end
 % --- S-FUNCTION CALLBACKS ---
 
 function setup(block)
-    % Create internal support class
+    % Create the backend object, or reuse the one kept in UserData
     BB = get_param(block.BlockHandle, 'UserData');
     if isempty(BB)
         BB = phx.simulink.BlockBackend;
         set_param(block.BlockHandle, 'UserData', BB);
     end
 
-    % Initialize default values of internal parameters
+    % Read the dialog parameters
     BB.Source = block.DialogPrm(1).Data;
     BB.InputRefs = phx.simulink.BlockBackend.processRefList(block.DialogPrm(2).Data);
     BB.OutputRefs = phx.simulink.BlockBackend.processRefList(block.DialogPrm(3).Data);
@@ -65,17 +65,18 @@ function setup(block)
         BB.OutputRefs = phx.simulink.BlockBackend.resolveRefs(BB.OutputRefs, iface, "output");
     end
 
-    % Setup input ports. The inputs are consumed in Update, together with the
-    % step, and never in Outputs, so the block is not a direct feedthrough: an output at
-    % time t never depends on an input at time t. Declaring that keeps a plain
-    % feedback wiring (PHX -> controller -> PHX) from raising an algebraic loop.
+    % Set up input ports. The inputs are consumed in Update, together with
+    % the step, and never in Outputs, so the block is not a direct
+    % feedthrough: an output at time t never depends on an input at time t.
+    % Declaring that keeps a plain feedback wiring (PHX -> controller -> PHX)
+    % from raising an algebraic loop.
     block.NumInputPorts = numel(BB.InputRefs);
     for i = 1:block.NumInputPorts
         phx.simulink.BlockBackend.sfInput(block, i, 'double', 'Real', 'Sample', 'Fixed', BB.InputRefs(i).Size);
         block.InputPort(i).DirectFeedthrough = false;
     end
 
-    % Setup output ports (property references + optional camera image as the last port)
+    % Set up output ports (property references + optional camera image as the last port)
     nOut = numel(BB.OutputRefs);
     block.NumOutputPorts = nOut + BB.CameraOn;
     for i = 1:nOut
@@ -112,7 +113,7 @@ function setup(block)
 end
 
 function Start(block, BB)
-    % Setup viewer
+    % Set up the viewer
     if BB.Viewer
         if isempty(BB.hF) || ~isvalid(BB.hF)
             BB.hF = uifigure;

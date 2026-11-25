@@ -15,7 +15,8 @@ classdef (Abstract) ParticleGroup < phx.base.Object
 %     RandomTint.
 %
 %   A subclass creates the group in the engine (createGroup), tells its
-%   particle radius (particleRadius) and may limit the number of particles
+%   particle radius (particleRadius) and the spacing of the lattice that
+%   fills a Shape (fillSpacing), and may limit the number of particles
 %   (checkCount).
 %
 %   See also phx.Particles, phx.Liquid, phx.base.Object
@@ -57,7 +58,8 @@ classdef (Abstract) ParticleGroup < phx.base.Object
         % Shape filled with particles on a cubic lattice of the group's
         % spacing, in the frame of the group, which sets Vertices: a
         % phx.shape.* object that can generate a mesh of tetrahedra (Box,
-        % Sphere, Cylinder, Cone, Capsule, Tube), or a cell array of its
+        % Sphere, Cylinder, Cone, Capsule, Tube, Extrusion, Revolution,
+        % Mesh), or a cell array of its
         % name and constructor arguments. It is filled again when the
         % spacing changes, until the simulation creates the group; setting
         % Vertices replaces it.
@@ -103,13 +105,13 @@ classdef (Abstract) ParticleGroup < phx.base.Object
         MarkerSize (1, 1) double {mustBePositive} = 6
 
         % Random shade variation between the particles: each is drawn in
-        % Color*(1 - rand*RandomTint), its random number kept for good
+        % Color*(1 - rand*RandomTint), with a random number it keeps
         RandomTint (1, 1) double {mustBeInRange(RandomTint, 0, 1)} = 0
     end
 
     properties (Dependent)
         % The particle centres in the frame of the group (Nx3): before a
-        % simulation where it starts from, during it the present ones (read
+        % simulation those it starts from, during it the present ones (read
         % and written in the engine), after it the last ones, from which
         % the next simulation goes on
         Vertices (:, 3) double {mustBeFinite}
@@ -135,7 +137,7 @@ classdef (Abstract) ParticleGroup < phx.base.Object
 
     properties (Dependent, Hidden)
         % The particle centres in the world frame (Nx3), as PHX 2.0 named
-        % them; deprecated: Vertices and CurrentVertices
+        % them; deprecated in favor of Vertices and CurrentVertices
         Positions (:, 3) double {mustBeFinite}
     end
 
@@ -627,8 +629,8 @@ classdef (Abstract) ParticleGroup < phx.base.Object
             % they are values), whose facets follow a curved surface within
             % about d^2/(8 r). Of the lattices centred on the bounding box
             % and those shifted by d/2 along any axes, the one whose count
-            % comes nearest the volume of the shape over d^3; a flat face
-            % then gets its outermost points d/2 inside.
+            % comes nearest the volume of the shape over d^3 is taken; a
+            % flat face then gets its outermost points d/2 inside.
             try
                 [V, T] = phx.base.ParticleGroup.linearMesh(shape);
                 if isprop(shape, "ElementResolution") && isscalar(shape.ElementResolution)

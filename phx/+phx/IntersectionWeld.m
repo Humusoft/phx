@@ -3,22 +3,22 @@ classdef IntersectionWeld < phx.base.Object
 %
 %   IntersectionWeld joins a phx.SoftBody or a phx.FlexibleBody to a
 %   phx.Body that is placed so that it overlaps the soft (or flexible)
-%   body: every vertex of the soft body that lies
-%   inside the body's shape when the simulation starts is welded to the
-%   body. The body then holds and loads the soft body like a metal insert
-%   held in rubber: joints, motors, springs and forces act on the soft body
-%   through it, and the soft body acts back on the body. The two do not
-%   collide with each other. One body may be welded into several soft
-%   bodies and so join them.
+%   body: every vertex of the soft body that lies inside the body's shape
+%   when the simulation starts is welded to the body. The body then holds
+%   and loads the soft body like a metal insert held in rubber: joints,
+%   motors, springs and forces act on the soft body through it, and the
+%   soft body acts back on the body. The two do not collide with each
+%   other. One body may be welded into several soft bodies and so join
+%   them.
 %
 %   The body should overlap at least three vertices that do not lie on one
-%   line, or it cannot pass on a turn, and it should not be much lighter
+%   line, or it cannot pass on a torque, and it should not be much lighter
 %   than the vertices it holds.
 %
 %   phx.IntersectionWeld(softBody, body) welds body into softBody.
 %
-%   phx.IntersectionWeld(___, Name, Value, ...) sets properties values
-%   according to given name-value pairs.
+%   phx.IntersectionWeld(___, Name, Value, ...) sets property values
+%   according to the given name-value pairs.
 %
 %   See also phx.SoftBody, phx.FlexibleBody, phx.FixedJoint
 

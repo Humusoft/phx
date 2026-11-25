@@ -1,16 +1,15 @@
 classdef Camera < phx.base.Object
 %phx.Camera Camera following bodies of the scene
 %
-%   Camera object allows you to attach camera position and target to
-%   selected bodies.
+%   Camera attaches the camera position and target of a view to two
+%   bodies.
 %
-%   phx.Camera(bodyA, bodyB) creates a Camera looking from body A to body B
-%   respecting their points of origins.
-%   Custom offset to both points of origin can be set using the PointA and
-%   PointB properties.
+%   phx.Camera(bodyA, bodyB) creates a camera looking from the origin of
+%   bodyA at the origin of bodyB. PointA and PointB move the two points in
+%   the local frames of the bodies.
 %
-%   phx.Camera(___, name, value, ...) creates a Camera and sets properties values
-%   according to given name-value pairs.
+%   phx.Camera(___, name, value, ...) creates a camera and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.extra.Viewer, phx.Trace
 
@@ -28,10 +27,10 @@ classdef Camera < phx.base.Object
     end
 
     properties
-        % Connecting point in the local space of the first body
+        % Camera position in the local frame of the first body
         PointA (1, 3) double = [0 0 0]
 
-        % Connecting point in the local space of the second body
+        % Camera target in the local frame of the second body
         PointB (1, 3) double = [0 0 0]
 
         % Time the camera lags behind the tracked pose in seconds
@@ -69,7 +68,7 @@ classdef Camera < phx.base.Object
             % attached to the parents
             try
                 if ParentA == ParentB
-                    addChild(ParentA, obj); % two same bodies would cause a warning
+                    addChild(ParentA, obj); % the same body twice would cause a warning
                     obj.Parents = {ParentA ParentB};
                 else
                     obj.Parents = addChild([ParentA ParentB], obj);
@@ -95,7 +94,7 @@ classdef Camera < phx.base.Object
                 rethrow(err);
             end
 
-            % Create graphics objects
+            % Start at the tracked pose
             obj.Viewer.CameraPosition = phx.internal.transformPoint(obj.Parents{1}.Matrix, obj.PointA);
             phx.Camera.updateView({obj}, 0.01);
         end

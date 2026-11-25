@@ -4,8 +4,10 @@ classdef Extrusion < phx.base.Shape
 %   Visual appearance is based on a geometry of a profile extruded along a
 %   spine curve.
 %
-%   Collision shape can be based on convex or concave envelope and mass
-%   properties are calculated from the actual triangular mesh.
+%   The collision shape is selected by the Envelope property: the convex
+%   hull or the concave triangle mesh. The volume and its moments (the
+%   mass properties at the density of the body) are calculated from the
+%   actual triangle mesh.
 %
 %   As the Shape of a phx.FlexibleBody, the extrusion is filled with a mesh
 %   of tetrahedra (generateVolumetricMesh): its profile meshed with
@@ -15,8 +17,8 @@ classdef Extrusion < phx.base.Shape
 %
 %   phx.shape.Extrusion() creates a shape with default parameters.
 %
-%   phx.shape.Extrusion(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Extrusion(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Body, phx.FlexibleBody, phx.SoftBody, phx.shape.Revolution
 
@@ -25,25 +27,23 @@ classdef Extrusion < phx.base.Shape
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
-        % Extrusion spine
-        % Matrix Nx3 where each row represents one point of the 3D spine curve
+        % Extrusion spine: matrix Nx3 where each row represents one point
+        % of the 3D spine curve
         Spine (:, 3)
 
-        % Extrusion profile
-        % Matrix Mx2 where each row represent one point of the 2D profile
-        % curve. The curve is closed automatically when the first and the last
-        % point differ, and reversed when it runs clockwise, so neither the
-        % closing point nor the direction is the caller's concern. It must not
-        % intersect itself, and an open outline is not supported - use
-        % phx.shape.Mesh for a shell with no volume.
+        % Extrusion profile: matrix Mx2 where each row represents one point
+        % of the 2D profile curve. The curve is closed automatically when
+        % the first and the last point differ, and reversed when it runs
+        % clockwise, so neither the closing point nor the direction is the
+        % caller's concern. It must not intersect itself; for an open sheet
+        % with no volume use phx.shape.Mesh.
         Profile (:, 2) double
 
-        % Profile scale
-        % Can be 2-elements vector or matrix Nx2 with custom 2D scale
-        % defined for each point of the spine.
+        % Profile scale: a 1x2 vector, or an Nx2 matrix with a scale for
+        % each point of the spine
         Scale (:, 2) = [1 1]
 
         % Modeling axis of the extrusion
@@ -75,13 +75,11 @@ classdef Extrusion < phx.base.Shape
         end
 
         function obj = set.Profile(obj, value)
-            % An open outline has no inside, so it has neither a volume to take
-            % the mass from nor a side to face; close it and keep the shape a
-            % solid. Use phx.shape.Mesh for an open shell. An outline written
-            % as cos/sin over linspace(0, 2*pi, n) misses closure by rounding
-            % alone - sin(2*pi) is 2e-16, not 0 - so snap a gap that small
-            % shut instead of appending a point next to the last one, which
-            % would only leave a sliver behind.
+            % Close an open outline so that the shape stays a solid
+            % (phx.shape.Mesh makes open shells). A gap of rounding size
+            % only, as cos/sin over linspace(0, 2*pi, n) leaves (sin(2*pi)
+            % is 2e-16), is snapped shut rather than closed by an extra
+            % point, which would leave a sliver.
             if size(value, 1) > 1
                 gap = norm(value(1, :) - value(end, :));
                 if gap > 1e-9*max(max(value, [], 1) - min(value, [], 1))
@@ -122,7 +120,7 @@ classdef Extrusion < phx.base.Shape
         %
         %   [V, T] = generateVolumetricMesh(extrusion) returns a mesh of
         %   tetrahedra that fills the extrusion, as phx.FlexibleBody takes
-        %   it: its vertices V (Mx3, in the shape frame) and its quadratic
+        %   it: its vertices V (Nx3, in the shape frame) and its quadratic
         %   tetrahedra T (Kx10 vertex indices: the corners, of positive
         %   volume, then the vertices in the middles of the edges 12 23 13
         %   14 24 34). The profile is filled with triangles as
@@ -136,7 +134,8 @@ classdef Extrusion < phx.base.Shape
         %   that bends more sharply than the profile is wide folds the
         %   extrusion over itself, which is an error.
         %
-        %   See also phx.FlexibleBody, phx.shape.Extrusion.ElementResolution
+        %   See also phx.FlexibleBody, phx.shape.Extrusion.ElementResolution,
+        %   phx.base.Shape.generateSurfaceMesh
 
             [spine, scale] = obj.meshSpine;
             profile = obj.Profile;
@@ -157,8 +156,8 @@ classdef Extrusion < phx.base.Shape
             np = size(P, 1);
 
             % Layers along the spine at arc lengths about h apart, or as
-            % many as given, at least one between sharp bends, which keep
-            % theirs
+            % many as given: one at every sharp bend (over 25 degrees) and
+            % at least one between two bends
             s = [0; cumsum(vecnorm(diff(spine), 2, 2))];
             d = diff(spine);
             cosine = dot(d(1:end - 1, :), d(2:end, :), 2)./(vecnorm(d(1:end - 1, :), 2, 2).*vecnorm(d(2:end, :), 2, 2));
@@ -199,9 +198,9 @@ classdef Extrusion < phx.base.Shape
             % Quadratic: the middles of the edges halfway in the profile
             % coordinates and the arc length, those along the outline of
             % the profile moved onto it, then placed on the rings like the
-            % corners. Each tetrahedron is so the image of a straight one in
-            % these coordinates, also where a zero scale collapses its
-            % corners; the nodes that coincide there are merged after.
+            % corners. Each tetrahedron is thus the image of a straight one
+            % in these coordinates, also where a zero scale collapses its
+            % corners; the nodes that coincide there are merged afterwards.
             outline = sort(freeBoundary(triangulation(tri, P)), 2);
             corners = size(Q, 1);
             point = mod((1:corners)' - 1, np) + 1;

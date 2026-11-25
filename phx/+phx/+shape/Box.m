@@ -3,7 +3,7 @@ classdef Box < phx.base.Shape
 %
 %   Visual appearance is based on a simple triangular mesh.
 %
-%   Collision shape and mass properties are modeled as an ideal block.
+%   Collision shape and mass properties are modeled as an ideal box.
 %
 %   As the Shape of a phx.FlexibleBody, the box is filled with a mesh of
 %   tetrahedra (generateVolumetricMesh); as the Shape of a phx.SoftBody, it
@@ -12,8 +12,8 @@ classdef Box < phx.base.Shape
 %
 %   phx.shape.Box() creates a shape with default parameters.
 %
-%   phx.shape.Box(Name, Value, ...) creates a shape and sets properties
-%   values according to given name-value pairs.
+%   phx.shape.Box(Name, Value, ...) creates a shape and sets property
+%   values according to the given name-value pairs.
 %
 %   See also phx.Body, phx.FlexibleBody, phx.shape.Sphere
 
@@ -22,7 +22,7 @@ classdef Box < phx.base.Shape
 %   Licensed under the PHX Preview License v1.0; see LICENSE and NOTICE.
 %   ^..^
 
-%#ok<*INUSD> OK to see the full list of arguments for callbacks
+%#ok<*INUSD> interface methods keep their full argument lists
 
     properties
         % Box size (X Y Z)
@@ -89,7 +89,7 @@ classdef Box < phx.base.Shape
         %generateVolumetricMesh Returns a mesh of tetrahedra that fills the box.
         %
         %   [V, T] = generateVolumetricMesh(box) returns a mesh of
-        %   tetrahedra that fills the box: its vertices V (Mx3, in the shape
+        %   tetrahedra that fills the box: its vertices V (Nx3, in the shape
         %   frame) and its tetrahedra T (Kx4 vertex indices, of positive
         %   volume). The box is cut into a grid of ElementDivisions cells,
         %   which ElementResolution sets; each cell is split into six

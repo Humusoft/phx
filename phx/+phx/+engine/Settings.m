@@ -33,7 +33,9 @@ classdef Settings
 %   together, directly, in every iteration; the iterations serve the
 %   contacts, the end stops and the other joints, and what the joints share
 %   with them. A group of 128 or more joints and contacts is split up and
-%   solved by iterations alone. A tolerance is the largest change of a body's velocity that one joint
+%   solved by iterations alone.
+%
+%   A tolerance is the largest change of a body's velocity that one joint
 %   or contact may still make in an iteration, as a fraction of that body's
 %   velocity; it is the quantity that getDiagnosticReport of phx.Simulation
 %   reports as JointResidual and ContactResidual.
@@ -41,8 +43,8 @@ classdef Settings
 %   Properties:
 %     JointTolerance          - Velocity tolerance of the joints
 %     ContactTolerance        - Velocity tolerance of the contacts
-%     JointIterations         - Most velocity iterations of a group of bodies held by a joint
-%     ContactIterations       - Most velocity iterations of any other group of bodies
+%     JointIterations         - Maximum velocity iterations of a group of bodies held by a joint
+%     ContactIterations       - Maximum velocity iterations of any other group of bodies
 %     PositionIterations      - Position iterations of the constraint solver per step
 %     LengthScale             - Typical size of the parts in contact, as an order of magnitude, in metres
 %     Margin                  - Rounding of convex shapes and contact distance of meshes, in metres
@@ -65,7 +67,7 @@ classdef Settings
         % Velocity tolerance of the joints: the joints of a group of bodies
         % have converged when none of them changed the velocity of one of
         % its bodies in an iteration by more than this fraction of that
-        % body's velocity (of at least |g| dt). Smaller is more accurate and
+        % body's velocity, taken as at least |g| dt. Smaller is more accurate and
         % takes more iterations; 0 runs every group with a joint to
         % JointIterations, a fixed count.
         JointTolerance (1, 1) double {mustBeNonnegative, mustBeFinite} = 1e-3
@@ -76,7 +78,7 @@ classdef Settings
         % tipping bodies drift off their course.
         ContactTolerance (1, 1) double {mustBeNonnegative, mustBeFinite} = 1e-3
 
-        % Most velocity iterations per step of a group of bodies held
+        % Maximum velocity iterations per step of a group of bodies held
         % together by a joint (and of whatever touches them); fewer once it
         % has converged. Raise it when such groups run to it without
         % meeting their tolerance (JointIslandsAtCap of the diagnostics, a
@@ -86,7 +88,7 @@ classdef Settings
         % ContactIterations.
         JointIterations (1, 1) double {mustBeInteger, mustBeInRange(JointIterations, 0, 255)} = 50
 
-        % Most velocity iterations per step of a group of bodies without a
+        % Maximum velocity iterations per step of a group of bodies without a
         % joint (contacts, springs, ropes); fewer once it has converged.
         % Heaps rarely converge and run to it, so it sets their cost.
         ContactIterations (1, 1) double {mustBeInteger, mustBePositive} = 20
@@ -136,8 +138,8 @@ classdef Settings
     properties (Dependent)
         % Rounding radius, in metres, of boxes, cylinders, cones (also those
         % of a Revolution with Envelope "cones") and convex hulls, taken
-        % inside the shape (it keeps its size) and limited by
-        % its dimensions; also the distance at which concave meshes begin to
+        % inside the shape (it keeps its size) and limited by its
+        % dimensions; also the distance at which concave meshes begin to
         % touch each other. In automatic mode 4 % of LengthScale.
         Margin (1, 1) double {mustBeNonnegative}
 

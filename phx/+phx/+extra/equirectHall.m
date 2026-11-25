@@ -1,10 +1,11 @@
 function [rgb, surface] = equirectHall(varargin)
-%phx.extra.equirectHall Soft white cylindrical room with corner AO and wall text
-%   [RGB, SURFACE] = EQUIRECTHALL(Name,Value,...) renders the inside
-%   of a white cylindrical room (wall + floor + ceiling) into an
-%   equirectangular (sphere-mappable) image. The wall height is adjustable,
-%   soft ambient-occlusion shading darkens the floor/ceiling corners, and an
-%   optional text string is drawn on the wall using a built-in 5x7 font.
+%phx.extra.equirectHall White cylindrical room with corner AO and wall text
+%   [RGB, SURFACE] = phx.extra.equirectHall(Name,Value,...) renders the
+%   inside of a white cylindrical room (wall + floor + ceiling) into an
+%   equirectangular (sphere-mappable) image. The wall height is
+%   adjustable, soft ambient-occlusion shading darkens the floor/ceiling
+%   corners, and an optional text string is drawn on the wall using a
+%   built-in 5x7 font.
 %
 %   Built from the 3-D view direction, so it is seamless across 0/360 deg
 %   and has no pole distortion (straight up/down = ceiling/floor centre).
@@ -13,11 +14,11 @@ function [rgb, surface] = equirectHall(varargin)
 %     'Width','Height'                          (default 1024, Width/2)
 %     'Radius'      cylinder radius (world)       (default 4)
 %     'WallHeight'  wall height (world)           (default 3)
-%     'EyeHeight'   observer height (0..WallHeight)(default 1.5)
-%     'WallColor'   wall grey 0..1                (default 0.92)
-%     'FloorColor'  floor grey 0..1              (default 0.86)
-%     'CeilingColor'ceiling grey 0..1            (default 0.95)
-%     'AOStrength'  corner shadow strength 0..1   (default 0.40)
+%     'EyeHeight'   observer height, 0..WallHeight (default 1.5)
+%     'WallColor'   wall grey 0..1                (default 0.86)
+%     'FloorColor'  floor grey 0..1               (default 0.80)
+%     'CeilingColor' ceiling grey 0..1            (default 0.95)
+%     'AOStrength'  corner shadow strength 0..1   (default 0.35)
 %     'AOSize'      corner shadow size (fraction) (default 0.20)
 %     'Text'        string, or cell of strings    (default '')
 %                   placed evenly around the wall
@@ -32,7 +33,8 @@ function [rgb, surface] = equirectHall(varargin)
 %   With no output arguments a figure compares the flat map with a sphere.
 %
 %   Example:
-%     rgb = cylindricalRoomMap('Text','GALLERY 01','WallHeight',4); imshow(rgb);
+%     rgb = phx.extra.equirectHall('Text','GALLERY 01','WallHeight',4);
+%     imshow(rgb);
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 %   SPDX-License-Identifier: LicenseRef-PHX-Preview-1.0

@@ -3,7 +3,7 @@ function bodies = scatter(varargin)
 %
 %   bodies = phx.assembly.scatter(shape, n) creates n dynamic bodies with
 %   the given shape at uniformly random positions in the current axes and
-%   returns them as a 1-by-n phx.Body array. Like with phx.Body, a target
+%   returns them as a 1-by-n phx.Body array. As with phx.Body, a target
 %   axes to draw into may be passed as an optional first argument:
 %   phx.assembly.scatter(ax, shape, n, ___), where an empty target ([])
 %   creates the bodies without graphics. The shape is either a cell
@@ -136,7 +136,8 @@ function bodies = build(ax, shape, n, Options)
         if ~isempty(colors)
             bodies(i).Color = colors(i, :);
         end
-        % Shade every body on top of the color it ended up with (no draw when off)
+        % Shade every body on top of the color it ended up with (no
+        % random number is drawn when the tint is off)
         if Options.RandomTint > 0
             bodies(i).Color = bodies(i).Color*(1 - rand*Options.RandomTint);
         end

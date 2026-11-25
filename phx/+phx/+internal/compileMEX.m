@@ -44,7 +44,7 @@ function files = compileMEX(names)
 
     % The sources use the C API, but on macOS mex links .cpp files with the
     % C++ API exports as well and the Xcode linker fails on the missing
-    % _mexCreateMexFunction & co., so drop those exports
+    % _mexCreateMexFunction and related symbols, so drop those exports
     extra = {};
     if ismac
         extra = {'LINKEXPORTCPP='};

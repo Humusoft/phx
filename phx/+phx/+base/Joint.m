@@ -9,6 +9,7 @@ classdef Joint < phx.base.Object
 %     local space of the respective body, together with the PointA, PointB,
 %     AxisA, AxisB, EulerAnglesA, EulerAnglesB, AxisAngleA and AxisAngleB
 %     helpers that read and write parts of them;
+%   - the joint coordinates Angle and Distance;
 %   - the reaction force and torque feedback ForceA, TorqueA, ForceB and
 %     TorqueB;
 %   - the MutualCollisions switch.
@@ -36,40 +37,44 @@ classdef Joint < phx.base.Object
         % Enable mutual collisions of connected bodies
         MutualCollisions (1, 1) logical = false
 
-        % Transformation matrix relative to the first body
+        % Joint coordinate system in the local space of body A (4x4)
         TransformA (4, 4) double = eye(4)
 
-        % Transformation matrix relative to the second body
+        % Joint coordinate system in the local space of body B (4x4)
         TransformB (4, 4) double = eye(4)
     end
 
     properties (Dependent)
-        % Position of the connecting point in the local space of the first body
+        % Position of the connecting point in the local space of body A
         PointA (1, 3) double
 
-        % Position of the connecting point in the local space of the second body
+        % Position of the connecting point in the local space of body B
         PointB (1, 3) double
 
-        % Normalized direction of the joint axis in the local space of the first body
-        % It only explicitly sets the direction of the Z axis of TransformA,
-        % but does not guarantee the overall alignment of both bodies.
+        % Normalized direction of the joint axis in the local space of body A
+        % Setting it turns TransformA so that its Z axis points this way;
+        % the X and Y axes of the two joint frames are not aligned by it.
         AxisA (1, 3) double
 
-        % Normalized direction of the joint axis in the local space of the second body
-        % It only explicitly sets the direction of the Z axis of TransformB,
-        % but does not guarantee the overall alignment of both bodies.
+        % Normalized direction of the joint axis in the local space of body B
+        % Setting it turns TransformB so that its Z axis points this way;
+        % the X and Y axes of the two joint frames are not aligned by it.
         AxisB (1, 3) double
 
-        % Rotation of the connecting point of the first body (Euler angles in z->y->x order)
+        % Orientation of the joint coordinate system on body A (Euler
+        % angles in z->y->x order)
         EulerAnglesA (1, 3) double
 
-        % Rotation of the connecting point of the second body (Euler angles in z->y->x order)
+        % Orientation of the joint coordinate system on body B (Euler
+        % angles in z->y->x order)
         EulerAnglesB (1, 3) double
 
-        % Rotation of the connecting point of the first body (axis and angle)
+        % Orientation of the joint coordinate system on body A (axis and
+        % angle)
         AxisAngleA (1, 4) double
-        
-        % Rotation of the connecting point of the second body (axis and angle)
+
+        % Orientation of the joint coordinate system on body B (axis and
+        % angle)
         AxisAngleB (1, 4) double
     end
 

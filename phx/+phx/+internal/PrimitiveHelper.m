@@ -32,8 +32,8 @@ classdef PrimitiveHelper < handle
         end
 
         function value = get.Color(obj)
-            % A primitive drawn in other colors than its own (a colormap,
-            % the shaded points of phx.Particles) keeps its color aside
+            % A primitive drawn in colors other than its own (a colormap,
+            % the shaded points of phx.Particles) keeps its own color aside
             value = getappdata(obj.Primitive, 'phxBaseColor');
             if ~isempty(value)
                 return
@@ -64,9 +64,9 @@ classdef PrimitiveHelper < handle
                 case {'trianglestrip', 'linestrip'}
                     switch obj.Primitive.ColorType
                         case 'texturemapped'
-                            % skip
+                            % a texture gives the colors
                         case 'truecoloralpha'
-                            % keep the transparency, change the color only
+                            % keep the alpha, change the color only
                             alpha = obj.Primitive.ColorData(4, 1);
                             obj.Primitive.ColorData = [uint8(value'*255); alpha];
                         otherwise
@@ -94,7 +94,7 @@ classdef PrimitiveHelper < handle
         end
 
         function releaseColor(obj)
-        %releaseColor Draws the primitive in the color kept by holdColor again.
+        %releaseColor Draws the primitive again in the color kept by holdColor.
             if isappdata(obj.Primitive, 'phxBaseColor')
                 color = getappdata(obj.Primitive, 'phxBaseColor');
                 rmappdata(obj.Primitive, 'phxBaseColor');
