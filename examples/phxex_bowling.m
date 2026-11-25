@@ -2,7 +2,7 @@ function out = phxex_bowling(Options)
 % PHXEX_BOWLING One visible bowling throw, then a headless map of throws
 %
 % A regulation lane, a 6.8 kg ball and ten pins. The demo runs the same scene
-% twice over, in two different roles:
+% in two different roles:
 %
 %   1. One throw is simulated with rendering, so the roll, the hook and the
 %      pin action can be watched.
@@ -12,14 +12,16 @@ function out = phxex_bowling(Options)
 %      finishes, coloured by the number of pins it knocked down. The result is
 %      a fan of trajectories over the lane: a map of what the release
 %      parameters are worth.
+%   3. A good release from the map is thrown once more with rendering.
 %
-% The hook is not scripted. The lane is built from segments with decreasing
+% The hook is not scripted. The lane is built from segments with increasing
 % friction (an oil pattern: slick at the front, dry at the back) and the ball
 % is released with side roll, so the sideways friction force bends the path
 % on its own.
 %
 % Input Arguments:
-%     Throws  - number of headless throws in the map (default 100)
+%     Throws  - number of headless throws in the map, rounded to a square
+%               grid (default 100)
 %     Aim     - release positions across the lane, [min max] (default [-0.1 0.55])
 %     Revs    - side roll of the ball in rad/s, [min max] (default [0 14])
 %     Speed   - release speed in m/s (default 8)
@@ -58,15 +60,12 @@ function out = phxex_bowling(Options)
     cmap = turbo(11);
 
     % --- Part 1: one throw, rendered ------------------------------------
-    % Plenty of side roll, so the path bends visibly - but it hooks straight
-    % across the pocket, clips the corner and leaves eight pins standing
+    % Plenty of side roll, so the path bends visibly
     renderedThrow(sim, scene, L, ax, cmap, 0.18, 14, Options.Speed, viewer, ...
         "One throw, with side roll...");
 
     % --- Part 2: the same scene as a solver -----------------------------
-    % A grid of releases stepped without rendering. The bodies themselves are
-    % never redrawn; the only thing that appears is one line per finished
-    % throw, coloured by its result.
+    % A grid of releases stepped without rendering
 
     n = round(sqrt(Options.Throws));
     aims = linspace(Options.Aim(1), Options.Aim(2), n);
@@ -102,7 +101,7 @@ function out = phxex_bowling(Options)
     resetScene(scene, L, mean(aims), 0, Options.Speed);
     sim.step(0.05, 5);
 
-    % --- Part 3: the release the map found, thrown for real --------------
+    % --- Part 3: a good release of the default map, thrown for real ----
     best = renderedThrow(sim, scene, L, ax, cmap, 0.435, 10.2, Options.Speed, ...
         viewer, "And the line the map found...");
     viewer.displayText(sprintf("%d throws, %d pins", n*n, best.pins));
@@ -128,7 +127,7 @@ function out = phxex_bowling(Options)
     plot([0 L.xHead + L.deck], L.width/2*[-1 -1], "k-", "LineWidth", 1);
     xlim([0 L.xHead + L.deck]); ylim(0.62*[-1 1]);
     xlabel("distance down the lane [m]"); ylabel("across [m]");
-    title(sprintf("%d headless throws, coloured by pins down (grey = off the lane)", n*n));
+    title(sprintf("%d headless throws, coloured by pins down", n*n));
 
     % Bottom tile: the same results as a map over the release parameters
     nexttile;
@@ -195,7 +194,7 @@ end
 % ========================================================================
 function r = renderedThrow(sim, scene, L, ax, cmap, aim, sideRoll, speed, viewer, caption)
 % One throw with rendering, its path left behind as a thick line so that the
-% two watched throws stand out among the hundred computed ones
+% two watched throws stand out among the computed ones
 
     viewer.displayText(caption);
     trace = phx.Trace(scene.ball, "TracePoints", 400, "Overlay", true, "Color", [1 0.85 0.2]);

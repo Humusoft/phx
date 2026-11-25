@@ -18,8 +18,8 @@ function phxex_validate(dts, showGraphs)
 %
 %   phxex_validate([0.010 0.005 0.001])   % choose your own step sizes (s)
 %
-% The point is to show that PHX reproduces known physics, not just plausible
-% looking motion.
+% The point is to show that PHX reproduces known physics, not just
+% plausible-looking motion.
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -104,8 +104,8 @@ function [R, P] = caseOscillator(dts)
 
     Tmeas = zeros(size(dts)); drift = zeros(size(dts)); data = cell(size(dts));
     for i = 1:numel(dts)
-        % Anchor sits off to the side so the swinging bob never hits it; the
-        % rest length places the equilibrium at the origin -> F = -k*x.
+        % The anchor sits 2 m away along x, out of reach of the oscillating
+        % bob; the free length places the equilibrium at the origin -> F = -k*x.
         anchor = phx.Body([], "Type", "static", "Position", [x0 0 0], ...
             "Shape", {"Sphere", "Diameter", 0.2});
         bob = phx.Body([], "Position", [A 0 0], "Mass", m, ...
@@ -205,8 +205,8 @@ function [R, P] = caseCollision(dts)
 % Head-on collision of two spheres in a gravity-free world. Whatever the
 % contact does, total momentum must be conserved (Newton's third law), so the
 % center-of-mass velocity vcm = (m1*v1 + m2*v2)/(m1 + m2) stays constant
-% before, during and after the impact. This holds for any restitution, which
-% is why it is a robust engine check rather than assuming a specific bounce.
+% before, during and after the impact. This holds for any restitution, so
+% the check does not depend on a particular bounce.
 
     m1 = 1; m2 = 2; v1 = 2; p0 = m1*v1; M = m1 + m2; vcm = p0/M;
 

@@ -38,8 +38,8 @@ function phxex_walker(freq, duty)
     bx = [0.60 0.40 0.08];      % chassis size
     lx = 0.25;                  % hip offset along the body
     ly = 0.20;                  % half track
-    Tmax = 5;                   % motor torque, N*m, near the robot weight so
-                                % that a leg yields instead of fighting the others
+    Tmax = 5;                   % motor torque limit, N*m, low enough that a
+                                % leg yields instead of fighting the others
     hip = [lx ly; lx -ly; -lx ly; -lx -ly];     % legs FL FR RL RR
 
     % Gait, all lengths in the frame of the hip the leg belongs to
@@ -50,7 +50,7 @@ function phxex_walker(freq, duty)
         "Lift", 0.08, ...           % how high the foot clears in swing
         "Duty", duty, ...
         "Freq", freq, ...
-        "Phase", [0 0.5 0.75 0.25], ... % crawl sequence LF-RH-RF-LH
+        "Phase", [0 0.5 0.75 0.25], ... % crawl sequence FL-RL-FR-RR
         "Kp", 40, ...               % joint servo gain, rad/s per rad
         "Vmax", 25);                % joint servo velocity limit, rad/s
 
@@ -101,7 +101,7 @@ function phxex_walker(freq, duty)
     sim = phx.Simulation;
     x0 = chassis.Position(1);
     for frame = 1:round(duration/dt)
-        sim.step(dt, 10);       % 2 ms substeps
+        sim.step(dt, 10);       % 1 ms substeps
         travel = chassis.Position(1) - x0;
         viewer.displayText(sprintf("%4.1f s   %+.2f m   %+.2f m/s", ...
             sim.Time, travel, travel/sim.Time));

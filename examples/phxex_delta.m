@@ -12,7 +12,7 @@ function phxex_delta(opts)
 % set squarely on top of them.
 %
 % A phx.Function turns the path into arm angles by inverse kinematics,
-% drives the motors by velocity with a position feedback, and works the
+% drives the motors by velocity with position feedback, and works the
 % suction cup under the plate. The cup holds a block by a force, not by a
 % joint: the vacuum pulls the block against the cup, and only friction
 % keeps it from sliding sideways.
@@ -35,13 +35,13 @@ function phxex_delta(opts)
     end
 
     geo.z0   = 1.05;                 % height of the motor axes (m)
-    geo.Rb   = 0.2;                  % radius of the motor axes (m)
-    geo.Re   = 0.06;                 % radius of the plate pins (m)
+    geo.Rb   = 0.2;                  % distance of the motor axes from the centre (m)
+    geo.Re   = 0.06;                 % distance of the plate pins from the plate centre (m)
     geo.L1   = 0.35;                 % upper arm (m)
     geo.L2   = 0.8;                  % rod (m)
     geo.s    = 0.1;                  % rod spacing of a parallelogram (m)
     geo.phi  = [0 2/3 4/3]*pi;       % arm azimuths
-    geo.cupH = 0.04;                 % suction cup below the plate (m)
+    geo.cupH = 0.04;                 % height of the suction cup under the plate (m)
     maxTorque = 40;                  % motor torque limit (N*m)
     vac.force = 30e3*pi*0.01^2;      % 30 kPa on a 20 mm cup (N)
     vac.reach = [0.025 0.003];       % seal holds within this offset and gap (m)

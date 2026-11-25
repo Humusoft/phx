@@ -20,7 +20,7 @@ function phxex_terrain
     % Create a static body representing the terrain
     phx.Body(ax, "Type", "static", "Position", [0 0 0], "Shape", trn);
     
-    % Define color matrix for PHX logo
+    % Define colour matrix for the PHX logo
     phxc = ones(16, 20);
     phxc(2:15, [1:6 8:13 15:20]) = 0;
     phxc(10:15, [4:6 10:11 17:18]) = 1;
@@ -35,15 +35,13 @@ function phxex_terrain
     for x = -19:2:19
         for y = -15:2:15
             i = i + 1;
-            shp.Color = phxc(i)*0.8 + 0.2; %mod(i, 2)*0.8 + 0.2;
+            shp.Color = phxc(i)*0.8 + 0.2;
             balls(i) = phx.Body(ax, "Type", "dynamic", "Position", [x y 5 + (15 + y)/3], "Shape", shp);
         end
     end
 
-    % Add wind
+    % Try wind or a tornado: uncomment one of these
     % phx.Resistance(balls, "VelocityFactors", [0 100], "ForceVectorSize", 0.005, "EnvironmentLinearVelocity", [10 0 0]);
-
-    % Add tornado!
     % phx.Resistance(balls, "VelocityFactors", [0 100], "ForceVectorSize", 0.005, "EnvironmentAngularVelocity", [0 0 2]);
 
     % Run the simulation for a specified duration and steps

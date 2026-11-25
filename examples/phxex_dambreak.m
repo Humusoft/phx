@@ -2,12 +2,10 @@ function phxex_dambreak
 % PHXEX_DAMBREAK Water column collapsing in a tank and carrying a floating crate
 %
 % A column of water, a phx.Liquid that fills a box shape with particles,
-% collapses into a long tank, runs along its floor and surges up the far
-% wall. A light wooden crate set on top of the column falls with it, floats
-% and is carried by the flow; a heavy concrete block in the middle of the
-% tank stays on the floor, and the wave only pushes it a little. The front
-% wall of the tank collides but is not drawn, so that the water can be
-% seen.
+% collapses into a long tank. A light wooden crate is set on top of the
+% column and a heavy concrete block stands in the middle of the tank. The
+% front wall of the tank collides but is not drawn, so that the water can
+% be seen.
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -24,9 +22,7 @@ function phxex_dambreak
     phx.Liquid(ax, "Shape", {"Box", "Size", [0.2 0.4 0.4]}, "Position", [-0.5 0 0.2], ...
         "Spacing", 0.01, "SoundSpeed", 10, "Viscosity", 0.1);
 
-    % Concrete block in the middle of the tank: heavier than water, it does
-    % not float, and its friction on the floor lets the wave shift it only
-    % a little
+    % Concrete block in the middle of the tank, heavier than water
     phx.Body(ax, "Position", [0.1 0 0.1], "Friction", 0.4, ...
         "Shape", {"Box", "Size", [0.1 0.15 0.2], "Color", [0.6 0.6 0.58], "Texture", "stone", "TextureBlend", 0.3}, ...
         "Density", 2500);
@@ -36,7 +32,7 @@ function phxex_dambreak
         "Shape", {"Box", "Size", [0.1 0.1 0.06], "Color", [0.85 0.65 0.4], "Texture", "wood", "TextureBlend", 0.3}, ...
         "Density", 400);
 
-    % Simulation; contact tolerances for parts of centimetres, steps of
+    % Simulation; contact tolerances for centimetre-sized parts, steps of
     % 1 ms
     opt = phx.engine.Settings("LengthScale", 0.02, "Threads", 8);
     sim = phx.Simulation(ax, "EngineSettings", opt);

@@ -2,12 +2,11 @@ function phxex_rocket(hopHeight)
 % PHXEX_ROCKET Rocket hop: takeoff and a controlled landing with one engine
 %
 % A small rocket stands on a launch pad and has a single phx.Thruster at
-% the base of its frame. Unlike the quadcopter, all the control authority
-% comes from one engine: the throttle commands the total thrust and the
-% engine gimbal - the runtime-writable Direction property of the thruster
-% - vectors it by a few degrees to steer the attitude, exactly like a
-% real rocket (the drawn exhaust vector shows both the flame length and
-% the gimbal deflection).
+% the base of its frame. Unlike the quadcopter of phxex_drone, all the
+% control authority comes from one engine: the throttle commands the total
+% thrust and the engine gimbal - the runtime-writable Direction property of
+% the thruster - vectors it by a few degrees to steer the attitude, exactly
+% like a real rocket.
 %
 % The guidance is a cascade: a position PD loop turns the waypoint error
 % into a desired acceleration, which defines the required thrust and the
@@ -15,11 +14,11 @@ function phxex_rocket(hopHeight)
 % error into body torques; and the gimbal deflection that produces these
 % torques is computed from the engine lever arm, saturated at +-15 deg.
 %
-% The rocket performs a hop between two neighbouring platforms: it lifts
+% The rocket performs a hop between two neighboring platforms: it lifts
 % off, translates sideways and descends onto the other pad, where the
-% engine cuts off at touchdown. The report and plots show the touchdown
-% speed, the tilt, the landing offset, and the throttle and gimbal
-% histories.
+% engine cuts off just above the pad. The closing on-screen text gives
+% the landing offset and the touchdown speed, and the plots the hop
+% trajectory and the throttle and gimbal histories.
 %
 % Input Arguments:
 %     hopHeight - apex altitude of the hop (default 6)
@@ -46,7 +45,7 @@ function phxex_rocket(hopHeight)
     padBx = 5;             % landing pad center x
     padBtilt = 5;          % landing pad tilt (degrees)
 
-    % Controller gains; the attitude loop must be well faster than the
+    % Controller gains; the attitude loop must be much faster than the
     % position loop (the gimbaled rocket is non-minimum phase laterally)
     KpP = 1.0; KdP = 1.8;          % position -> acceleration
     KattP = 350; KattD = 170;      % tilt -> body torque
@@ -59,7 +58,7 @@ function phxex_rocket(hopHeight)
     [viewer, ax] = phx.extra.Viewer("clear", "DefaultCameraTarget", [padBx/2 0 3.0], ...
         "DefaultCameraPosition", [padBx/2 - 12, -8, 5], "Texture", "Nebula");
 
-    % Ground and the two neighbouring platforms
+    % Ground and the two neighboring platforms
     phx.Body(ax, "Type", "static", "Position", [padBx/2 0 -0.5], ...
         "Shape", {"Box", "Size", [4*padBx, 2*padBx, 1], "Color", [1 1 1], "Texture", "stone", "TextureBlend", 0.5});
     padA = phx.Body(ax, "Type", "static", "Position", [0 0 0.2], ...
@@ -117,7 +116,7 @@ function phxex_rocket(hopHeight)
                 wpIdx = wpIdx + 1;
             end
 
-            % Touchdown: engine cut-off
+            % Engine cut-off just above the landing pad
             if isnan(tLand) && wpIdx == size(wp, 1) && p(3) < 0.4 + hBase + 0.4
                 tLand = t;
                 vTouch = v(3);

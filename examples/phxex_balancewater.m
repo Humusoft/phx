@@ -10,9 +10,9 @@ function phxex_balancewater(Kp, Kd)
 % holds it there for a while. The water does not roll with the shell - it
 % slides inside, and every start and stop sets it sloshing, shifting the
 % weight the controller and the motors have to fight. The PD law of
-% phxex_balance plus the acceleration of the path asks for a plate tilt;
-% inverse kinematics turns that tilt into crank angles, which the motors
-% follow. The tilt follows smoothly: a jump would slam the heavy ball.
+% phxex_balance plus the acceleration of the path asks for a plate tilt
+% (see balanceLaw below); inverse kinematics turns that tilt into crank
+% angles, which the motors follow.
 %
 % Input Arguments:
 %     Kp - proportional gain on ball position error
@@ -45,7 +45,7 @@ function phxex_balancewater(Kp, Kd)
     rig = buildPlatform(ax, plateSize, maxTilt);
 
     % Hollow ball resting off-centre on the plate, its wall half see-through;
-    % a checkerboard of 8 x 4 squares shows it rolling
+    % a checkerboard texture shows it rolling
     p0 = [1.2 1.2 plateSize(3)/2 + ballR];
     ball = phx.Body(ax, "Position", p0, "Shape", {"SphereShell", "Radius", ballR, "WallThickness", wall, ...
         "Color", [1 0.5 0.2], "Material", "glossy", "Texture", "checker", ...
@@ -131,11 +131,11 @@ function balanceLaw(fcn, ball, rig, path, dt, t, Kp, Kd, kRoll, maxTilt)
 % error give the plate tilt that makes the ball follow it (the ball
 % accelerates as kRoll*sin(theta) on an incline). The tilt is given as
 % the horizontal part [nx ny] of the plate normal: the ball accelerates
-% along it. The commanded tilt follows it as a critically damped second
-% order system with the time constant tau, so that neither the tilt nor
-% its rate jumps and the heavy plate is not jerked. Each motor then
-% follows the crank angle of that tilt by velocity, with a position
-% feedback.
+% along it. The commanded tilt follows the wanted one as a critically
+% damped second-order system with the time constant tau, so that neither
+% the tilt nor its rate jumps and the heavy plate is not jerked. Each
+% motor then follows the crank angle of that tilt by velocity, with
+% position feedback.
 
     tau = 0.1;                                  % time constant of the tilt (s)
     Ks = 50;                                    % servo position feedback (1/s)
@@ -165,8 +165,9 @@ end
 function path = randomStops(start, n, aMax, rest)
 % n stops at random on the plate, each at least 1 m from the one before,
 % after a rest at the start; each move takes as long as the peak
-% acceleration aMax allows and is followed by a rest (s). The stream of
-% random numbers has a fixed seed, so every run takes the same path.
+% acceleration aMax allows and is followed by a rest of rest seconds. The
+% stream of random numbers has a fixed seed, so every run takes the same
+% path.
 
     rs = RandStream("twister", "Seed", 25);
     W = start;
@@ -221,8 +222,8 @@ function rig = buildPlatform(ax, plateSize, maxTilt)
     rig.pivot = [0 0 -plateSize(3)/2];          % tilting centre, under the plate
     rig.dir   = [1 0 0; 0 1 0];                 % crank and push point directions
     rig.a    = 1.4;                            % push points from the plate centre (m)
-    rig.r     = 0.55;                           % crank (m)
-    rig.L     = 0.9;                            % push rod (m)
+    rig.r     = 0.55;                           % crank radius (m)
+    rig.L     = 0.9;                            % push-rod length (m)
     zBase     = rig.pivot(3) - rig.L - 0.5;     % top of the base
     shaft     = 0.27;                           % motor centre to crank (m)
     frameColor = [0.3 0.32 0.36];

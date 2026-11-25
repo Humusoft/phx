@@ -15,8 +15,7 @@ function phxex_drone(wpScale)
 %
 % The drone takes off from the pad, flies a rectangle of waypoints,
 % returns and lands. A ball resting on a slim column stands in the way of
-% the first leg: the drone knocks it off and recovers from the collision.
-% Over the hill on the second leg the clearance dips, because a beam
+% the first leg. Over the hill on the second leg the clearance dips, because a beam
 % pointing down only sees terrain it is already above. The final plots
 % show the trajectories of the drone and the ball, and the altitude,
 % clearance and throttle histories.
@@ -68,7 +67,7 @@ function phxex_drone(wpScale)
         "Shape", {"Sphere", "Diameter", 6, "Color", [0.55 0.65 0.45], "Material", "matte", "Texture", "stone", "TextureBlend", 0.3});
 
     % A ball on a slim column right in the path of the first flight leg; a
-    % little rolling resistance stops it before the edge of the ground
+    % little rolling resistance brings it to rest once it is down
     zBall = 2.0;
     xyBall = [wpScale/2, -0.5];
     phx.Body(ax, "Type", "static", "Position", [xyBall, (zBall - 0.18)/2], ...
@@ -95,8 +94,7 @@ function phxex_drone(wpScale)
     end
 
     % Propellers: light bodies each held and spun by its own revolute joint, so
-    % they follow the frame without being placed by hand. Visual only - the
-    % thrust and its reaction torque come from the thrusters above.
+    % they follow the frame without being placed by hand
     shpProp = phx.shape.Mesh("Source", resdir+"drone_prop.stl", "Scale", scl, ...
         "Envelope", "box", "Color", [0.9 0.65 0.2], "Style", "flat");
     for i = 1:4
@@ -116,9 +114,9 @@ function phxex_drone(wpScale)
 
     % Exact thrust allocation: [T tauX tauY tauZ]' = A*f, inverted once here
     A = [ones(1, 4); mounts(:, 2)'; -mounts(:, 1)'; spins*kQ];
-    Ainv = inv(A);                 % precomputed once, used every substep
+    Ainv = inv(A);                 % used every substep
 
-    % Waypoints [x y height]; the height is above the ground below, not zero
+    % Waypoints [x y height]; the height is above the ground below, not above z = 0
     wp = [0 0 2.2; wpScale 0 2.2; wpScale wpScale 2.2; 0 wpScale 1.2; 0 0 2.2; 0 0 0.35];
 
     viewer.displayText("Take-off...");

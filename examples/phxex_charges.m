@@ -7,7 +7,7 @@ function phxex_charges
 %   Copyright 2026 HUMUSOFT s.r.o.
 
     % Figure setup
-    [~, ax] = phx.extra.Viewer("clear", "DefaultCameraPosition", [1, 0, 100], "Texture", "Checker"); % Set camera position and view mode
+    [~, ax] = phx.extra.Viewer("clear", "DefaultCameraPosition", [1, 0, 100], "Texture", "Checker"); % Set camera position and background texture
 
     % Physical model: an arena keeps the cubes in; its origin is lifted so
     % that the floor surface stays at z = 0.5, where the cubes rest

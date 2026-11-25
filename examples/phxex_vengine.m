@@ -1,16 +1,14 @@
 function phxex_vengine(opts)
 % PHXEX_VENGINE V-configuration multi-cylinder piston engine (slider-crank)
 %
-% A motor-driven crankshaft (phx.shape.Extrusion) on its main bearing spins a
-% bank of slider-crank cylinders: crank pin -> rod (phx.RevoluteJoint) -> wrist
-% pin (phx.CylindricalJoint) -> piston on a phx.CylindricalJoint in its bore, in
-% two banks opened by the bank angle. The block is dynamic, connected to a static pedestal by one
-% compliant phx.BushingJoint, so the demo reads the engine's vibration from the
-% block motion and the joint reaction (mount.ForceA). Cylinder count, bank angle,
-% stroke, bore and rod length are settable.
-%
-% The drive is the main bearing's motor: TargetVelocity sets the shaft
-% speed, MaxTorque paces the spin-up.
+% A motor-driven crankshaft (phx.shape.Extrusion) on its main bearing spins
+% two banks of slider-crank cylinders, opened by the bank angle: crank pin
+% -> rod (phx.RevoluteJoint) -> wrist pin (phx.CylindricalJoint) -> piston
+% on a phx.CylindricalJoint in its bore. The block is dynamic, connected to
+% a static pedestal by one compliant phx.BushingJoint, so the demo reads
+% the engine's vibration from the block motion and the joint reaction
+% (mount.ForceA). Cylinder count, bank angle, stroke, bore, rod length and
+% speed are settable.
 %
 % phxex_vengine("NumCylinders", 6, "BankAngle", 60) runs a 60-degree V6.
 %
@@ -70,8 +68,8 @@ function phxex_vengine(opts)
     dt = 1e-3; subFrame = 10;
     tEnd = 3.0;                              % spin-up + steady running
 
-    % Set once; the steady window (second half of the record) takes the
-    % spin-up to be over by then.
+    % Set once; the steady window (second half of the record) assumes the
+    % spin-up is over by then.
     drive.TargetVelocity = 2*pi*opts.Rpm/60; % target spin rate (rad/s)
     drive.MaxTorque = 3;                     % what the motor may deliver (N*m)
 
@@ -170,7 +168,7 @@ function [crank, block, mount, cat, drive] = buildScene(ax, nPair, halfV, r, L, 
     crankShape = phx.shape.Extrusion("Spine", spine, "Profile", profile, ...
         "Material", "metal", "Color", 1, "Texture", "stripes", "TextureBlend", 0.25);
     crank = phx.Body(ax, "Type", "dynamic", "Position", [0 0 zc], "Shape", crankShape);
-    crank.Collisions = false;               % visual-only shape; joints do the constraining
+    crank.Collisions = false;
     crank.Mass    = 3;                       % lumped shaft + flywheel
     crank.Inertia = [0.03 0.03 0.03];        % modest flywheel (the bearing locks the tilt DOFs)
 
@@ -189,9 +187,7 @@ function [crank, block, mount, cat, drive] = buildScene(ax, nPair, halfV, r, L, 
     drive = phx.RevoluteJoint(block, crank, "PointA", [crankLen/2, 0, zc] - blkPos, "PointB", [crankLen/2, 0, 0], ...
         "AxisA", [1 0 0], "AxisB", [1 0 0], "Visible", false);
 
-    % Engine mount: one static pedestal under the block, connected by a phx.BushingJoint
-    % whose small compliance lets the block micro-vibrate - read from
-    % block.Position and the joint reaction (mount.ForceA / mount.TorqueA).
+    % Engine mount: a static pedestal under the block and one compliant phx.BushingJoint
     pedH     = 4*bore;
     mountTop = blkPos(3) - blkT/2;
     pedestal = phx.Body(ax, "Type", "static", "Position", [0 0 mountTop - pedH/2], ...
@@ -261,9 +257,9 @@ function [crank, block, mount, cat, drive] = buildScene(ax, nPair, halfV, r, L, 
                 "AxisA", [1 0 0], "AxisB", [1 0 0], "Visible", false);
 
             % Piston in its bore: cylindrical vs the block, axis aimed along
-            % the bore u; the wrist pin keeps it from spinning about it. The
-            % piston was built with its own axis Z along the bore, so on its
-            % side the default axis already fits.
+            % the bore u; the wrist pin keeps the piston from spinning about
+            % that axis. The piston was built with its own axis Z along the
+            % bore, so on its side the default axis already fits.
             phx.CylindricalJoint(block, piston, "PointA", O - blkPos, "AxisA", u, ...
                 "PointB", [0 0 0], "Visible", false);
         end

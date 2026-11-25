@@ -1,13 +1,12 @@
 function phxex_jenga(n, s)
 % PHXEX_JENGA Simulates an interactive Jenga-like stacking game
 %
-% Double-click the mouse to pull out the brick from the stacked tower.
-% You can undo the move and the tower's status using the button in the
-% lower left corner of the window.
+% Double-click a block to pull it out of the tower. The button in the
+% lower left corner of the window undoes the last move.
 %
 % Input Arguments:
-%     n - number of blocks to stack (default: 15)
-%     s - size of the blocks in metres (default: [0.2 0.6 0.1])
+%     n - number of layers, three blocks each (default: 15)
+%     s - size of the blocks in meters (default: [0.2 0.6 0.1])
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -31,7 +30,7 @@ function phxex_jenga(n, s)
     mu = 0.04; % Friction of the blocks, low enough for a pulled block not to drag the tower along
     % Create layers with three blocks each
     for i = 1:n
-        if mod(i, 2) == 1 % Alternate between two shapes for odd/even blocks
+        if mod(i, 2) == 1 % Alternate the block orientation between odd and even layers
             shpA.Color = clr(i, :);
             sticks(i*3 - 2) = phx.Body(ax, "Position", [-s(1) 0.1*rand i*s(3)], "Shape", shpA, "UserData", [0 1 0], "OnDoubleClickFcn", @moveOut, "Friction", mu);
             sticks(i*3 - 1) = phx.Body(ax, "Position", [0 0.1*rand i*s(3)], "Shape", shpA, "UserData", [0 1 0], "OnDoubleClickFcn", @moveOut, "Friction", mu);
@@ -47,7 +46,7 @@ function phxex_jenga(n, s)
 
     % UI
     uibutton(gcf, "Text", "↺", "Position", [50, 100, 50, 50], "FontSize", 24, "ButtonPushedFcn", @goBack);
-    uialert(gcf, "Double-click on a brick to pull it out.", "Jenga", "Icon", "info");
+    uialert(gcf, "Double-click a block to pull it out.", "Jenga", "Icon", "info");
 
     % Callbacks
     function moveOut(body, event)

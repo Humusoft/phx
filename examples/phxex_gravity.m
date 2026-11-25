@@ -1,9 +1,10 @@
 function phxex_gravity(simTime, particleCount, showGraphs)
-% PHXEX_GRAVITY Simulates the motion of particles under gravity
+% PHXEX_GRAVITY Simulates particles orbiting a central star under mutual gravity
 %
 % Input Arguments:
-%     simTime - total simulation time (default is 1000)
-%     particleCount - total count of particles (default is 200)
+%     simTime - total simulation time in seconds (default is 1000)
+%     particleCount - total count of particles (default is 128)
+%     showGraphs - plot the velocity of the central star (default is true)
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -16,7 +17,7 @@ function phxex_gravity(simTime, particleCount, showGraphs)
     % Set parameters for the simulation
     particleDensity = 1e8;
     particleSize = 1;
-    rng(7); % world number
+    rng(7); % seed of the initial configuration
 
     % Clear the current figure and set up the viewer
     figure(1);
@@ -25,7 +26,7 @@ function phxex_gravity(simTime, particleCount, showGraphs)
     % Create a particle shape for the simulation
     particleShape = phx.shape.Sphere("Diameter", particleSize, "Segments", 5);
 
-    % Initialize particles with random positions and velocities
+    % Initialize particles at random positions in a ring, moving tangentially
     for i = 1:particleCount
         theta = rand*2*pi;
         r = 15 + rand*10;

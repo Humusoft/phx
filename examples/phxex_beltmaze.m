@@ -6,7 +6,7 @@ function phxex_beltmaze
 % different speeds, and a second T where they merge into a shared outfeed.
 % Nothing in the scene moves except the parcels - every belt is a static
 % box with a SurfaceVelocity, so contacts with it are solved as if its
-% surface were sliding. The colour of a belt is its speed on the turbo
+% surface were sliding. The colour of a belt is its speed on the nebula
 % colormap, and the arrow texture points along the local x axis of the
 % drive.
 %
@@ -19,7 +19,7 @@ function phxex_beltmaze
 
     % Belt segments, each built along its own +x axis so that the drive, the
     % arrows and the length all follow the same direction.
-    %       centre x    y    yaw   length  width  speed  sweep
+    %       centre x    y    yaw   length  width  speed
     segs = [ -3.50   0.00     0     7.00   3.20   1.2   % feeder, two lanes
               0.80   1.60    90     3.20   1.60   1.5   % T junction, left branch
               0.80  -1.60   -90     3.20   1.60   0.7   % T junction, right branch

@@ -15,7 +15,7 @@ function phxex_airbag(withAirbag)
 %
 % Example:
 %     phxex_airbag          % with the airbag
-%     phxex_airbag(false)   % the head meets the dashboard
+%     phxex_airbag(false)   % the same crash without the airbag
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -70,7 +70,7 @@ function phxex_airbag(withAirbag)
 
     % Lap belt from anchors behind the seat over the waist (the bottom of
     % the torso). Its retractor spring winds it in (a free length of zero),
-    % pulls the dummy into the seat and holds it back in the crash
+    % pulls the dummy into the seat and holds it back in the crash.
     phx.Rope([sled, dummy.torso, sled], "Points", [-0.85 0.3 0.45; 0.12 0 -0.05; -0.85 -0.3 0.45], ...
         "InitialLength", 0, "Stiffness", 250, "Damping", 300);
 
@@ -89,7 +89,7 @@ function phxex_airbag(withAirbag)
     % the wall
     phx.Function(sled, @(o, p, dt, t) drive(o, p, t, wallX));
 
-    % On-board camera and the head's velocity record
+    % On-board camera and the velocity records of the head and the sled
     phx.Camera(sled, sled, "PointA", [-2.4 3.5 2.4], "PointB", [-0.1 0 0.9]);
     head = phx.Logger(dummy.head, "Frequency", 500, "Parameters", "LinearVelocity");
     rideLog = phx.Logger(sled, "Frequency", 500, "Parameters", "LinearVelocity");
@@ -118,7 +118,7 @@ function phxex_airbag(withAirbag)
 end
 
 function drive(~, parents, t, wallX)
-% Pushes the sled with 2500 N from 1.5 s on, until 2 m before the wall
+% Pushes the sled with 2500 N from 1.5 s on, until its centre is 2 m from the wall
     sled = parents{1};
     if t < 1.5
         return

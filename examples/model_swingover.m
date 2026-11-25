@@ -8,7 +8,7 @@ function model_swingover
 %   (Trolley.Position(1)), so the pendulum and the wall are simulated while
 %   the trolley follows the command; the prismatic joint of the MATLAB demo
 %   is therefore left out. The swing angle (Arm.EulerAngles(2)) and the ball
-%   pose (Ball.Position) go back to Simulink as outputs.
+%   position (Ball.Position) go back to Simulink as outputs.
 %
 %   The scene is simpler than that of phxex_swingover, which walls the load
 %   into chambers: a single 0.85 m wall stands in the middle of the rail
@@ -56,7 +56,7 @@ function model_swingover
         "Shape", {"Box", "Size", [0.3 0.2 0.16], "Color", [0.85 0.5 0.15]}, ...
         "Name", "Trolley");
 
-    % Arm and ball, hinged under the trolley and starting a few degrees off
+    % Arm and ball, hinged under the trolley and starting 15 degrees off
     % vertical so that the pumping has something to grow
     beta = -15*pi/180;                      % rotation about y, ball towards +x
     dir = [-sin(beta) 0 -cos(beta)];        % from the hinge towards the ball

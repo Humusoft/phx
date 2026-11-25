@@ -6,13 +6,10 @@ function phxex_stairfall(pushSpeed, duration)
 % by twelve passive revolute joints) is imported with phx.assembly.import,
 % placed at the top of a staircase and given a small push at the torso.
 %
-% Every part of the fall is contact-driven - which step the shin catches
-% on, how the shoulder slams into an edge, whether the body cartwheels or
-% slides the last few steps - so the motion cannot be scripted or computed
-% in closed form. It emerges from the interplay of the humanoid's thirteen
-% rigid bodies, twelve joint constraints and dozens of transient contacts.
+% Nothing in the fall is scripted: it follows from the contacts of the
+% humanoid's thirteen rigid bodies with the stairs.
 %
-% Trace draws the trajectory of the head and a phx.Logger records its
+% phx.Trace draws the trajectory of the head and phx.Logger records its
 % height and velocity, plotted after the run with the hardest impact of
 % the ride marked.
 %

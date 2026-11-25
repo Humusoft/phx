@@ -5,7 +5,7 @@ function phxex_isolation
 % friction only) stand on a ground plate shaken with a ramping amplitude.
 % The left tower sits directly on the ground, the right one on a base plate
 % carried by two free rollers. The roof motion of both towers is plotted,
-% with the moment the left one collapses marked.
+% with the collapse of the left one marked if it falls.
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 

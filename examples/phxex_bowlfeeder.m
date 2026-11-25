@@ -17,7 +17,7 @@ function phxex_bowlfeeder(Options)
 %     Gamma     - throw number of the drive
 %     Parts     - number of parts in the bowl
 %     Frequency - drive frequency in Hz
-%     Duration  - length of the run
+%     Duration  - length of the run in seconds
 %     Seed      - random seed of the initial charge
 %
 % Example:
@@ -56,8 +56,7 @@ function phxex_bowlfeeder(Options)
     window = 0.2;
     sim.step(settle, round(settle/dt), -1);
 
-    % The flap sends every part that reaches the top back to the floor, so the
-    % zone keeps counting passes for as long as the machine runs.
+    % The zone counts passes: the flap returns every part to the floor.
     for time = window:window:Options.Duration
         sim.step(window, round(window/dt));
         viewer.displayText(sprintf("Gamma = %.1f   |   %d parts through the outlet   |   %.0f/min", ...

@@ -50,7 +50,7 @@ function phxex_wankel(showGraphs)
     % A constant torque spins the shaft
     s.AppliedTorque = [0 0 0.1];
 
-    % Simulate 3 s in 1 ms steps, redrawing every 10 steps
+    % Simulate 3 s in 1 ms steps
     sim = phx.Simulation;
     sim.step(3, 3000);
 

@@ -1,8 +1,8 @@
 function phxex_gears
-% PHXEX_GEARS Meshing involute gears driven by an applied torque
+% PHXEX_GEARS Meshing involute gears driven by a joint motor
 %
-% Gear bodies extruded from a parametric involute profile spin on parallel
-% shafts; a torque applied to one drives the rest purely through collision
+% Two gears extruded from a parametric involute profile spin on parallel
+% shafts; the joint motor of one drives the other purely through collision
 % contact.
 %
 % See also phx.shape.Extrusion, phx.RevoluteJoint
@@ -15,9 +15,9 @@ function phxex_gears
     % Create static base body
     phx.Body(ax, "Type", "static", "Position", [0 0 -0.1], "Shape", {"Box", "Size", [2 1 0.2], "Color", [1 1 1]});
 
-    % Define gear parameters. Both gears share one module, which puts their
-    % pitch circles tangent midway between the shafts. The 25 deg pressure
-    % angle keeps the 7-tooth pinion free of undercut.
+    % Define gear parameters. Both gears share one module, chosen so that
+    % their pitch radii add up to the shaft distance. The 25 deg pressure
+    % angle eases the undercut of the 7-tooth pinion.
     z1 = 7; z2 = 11;         % tooth counts
     d = 0.30;                % half the shaft distance
     m = 4*d/(z1 + z2);       % module
@@ -59,7 +59,7 @@ end
 
 % ---------------------------------------------------------------------------
 function P = gearProfile(m, z, alpha, phase)
-% Closed outline of an involute spur gear, first tooth centred on +X
+% Closed outline of an involute spur gear, first tooth centered on +X
 
     r = m*z/2;                                   % pitch radius
     rb = r*cos(alpha);                           % base radius

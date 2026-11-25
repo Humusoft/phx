@@ -5,7 +5,7 @@ function phxex_gyrostab(duration, spinRate, maxAmplitude)
 % each loaded with four cargo crates on the corners of its deck, held only
 % by friction. The left platform is bare; the right one carries a passive
 % gyroscopic stabilizer of the kind used on ships: a fast-spinning steel
-% disk whose shaft is gimballed to the platform by two revolute joints.
+% disk on a shaft gimballed to the platform by a revolute joint.
 % The disk gets only an initial angular velocity and is never driven
 % afterwards.
 %
@@ -23,7 +23,7 @@ function phxex_gyrostab(duration, spinRate, maxAmplitude)
 % Input Arguments:
 %     duration     - simulated time in seconds (default 30)
 %     spinRate     - initial disk angular velocity in rad/s (default 150)
-%     maxAmplitude - wave amplitude reached at the end of the run (default 0.1)
+%     maxAmplitude - wave amplitude in m reached at the end of the run (default 0.1)
 %
 % Example:
 %     phxex_gyrostab            % default run
@@ -37,7 +37,7 @@ function phxex_gyrostab(duration, spinRate, maxAmplitude)
         maxAmplitude (1, 1) double {mustBePositive} = 0.1
     end
 
-    platSize = [2 2 0.4];       % platform, density 500 -> floats half draft
+    platSize = [2 2 0.4];       % platform, density 500 -> floats half submerged
     gyroZ = 0.5;                % gimbal center above the platform center
     diskR = 0.4;
     offset = 1.5;               % platform distance from the scene center

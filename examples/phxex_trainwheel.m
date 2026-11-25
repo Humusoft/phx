@@ -21,17 +21,17 @@ function phxex_trainwheel
     phx.Body(ax, "Type", "static", "Position", [0 +1 0], "EulerAngles", [0 pi/2.05 0], "Shape", {"Cylinder", "Diameter", 0.2, "Height", 30}, "Friction", 1);
     phx.Body(ax, "Type", "static", "Position", [0 -1 0], "EulerAngles", [0 pi/2.05 0], "Shape", {"Cylinder", "Diameter", 0.2, "Height", 30}, "Friction", 1);
     
-    % Create wheel shape by revolving profile around y-axis
+    % Create the wheel shape by revolving a profile about the y-axis
     halfProfile = [-1.25 0; -1.2 0.6; -0.8 0.8; -0.7 1; -0.6 1; -0.6 0.2];
     wheelShape = phx.shape.Revolution("Axis", "y", "Profile", [halfProfile; flipud(abs(halfProfile))], "Envelope", "cones", "Style", "flat");
     
-    % Create dynamic wheel body with mass and inertia
+    % Create the dynamic wheel body
     wheel = phx.Body(ax, "Position", [14 0.05 1.5], "Shape", wheelShape, "Friction", 1);
 
     % White spoke mark makes the rotation visible
     line(wheel.Graphics, [0 0], [0.6 0.6], [0 1], "LineWidth", 2, "Color", [1 1 1]);
     
-    % Prepare second axes for the lateral movement curve
+    % Limits of the scene axes, then second axes for the lateral movement curve
     xlim([-15 15]); ylim([-3 3]); zlim([-1 3]);
     subplot(3, 1, 3);
     ln = plot(NaN, NaN, "Color", wheel.Color);
@@ -40,7 +40,7 @@ function phxex_trainwheel
     title("Lateral wheel movement")
     grid on;
 
-    % Setup simulation with specific options
+    % Set up the simulation with no rounding of convex shapes (Margin 0)
     opt = phx.engine.Settings("Margin", 0);
     sim = phx.Simulation(ax, "EngineSettings", opt);
 

@@ -21,18 +21,15 @@ function phxex_segway(Kp, Kd, push)
 % single-plane scanner has.
 %
 % The wheels propel the robot only through their friction contact with the
-% ground. Each wheel is driven by the motor of its phx.RevoluteJoint, run as
-% a torque source: its TargetVelocity is the no-load speed of the motor, far
-% above the cruise, so it delivers exactly MaxTorque until a wheel that has
-% lost its grip spins up to that speed. Because the motor is part of
-% the joint, the chassis feels the equal and opposite reaction - the term a
-% real segway leans on. On the straight between the two walls an external
-% push shoves the body to test the controller against a kick.
+% ground; each is driven by the motor of its phx.RevoluteJoint, run as a
+% torque source (see the actuation step of the loop). On the straight
+% between the two walls an external push shoves the body to test the
+% controller against a kick.
 %
 % Input Arguments:
 %     Kp   - proportional gain on body pitch angle
 %     Kd   - derivative gain on body pitch rate
-%     push - magnitude of the disturbance impulse force
+%     push - disturbance force along world x in N, applied for one step
 %
 % Example:
 %     phxex_segway                     % default run
@@ -85,7 +82,7 @@ function phxex_segway(Kp, Kd, push)
         "Position", [-28 -2.0 0], "EulerAngles", [0 0 pi/2], ...
         "Color", [0.8 0.45 0.35], "Density", 900);
 
-    % Two wheels as cylinders, axis along Y (the track direction)
+    % Two wheels as cylinders, axis along Y (the axle)
     wheelShape = {"Cylinder", "Diameter", 2*wheelRad, "Height", wheelW, ...
                   "Color", 0.2, "Texture", "stripes", "TextureBlend", 0.2};
     wheelL = phx.Body(ax, "Position", [0  track/2 axleZ], "EulerAngles", [pi/2 0 0], ...
@@ -106,8 +103,8 @@ function phxex_segway(Kp, Kd, push)
     nRays = 7;
     rayLen = 9;             % sensor range
     fan = linspace(-1, 1, nRays)*deg2rad(35);
-    tilt = deg2rad(10);     % lifted off the body plane, so the forward lean
-                            % the robot needs to drive does not aim it down
+    tilt = deg2rad(10);     % tilted up, so the forward lean the robot needs
+                            % to drive does not aim the fan at the ground
     scan = phx.Raycast(body, "Origins", [0; 0; bodyH/2], "Ends", [0; 0; bodyH/2] + ...
         rayLen*[-cos(fan)*cos(tilt); sin(fan)*cos(tilt); sin(tilt)*ones(1, nRays)]);
 
@@ -115,7 +112,7 @@ function phxex_segway(Kp, Kd, push)
     logBody = phx.Logger(body, "Frequency", 100, "Parameters", "EulerAngles");
     logScan = phx.Logger(scan, "Frequency", 100, "Parameters", "Distances");
 
-    % Chase camera riding behind the robot and aimed at its axle
+    % Chase camera riding behind the robot and aimed above its body
     phx.Camera(body, body, "PointA", [7 -3 1], "PointB", [0 -1 1], "TrackingLag", 0.6);
 
     sim = phx.Simulation;
@@ -127,7 +124,7 @@ function phxex_segway(Kp, Kd, push)
     Kh = 800;               % heading term holding the original course
     wMax = 30;              % no-load speed of the hub motors, rad/s (10 m/s at the rim)
 
-    dt = 0.01;              % small step (0.005-0.01) balancing needs a fast loop
+    dt = 0.01;              % small step (0.005-0.01 s): balancing needs a fast loop
     nSteps = 3000;
     pushStep = round(8.5/dt);   % shove it once the tall wall is behind
     seen = false;
@@ -155,13 +152,15 @@ function phxex_segway(Kp, Kd, push)
         tauTurn = Ks*turn - Kh*yaw;
 
         % --- actuation: the common torque plus the steering difference, fed
-        % to the hub motors as a signed torque. MaxTorque = 0 when the demand
-        % is zero, which switches the motor off rather than braking. ---
+        % to the hub motors as a signed torque: TargetVelocity far above the
+        % cruise makes each motor deliver its full MaxTorque. MaxTorque = 0
+        % when the demand is zero, which switches the motor off rather than
+        % braking. ---
         tauL = tau - tauTurn;  tauR = tau + tauTurn;
         hubL.TargetVelocity = sign(tauL)*wMax;  hubL.MaxTorque = abs(tauL);
         hubR.TargetVelocity = sign(tauR)*wMax;  hubR.MaxTorque = abs(tauR);
 
-        % External disturbance: a sideways shove on the body
+        % External disturbance: a shove along the course (world x) on the body
         if k == pushStep
             body.applyForce([push 0 0], [], false);
             viewer.displayText("Disturbance push!");

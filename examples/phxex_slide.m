@@ -21,7 +21,7 @@ function phxex_slide
     shape = phx.shape.Extrusion("Spine", spine, "Profile", profile, "Envelope", "concave", "Material", "matte", "Texture", "tiles");
     phx.Body(ax, "Type", "static", "Position", [0 -10 1], "Shape", shape);
 
-    % Ball
+    % Balls
     ball1 = phx.Body(ax, "Position", [0 20 15], "Shape", {"Sphere", "Diameter", 2, "Color", [0.5 0.5 1]});
     ball2 = phx.Body(ax, "Position", [3 18 15], "Shape", {"Sphere", "Diameter", 2, "Color", [0.2 0.8 1]});
 

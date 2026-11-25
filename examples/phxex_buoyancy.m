@@ -5,9 +5,9 @@ function phxex_buoyancy(duration, waves)
 % a pool of water. A single phx.Buoyancy element samples the interior of
 % every body once with a regular grid of volume points; each step, the
 % points below the water surface produce the buoyant force applied at the
-% center of buoyancy, so the bodies not only float at the physically
-% correct draft but also right themselves - a tilted crate rocks back
-% upright because the center of buoyancy shifts under the submerged side.
+% center of buoyancy, so the bodies float at the draft their density
+% gives and turn to a stable attitude, as the center of buoyancy shifts
+% under the submerged side.
 %
 % The light crate, buoy and log settle at drafts given by their density
 % ratio, while the dense anchor sinks to the pool floor. With waves
@@ -70,7 +70,7 @@ function phxex_buoyancy(duration, waves)
     phx.PlanarShadow(bodies, "Position", [0 0 -poolDepth]);
 
     % One water volume for all bodies; the level is either a calm plane or
-    % a superposition of two travelling waves
+    % a superposition of two traveling waves
     if waves
         level = @(x, y, t) 0.1*sin(1.4*x + 1.9*t) + 0.05*sin(2.3*y + 2.7*t);
     else
@@ -80,7 +80,7 @@ function phxex_buoyancy(duration, waves)
         "LinearDamping", 300, "AngularDamping", 100, ...
         "SurfaceSize", [poolSize poolSize], "SurfaceStep", 0.25);
 
-    % Simulation - dt = 5 ms keeps the contacts and the bobbing stable
+    % Simulation in 10 ms steps, four per redraw
     sim = phx.Simulation;
     subSteps = 4;
     dt = 0.01;

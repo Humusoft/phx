@@ -18,7 +18,7 @@ function model_ballplate2
     phx.extra.Viewer(ax, "ViewMode", "plain");
 
     % Wide shallow bowl - kinematic, driven from Simulink (Bowl.EulerAngles).
-    % Revolution profile columns are [Z axial-height, X radius].
+    % Revolution profile rows are [axial height, radius].
     prof = [0 0; 0.2 2; 0.7 4; 1.5 6; 2.6 8];
     Bowl = phx.Body("Type", "kinematic", "Position", [0 0 0], ...
         "Shape", {"Revolution", "Profile", prof, "Axis", "z", "Envelope", "concave", "Color", 1, "Texture", "xor", "TextureBlend", 0.25}, ...

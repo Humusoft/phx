@@ -21,7 +21,7 @@ function phxex_magpendulum(nGrid, tMaxRun)
 %
 % Input Arguments:
 %     nGrid   - basin map resolution, nGrid x nGrid runs (default 21)
-%     tMaxRun - time limit of a single basin map run (default 20)
+%     tMaxRun - time limit of a single basin map run in seconds (default 20)
 %
 % Example:
 %     phxex_magpendulum         % default resolution
@@ -42,7 +42,7 @@ function phxex_magpendulum(nGrid, tMaxRun)
     magClr = [0.9 0.25 0.25; 0.25 0.75 0.3; 0.3 0.45 1];
     qRod = 1;              % tip pole charge
     qMag = 16;             % magnet pole charge
-    cDamp = 2.5;           % air drag factor (sets the settling time)
+    cDamp = 2.5;           % viscous drag factor (sets the settling time)
     dt = 0.01;
     mapRange = 2.8;        % basin map half-extent
 
@@ -164,9 +164,9 @@ function phxex_magpendulum(nGrid, tMaxRun)
         % the anchor center
         j = phx.SphericalJoint(anchor, rod, "PointB", [0 0 L/2]);
         % One dipole group per rod: the rod interacts with the magnets but
-        % not with the other rod. The rod's +pole is at its tip; each magnet
-        % carries the opposite charge with its +pole on top, so the magnet's
-        % near (top) pole attracts the descending tip
+        % not with the other rod. The rod's tip pole carries +qRod; each
+        % magnet's top pole carries -qMag, so the magnet's near (top) pole
+        % attracts the descending tip
         dip = phx.Dipole([rod magnets], "Charge", [qRod -qMag -qMag -qMag]', ...
             "Attractivity", -1, "Axis", [0 0 -L/2; repmat([0 0 0.5], 3, 1)], ...
             "VectorFieldSize", [0 0 0], "Color", [0.6 0.6 0.6]);

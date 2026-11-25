@@ -2,7 +2,8 @@ function phxex_noview
 % PHXEX_NOVIEW Running a simulation headless, with no graphics
 %
 % Bodies are created without parent axes and stepped without rendering; the
-% scene is only drawn afterwards to read out a single body's final position.
+% scene is drawn only afterwards, with the final position of one box in the
+% title.
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -24,12 +25,12 @@ function phxex_noview
     % Combine ground and boxes into a single array for simulation
     simulatedBodies = [ground boxes];
 
-    % Run the simulation for 8 seconds with 1600 time steps
+    % Run 8 s in 1600 steps of 5 ms with no redraw at all (-1)
     sim = phx.Simulation(simulatedBodies);
     sim.step(8, 1600, -1);
     delete(sim);
 
-    % Optional view of the model state after the simulation
+    % View of the final state of the scene
     ax = cla(clf); view(3); axis("equal");
     set([ground boxes], "ParentAxes", ax);
 

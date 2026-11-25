@@ -14,10 +14,10 @@ function phxex_tackle(mCrate)
 % driven by the Displacement property of the rope (negative = reeling
 % in).
 %
-% The demo hoists the crate, holds it, and lowers it back. The report
-% compares the measured tension and winching ratio with the theoretical
-% 4:1, and the plots show the crate height versus the reeled rope and
-% the tension history.
+% The demo hoists the crate, holds it, and lowers it part of the way.
+% The plots show the crate height versus the reeled rope, with the
+% measured winching ratio in the title, and the rope tension against the
+% crate weight and a quarter of it.
 %
 % Input Arguments:
 %     mCrate - crate mass in kg (default 230)

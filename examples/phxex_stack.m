@@ -5,11 +5,12 @@ function phxex_stack(n, mu, tiltRate)
 % until the stack slides or topples. Whether the boxes hold, slip layer by
 % layer or collapse follows from the contact and friction between them.
 % The drift of the top box relative to the pallet is measured with
-% phx.Measure and logged, which gives the largest safe tilt angle.
+% phx.Measure; the tilt at which it grows by 10 % is marked as the
+% collapse angle.
 %
 % Input Arguments:
 %     n        - number of stacked boxes (default 6)
-%     mu       - friction coefficient between boxes and pallet (default 0.2)
+%     mu       - friction coefficient of the boxes and the pallet (default 0.2)
 %     tiltRate - pallet tilt rate in deg/s (default 5)
 %
 % Example:
@@ -54,11 +55,12 @@ function phxex_stack(n, mu, tiltRate)
             "Friction", mu, "Mass", 1, "Inertia", [s(2)^2 + s(3)^2, s(1)^2 + s(3)^2, s(1)^2 + s(2)^2]/12);
     end
 
-    % Measure the horizontal drift of the top box w.r.t. the pallet origin.
+    % Measure the distance of the top box from the pallet origin; it grows
+    % as the box drifts.
     drift = phx.Measure(pallet, box(n), "PointA", [0 0 0], "PointB", [0 0 0], ...
         "Overlay", true);
 
-    % Log the pallet tilt angle and the measured drift over time.
+    % Log the pallet tilt angle over time.
     logTilt = phx.Logger(pallet, "Frequency", 50, "Parameters", "EulerAngles");
 
     % Simulation: let the stack settle, then tilt the pallet about the X axis.

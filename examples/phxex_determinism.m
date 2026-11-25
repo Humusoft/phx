@@ -2,9 +2,9 @@ function phxex_determinism(numOfBalls)
 % PHXEX_DETERMINISM Thousands of balls landing twice in the same spots
 %
 % Balls fall into an arena. Each is then coloured by the pixel of an image
-% under the spot where it came to rest, all are reset to their start and
-% the run is repeated: the simulation is deterministic, so they land in the
-% same spots again and the image appears.
+% under the spot where it came to rest, all are reset to their starting
+% poses and the run is repeated: the simulation is deterministic, so they
+% land in the same spots again and the image appears.
 %
 % phxex_determinism(n) uses n balls (default 2000).
 
@@ -19,7 +19,7 @@ function phxex_determinism(numOfBalls)
 
     % Figure setup
     rng(0); % Set random seed for reproducibility
-    [~, ax] = phx.extra.Viewer("clear", "DefaultCameraPosition", [50, 22, 89], "Texture", "Checker"); % Set camera position and view mode
+    [~, ax] = phx.extra.Viewer("clear", "DefaultCameraPosition", [50, 22, 89], "Texture", "Checker"); % Set camera position and background texture
 
     % Physical model: Create static ground bodies
     phx.assembly.arena("Size", [50 50 2], "Thickness", 1);
@@ -35,14 +35,14 @@ function phxex_determinism(numOfBalls)
     sim.step(10, 1000); % Step the simulation
     delete(sim); % Clean up the simulation object
 
-    % Read image for coloring the balls
+    % Read the image for colouring the balls
     img = imread(resdir+"Newton.png");
     for i = 1:numOfBalls
         p = balls(i).Position*2; % Scale position for image indexing
         x = clip(round(p(1) + 50), 1, 100); % Clip x position to image bounds
         y = clip(round(p(2) + 50), 1, 100); % Clip y position to image bounds
         c = img(x, y, :); % Get color from image
-        balls(i).Color = double(c)/255; % Set ball color
+        balls(i).Color = double(c)/255; % Set ball colour
     end
     drawnow; % Update the figure window
     balls.restoreState("initial_state"); % Restore the initial state of the balls

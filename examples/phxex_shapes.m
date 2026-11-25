@@ -1,7 +1,7 @@
 function phxex_shapes
 % PHXEX_SHAPES Gallery of the phx.shape types tipped off a tilting table
 %
-% Every shape class stands in its own column of a table, in two or three
+% Every solid shape class stands in its own column of a table, in two or three
 % sizes or variants: boxes, spheres, cylinders, sharp and truncated cones,
 % capsules, open tubes, rocks, imported STL meshes, extruded profiles and
 % revolved profiles. The table then tilts towards the camera and the shapes
@@ -24,7 +24,7 @@ function phxex_shapes
     top = 2;
     table = makeTable(ax, top);
 
-    % The gallery: one column per shape class, variants from front to back
+    % The gallery: one column per solid shape class, variants from front to back
     shapes = gallery(resdir);
     nCol = numel(shapes);
     xCol = ((1:nCol) - (nCol + 1)/2)*0.95;
@@ -39,7 +39,7 @@ function phxex_shapes
             "HorizontalAlignment", "center", "FontWeight", "bold", "FontSize", 10);
     end
 
-    % Let the gallery settle, tilt the table towards the camera by 35 deg
+    % Tilt the table towards the camera by 35 deg over the first 5 s, then hold it
     tilt = deg2rad(35);
     phx.Script(table, {"EulerAngles", [0 5 10]', [0 0 0; tilt 0 0; tilt 0 0;]});
 

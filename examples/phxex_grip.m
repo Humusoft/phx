@@ -59,8 +59,7 @@ function phxex_grip(mu, squeeze, stiffness)
                   "Color", [0.4 0.6 1]}, ...
         "Mass", objM, "Friction", mu);
 
-    % Two kinematic jaws - we drive their velocity directly. They hold the
-    % object only through contact friction, there is no joint to the object.
+    % Two kinematic jaws - we drive their velocity directly.
     % Their pads are damped at about half the critical damping of the object
     % between them.
     damping = 0;
@@ -84,8 +83,8 @@ function phxex_grip(mu, squeeze, stiffness)
     % Phase 1 - let the object settle on the table
     sim.step(0.4, 20);
 
-    % Target inner-face position when closed: jaw faces overlap the object
-    % faces by "squeeze", which sets how hard the object is clamped.
+    % Jaw centre position when closed: the inner faces overlap the object by
+    % "squeeze", which sets how hard the object is clamped.
     closedCenter = objW/2 + jawW/2 - squeeze;
 
     dt = 0.02;

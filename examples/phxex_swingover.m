@@ -2,11 +2,12 @@ function phxex_swingover
 % PHXEX_SWINGOVER Swing a load over a row of walls, chamber by chamber
 %
 % A trolley rides a rail on a phx.PrismaticJoint and carries a rigid arm with
-% a heavy ball on a phx.RevoluteJoint, driven only by a horizontal force. Four
-% walls of dry-stacked bricks stand in its way, all taller than the hanging
-% ball, and the load starts walled into the first chamber. To reach the last
-% one it has to be thrown over the two walls in between: wind the swing up in
-% the room that is available, throw the load over, catch it on the other side.
+% a heavy ball on a phx.RevoluteJoint; the trolley is driven only by a
+% horizontal force. Four walls of dry-stacked bricks stand in its way, all
+% taller than the hanging ball, and the load starts walled into the first
+% chamber. To reach the last one it has to be thrown over the two walls in
+% between: wind the swing up in the room that is available, throw the load
+% over, catch it on the other side.
 %
 % Build walls stands a wall on each of the four foundation blocks, which you
 % can drag and turn with the mouse first (the drag tools of phx.extra.Viewer,
@@ -51,8 +52,8 @@ function phxex_swingover
     margin = 0.15;               % how far past a wall the ball must be
     aim = -0.3;                  % catch target, short of the middle of a chamber
     tCatch = 8;                  % how long a catch is given (s)
-    maxHops = 4;                 % two walls to cross, so two failed hops over
-    dt = 0.01;                  % small step - the stacked walls need it
+    maxHops = 4;                 % two walls to cross, plus two retries
+    dt = 0.01;                   % control and simulation step (s)
 
     % Room a chamber needs: the run up to wind up in, and about 2.5 m to land
     % in, because below the top of the walls the load sweeps its whole swing
@@ -81,7 +82,7 @@ function phxex_swingover
     uibutton(bar, "Text", "Reset", "ButtonPushedFcn", "phxex_swingover", "Enable", "on");
 
     ax = uiaxes(layout);
-    % Wide angle from the side - a straight-on view of an 8 m row of walls
+    % Oblique view from the front - a straight-on view of an 8 m row of walls
     % would leave them tiny
     viewer = phx.extra.Viewer(ax, "RestrictedNavigation", true, ...
         "DefaultCameraPosition", [-4.5 -8 3.2], "DefaultCameraTarget", [0 0 0.8]);
@@ -124,7 +125,8 @@ function phxex_swingover
     set([trolley arm ball], "OnDoubleClickFcn", @(~, ~) []);
 
     % The foundation blocks stay static, and the viewer makes a selected body
-    % kinematic only for the drag, so nothing moves until the walls are built
+    % kinematic only while it is selected, so nothing moves until the walls
+    % are built
     plinth = phx.Body.empty;
     for b = 1:nWalls
         plinth(b) = phx.Body(ax, "Type", "static", "Name", "foundation" + b, ...
@@ -168,7 +170,8 @@ function phxex_swingover
         for j = 1:nWalls
             plinth(j).OnDoubleClickFcn = @(~, ~) [];   % no moving them now
             % The wall stands on the top face of its block, its length running
-            % across it (hence the quarter turn on top of the block pose)
+            % along the block, across the travel (hence the quarter turn on top
+            % of the block pose)
             R = plinth(j).Orientation;
             base = plinth(j).Position + (R*[0; 0; zPlinth/2])';
             wallR(:, :, j) = R*[0 -1 0; 1 0 0; 0 0 1];
@@ -229,11 +232,11 @@ function phxex_swingover
     function c = hop(k, xTarget)
         % Wind the swing up in front of wall k, throw the load over it and
         % catch the swing on the far side. All of it is measured from that
-        % wall, so a hop is the same maneuver wherever the walls stand.
+        % wall, so a hop is the same manoeuvre wherever the walls stand.
         xBrake = xWall(k) - dLaunch + dBack;
         xWind = xBrake - dWind;
         x0 = trolley.Position(1);
-        phase = 0;                    % 0 up, 1 wind up, 2 snap, 3 over, 4 catch
+        phase = 0;                    % 0 position, 1 wind up, 2 snap, 3 over, 4 catch
         tPhase = 0; t = 0;
         c = inf(1, nWalls);
         names = ["taking position", "winding up", "snapping back", ...

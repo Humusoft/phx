@@ -3,7 +3,7 @@ function phxex_cantilever
 %
 % Two soft beams (phx.FlexibleBody of quadratic tetrahedra, E = 20 MPa)
 % face each other, each set into its own wall at one end and carrying a
-% plate at the other; both are welded into it with phx.IntersectionWeld.
+% plate at the other, both joined to the beam with phx.IntersectionWeld.
 % The left beam is elastic, the right one plastic: it yields at 500 kPa
 % (YieldStress), hardening as it flows (HardeningModulus). The beams sag
 % under their own weight and the plates, then a ball falls onto each
@@ -42,8 +42,8 @@ end
 function [beam, tip] = cantilever(ax, side, yieldStress)
 % A beam set into a wall on the given side (-1 left, 1 right), 1 m out of
 % it towards the middle with its root 6 cm deep in it, a plate at its free
-% end and a ball above the plate; returns the beam and its vertices at the
-% free end
+% end and a ball above the plate; returns the beam and the logical mask of
+% its vertices at the free end
     L = 1; embed = 0.06; gap = 0.5;
     face = side*(gap/2 + L);   % the face of the wall
     in = -side;                % the direction out of the wall
@@ -60,8 +60,7 @@ function [beam, tip] = cantilever(ax, side, yieldStress)
     phx.IntersectionWeld(beam, wall);
     phx.IntersectionWeld(beam, plate);
 
-    phx.Body(ax, "Position", [face + in*(L - 0.12) 0 2.4], "Shape", {"Sphere", "Radius", 0.1}, ...
-        "Mass", 4, "Inertia", 0.4*4*0.07^2*[1 1 1]);
+    phx.Body(ax, "Position", [face + in*(L - 0.12) 0 2.4], "Shape", {"Sphere", "Radius", 0.1}, "Mass", 4);
 
     tip = abs(beam.Vertices(:, 1) - in*(L + embed)/2) < 1e-9;
 end

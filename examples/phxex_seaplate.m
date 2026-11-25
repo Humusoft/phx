@@ -4,10 +4,10 @@ function phxex_seaplate(duration, maxAmplitude, balance)
 % A Kinova Gen3 arm, imported from Robotics System Toolbox, stands on a
 % wooden pontoon and holds a plate with a ball on it. The pontoon starts
 % aground. The water rises, lifts it off the seabed and rocks it, and the
-% waves keep growing for the whole run.
+% waves keep growing for 70 s.
 %
 % Two control layers work in one phx.Function (see armControl below). The
-% first one keeps the plate level and still in the world while the pontoon
+% first one keeps the plate level and steady in the world while the pontoon
 % pitches and rolls under it. The second one tilts the plate to roll the
 % ball back to the centre. The arm is a real one with real limits: its
 % joints turn at most 1.4 rad/s, and it learns how the pontoon moves only
@@ -15,8 +15,8 @@ function phxex_seaplate(duration, maxAmplitude, balance)
 %
 % Input Arguments:
 %     duration     - simulated time in seconds
-%     maxAmplitude - wave amplitude reached at the end of the run in m
-%     balance      - tilt the plate to keep the ball centered; without it
+%     maxAmplitude - wave amplitude reached after 70 s, in m
+%     balance      - tilt the plate to keep the ball centred; without it
 %                    the arm only holds the plate level
 %
 % Example:
@@ -114,7 +114,7 @@ function phxex_seaplate(duration, maxAmplitude, balance)
         "Texture", "stone", "TextureBlend", 0.5}, "Density", 1000, "Friction", 0.6);
 
     % Short-crested sea: one dominant swell and two smaller ones from other
-    % headings, over a mean level that rises from below the hull to 0
+    % headings, over a mean level that rises from just below the seabed to 0
     swell = [1.00 6.0   0   0       % relative amplitude, wavelength, heading deg, phase
              0.35 4.0  50   1.3
              0.25 3.0 -35   2.1];
@@ -127,7 +127,7 @@ function phxex_seaplate(duration, maxAmplitude, balance)
 
     % --- Controller -------------------------------------------------------
     % A rolling solid ball accelerates at (5/7)*g per radian of tilt; the
-    % ball loop is placed at 0.8 rad/s with damping 0.7
+    % ball loop is placed at 0.8 rad/s with damping ratio 0.7
     gBall = 5/7*9.81;
     wn = 0.8;
     zeta = 0.7;
@@ -143,7 +143,7 @@ function phxex_seaplate(duration, maxAmplitude, balance)
     onPlate = phx.Measure(plate, ball, "Visible", false);
     logBall = phx.Logger(onPlate, "Parameters", "PositionInA", "Frequency", 50);
 
-    % Bodies in creation order, base first, which suits the joint chain
+    % The arm bodies as imported, base first
     arm = struct2cell(bodies);
     arm = [arm{:}];
     sim = phx.Simulation([seabedBody pont arm plate ball], "EngineSettings", ...
@@ -265,7 +265,7 @@ function armControl(fcn, motor, dt, c)
         J(:, k) = [Tj(1:3, 3); cross(Tj(1:3, 3), pt - Tj(1:3, 4))];
     end
 
-    % Joint rates by damped least squares; the redundant seventh joint is
+    % Joint rates by damped least squares; the redundancy (null space) is
     % drawn back toward the starting configuration
     Jinv = J'/(J*J' + 0.02^2*eye(6));
     qd = Jinv*[w; v] + (eye(n) - Jinv*J)*2*wrapAngle(c.q0 - q)';

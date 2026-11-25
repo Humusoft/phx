@@ -1,7 +1,7 @@
 function phxex_drum(Options)
 % PHXEX_DRUM Size segregation of a granular charge in a rotating drum
 %
-% A drum is filled with a well mixed charge of balls of three sizes and turned
+% A drum is filled with a well-mixed charge of balls of three sizes and turned
 % slowly. Small balls percolate through the gaps of the flowing surface layer
 % and collect in a core, while the large ones are left on the outside: the
 % muesli effect, produced by nothing but contacts between a few hundred
@@ -110,7 +110,7 @@ end
 
 function parts = makeDrum(ax, R, L)
 % Barrel with a closed back wall, plus a separate cover over the front. The
-% cover is invisible, so it still stops the balls but leaves the inside of the
+% cover is invisible: it still stops the balls but leaves the inside of the
 % drum in plain view - a body wears one shape, so this needs two bodies.
     a = L/2;
     t = 0.25;
@@ -136,16 +136,16 @@ end
 function [balls, class] = fillDrum(ax, R, L, d, counts)
 % Place the charge over the whole cavity, so it starts well mixed - the
 % precondition for claiming that the sorting came from the rotation and not
-% from the way the drum was filled. The charge fills about 40% of the cavity,
-% which is past the point where dropping balls in one at a time and retrying
-% on a clash can still find room, so the whole cloud is drawn at once and
-% overlapping pairs are then pushed apart until none is left.
+% from the way the drum was filled. The default charge fills about 40% of
+% the cavity, which is past the point where dropping balls in one at a time
+% and retrying on a clash can still find room, so the whole cloud is drawn
+% at once and overlapping pairs are then pushed apart until none is left.
     class = repelem(1:numel(d), counts);
     class = reshape(class(randperm(numel(class))), [], 1);
     dBall = reshape(d(class), [], 1);
     n = numel(dBall);
 
-    rMax = R - dBall/2 - 0.02;      % keep the centres clear of the barrel
+    rMax = R - dBall/2 - 0.02;      % keep the balls 2 cm clear of the barrel
     span = L - dBall - 0.02;        % and of the two end walls
     radius = rMax.*sqrt(rand(n, 1));
     phi = rand(n, 1)*2*pi;
@@ -165,7 +165,7 @@ function [balls, class] = fillDrum(ax, R, L, d, counts)
         end
 
         % Drive every clashing pair apart along its centre line, aiming a
-        % little beyond contact so the cloud opens up in a few dozen passes
+        % little beyond contact so the cloud opens up quickly
         push = max(clash + 0.01, 0)./D;
         P = P + [sum(push.*dx, 2), sum(push.*dy, 2), sum(push.*dz, 2)];
 

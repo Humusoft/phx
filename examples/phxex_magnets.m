@@ -12,13 +12,12 @@ function phxex_magnets(nBalls, annealTime, seed)
 % the dipole forces, collisions and friction.
 %
 % The bonds are classified by the mutual orientation of the two magnetic
-% moments: a chain bond has the moments parallel and pointing along the
-% bond. The final report counts the chains, their lengths and possible
-% rings, and the plot shows the growth of bonds and of the head-to-tail
-% alignment during the annealing.
+% moments (see bondAlignment below). The plots show the growth of bonds
+% and of the head-to-tail alignment during the annealing, and the final
+% chain lengths and rings.
 %
 % Input Arguments:
-%     nBalls     - number of magnets (default 24)
+%     nBalls     - number of magnets (default 30)
 %     annealTime - duration of the cooling phase in seconds (default 10)
 %     seed       - random seed (default 0)
 %

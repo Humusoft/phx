@@ -46,7 +46,7 @@ function phxex_soil
     sim.step(25.6, 2560); % Run the simulation
     delete(sim); % Clean up the simulation object
 
-    % Number of rocks in a zone
+    % Number of rocks in the zone
     viewer.displayText("Total: "+zone.Count, "below");
 
     function zoneEnter(zone, ~)

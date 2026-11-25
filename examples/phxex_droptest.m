@@ -1,8 +1,8 @@
 function phxex_droptest(dropH, stiffness, damping)
 % PHXEX_DROPTEST Package drop test - shock transmitted through an impact
 %
-% A package is dropped onto a hard floor. Inside the outer shell, a
-% "product" mass is suspended on a spring-damper that represents the
+% A package is dropped onto a hard floor. A "product" mass rides on top
+% of the outer shell on a spring-damper that represents the
 % cushioning of the packaging. The impact itself is resolved as a sudden,
 % non-penetrating contact between the shell and the static floor; only
 % then does the spring transmit a (hopefully reduced) shock into the
@@ -13,14 +13,14 @@ function phxex_droptest(dropH, stiffness, damping)
 % directly and compared for different cushioning parameters.
 %
 % Input Arguments:
-%     dropH     - drop height of the package above the floor
+%     dropH     - drop height of the package above the floor in m
 %     stiffness - cushioning spring stiffness in N/m
 %     damping   - cushioning damping in N*s/m
 %
 % Example:
 %     phxex_droptest                 % default cushioning
 %     phxex_droptest(2, 5e4, 80)     % stiff packaging -> high peak load
-%     phxex_droptest(2, 2e3, 200)    % soft, well-damped -> lower peak load
+%     phxex_droptest(2, 2e3, 20)     % soft, lightly damped -> lower peak load
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -47,7 +47,7 @@ function phxex_droptest(dropH, stiffness, damping)
         "Shape", {"Box", "Size", shellSize, "Color", [0.8 0.6 0.4]}, ...
         "Mass", shellMass, "Friction", 0.8);
 
-    % Protected product mass suspended inside the shell. It does NOT collide
+    % Protected product mass on top of the shell. It does NOT collide
     % with the shell or floor - it is held only by the cushioning spring, so
     % the only way a load reaches it is through that spring after the impact.
     prodSize = [0.4 0.4 0.4];

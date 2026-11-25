@@ -36,7 +36,7 @@ function phxex_multisim
     sim1 = phx.Simulation(ax1);
     sim2 = phx.Simulation(ax2);
 
-    % Run the simulation for 100 steps
+    % Run both simulations for 100 steps
     for i = 1:100
         sim1.step(0.01, 1, 0); % compute and update its graphics, no redraw of its own
         sim2.step(0.01); % compute and redraw

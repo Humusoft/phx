@@ -5,9 +5,10 @@ function phxex_capacitor(nBalls, rampTime, seed)
 % negative or zero charge, and its two opposite walls act as the plates of
 % a parallel-plate capacitor - each of them holds a row of charge-carrying
 % pellets, the left plate negative (blue), the right one positive (red).
-% Everything belongs to a single phx.Monopole group, so the balls also
-% attract and repel each other; the structure that forms is the result of
-% the competition between these mutual bonds and the external field.
+% The pellets and the balls all belong to one phx.Monopole group, so the
+% balls also attract and repel each other; the structure that forms is the
+% result of the competition between these mutual bonds and the external
+% field.
 %
 % The plate charge is ramped up from zero, so the plate pull grows against
 % the bonds of the mixed clusters formed by the mutual attraction. Positive
@@ -19,14 +20,12 @@ function phxex_capacitor(nBalls, rampTime, seed)
 % charged balls are pulled to the opposite sides - the same trick that
 % releases a collected layer from an electrode in practice.
 %
-% The pellet rows sit at the height of the centres of the resting balls, so
-% the pull stays horizontal and the balls do not climb over each other.
 % Separation is measured throughout the run as the mean position of each
 % charge class and the share of charged balls on the side they are pulled
 % to at that moment.
 %
 % Input Arguments:
-%     nBalls   - number of balls, a multiple of 3 (default 90)
+%     nBalls   - number of balls, rounded up to a multiple of 3 (default 90)
 %     rampTime - duration of the field ramp in seconds (default 12)
 %     seed     - random seed for the layout and charges (default 0)
 %
@@ -83,7 +82,7 @@ function phxex_capacitor(nBalls, rampTime, seed)
     nBalls = 3*ceil(nBalls/3);
     cls = repmat([-1 0 1], 1, nBalls/3);
     cls = cls(randperm(nBalls));
-    clsClr = [0.4 0.55 1; 0.7 0.7 0.7; 1 0.4 0.35];   % blue, gray, red
+    clsClr = [0.4 0.55 1; 0.7 0.7 0.7; 1 0.4 0.35];   % blue, grey, red
 
     % Balls dropped at random non-overlapping positions over the whole gap
     balls = phx.assembly.scatter(ax, {"Sphere", "Diameter", d}, nBalls, ...
@@ -142,13 +141,14 @@ function phxex_capacitor(nBalls, rampTime, seed)
     fBond = qBall^2/d^2;
     fPull = qBall*qPlate*sum(abs(p(:, 1))./r.^3);
 
-    % The field level at which the charged balls got half way to their plate
+    % The field level at which the charged balls reached half of their
+    % separation at full field
     iFlip = find(hist.level < 0, 1);
     xCharged = mean(abs(hist.meanX([1 3], :)), 1);
     iCrit = find(xCharged > 0.5*xCharged(iFlip - 1), 1);
 
-    % Time the swap took: from the reversal to the first moment the balls
-    % are back on the side they are now pulled to
+    % Time the swap took: from the reversal to the first moment 90 % of the
+    % charged balls are on the side they are now pulled to
     iBack = find(hist.share(iFlip:end) > 0.9, 1) + iFlip - 1;
 
     [~, share] = separation(balls, cls, -1);

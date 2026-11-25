@@ -1,8 +1,9 @@
 function phxbench(group)
-% PHXBENCH Function to run a series of demo functions for benchmarking
+% PHXBENCH Time a series of PHX demos
 %
-% This function measures the time taken to execute various demo functions
-% related to different simulations or visualizations.
+% phxbench runs the "classic" group of demos and prints the elapsed time.
+% phxbench(group) runs the group "viewer", "native", "classic" (both of
+% these), "new" or "all".
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 

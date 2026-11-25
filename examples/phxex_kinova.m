@@ -9,10 +9,11 @@ function phxex_kinova(sweepTime, Tmax, smooth)
 % The arm fetches it the way a machine changes a tool: it comes down onto the
 % blade and couples to it with a phx.FixedJoint made while the scene is already
 % running. Then it lifts the blade out of the rack, sweeps the tower off the
-% table and lets the tool go. Robotics System Toolbox solves where the tool
-% point should be, one inverseKinematics solution per waypoint, and every joint
-% is servoed to its planned angle by its own motor. What that does to the tower
-% is nobody's plan: the blocks are left to the contact solver.
+% table and lets the tool go. Robotics System Toolbox solves the joint angles
+% that put the tool point on each waypoint, one inverseKinematics solution per
+% waypoint, and every joint is servoed to its planned angle by its own motor.
+% What that does to the tower is nobody's plan: the blocks are left to the
+% contact solver.
 %
 % Whatever goes over the edge lands on a belt, a static box with a
 % SurfaceVelocity, and is carried away by friction alone.
@@ -24,8 +25,8 @@ function phxex_kinova(sweepTime, Tmax, smooth)
 %                 constant rate between waypoints
 %
 % Example:
-%     phxex_kinova            % brisk sweep
-%     phxex_kinova(4)         % slow push
+%     phxex_kinova            % slow push
+%     phxex_kinova(1.2)       % brisk sweep
 %     phxex_kinova(1, 4)      % weak motors
 %     phxex_kinova(1.2, 60, false)  % no easing at the waypoints
 %
@@ -102,7 +103,7 @@ function phxex_kinova(sweepTime, Tmax, smooth)
     phx.Body(ax, "Type", "static", "Position", [tableAt tableTop/2], ...
         "Shape", {"Box", "Size", [0.34 0.45 tableTop], "Color", [0.75 0.53 0.3], "Texture", "wood", "TextureBlend", 0.5});
 
-    % Nothing about the belt moves, its SurfaceVelocity only makes contacts
+    % Nothing about the belt moves; its SurfaceVelocity only makes contacts
     % solve as if the surface were sliding, along the local x the arrows show
     phx.Body(ax, "Type", "static", "Position", belt, "EulerAngles", [0 0 pi/2], ...
         "Friction", 0.8, "SurfaceVelocity", [beltSpeed 0 0], ...
@@ -199,8 +200,8 @@ function [picked, coupler] = latch(sim, hand, Ttool, blade, bladeLen, grip)
         "TransformB", eye(4), "Visible", false);
 
     % A joint made while the scene runs enters the pipelines only on a rebuild,
-    % which addObjects asks for; the paddle being there already is all the
-    % warning would be about
+    % which addObjects asks for; the warning would only say that the paddle
+    % is there already
     w = warning("off", "phx:Object:duplicateParent");
     sim.addObjects(blade);
     warning(w);
@@ -219,7 +220,7 @@ function armStep(joints, time, plan)
 end
 
 function e = trackingError(motor, plan, time)
-% Largest angle by which a joint lags the plan, the price of the collision.
+% Largest angle by which a joint lags the plan.
     e = max(abs(shortestWay(poseAt(time, plan) - [motor.Angle])));
 end
 
@@ -227,9 +228,8 @@ function [q, seg] = poseAt(time, plan)
 % Configuration the plan asks for at this instant, and which move it is in.
 % Unsmoothed, a joint runs at a constant rate across a move, so the commanded
 % rate steps at every waypoint and the arm rings on its own compliance.
-% Smoothed, the rate ramps over the first and last quarter of the move. A
-% quarter rather than the whole of it: easing all the way across has to peak at
-% 1.9 times the average rate, which bends the joints more than the jolt did.
+% Smoothed, the rate ramps over the first and last quarter of the move, so it
+% peaks at only 4/3 of the average rate.
     t = min(time, plan.Time(end));
     seg = min(find(plan.Time <= t, 1, "last"), numel(plan.Time) - 1);
     s = (t - plan.Time(seg))/(plan.Time(seg + 1) - plan.Time(seg));
@@ -248,7 +248,7 @@ function [q, seg] = poseAt(time, plan)
 end
 
 function e = shortestWay(e)
-% Joint.Angle is wrapped to [-pi, pi] while the solver hands out angles beyond
+% Joint.Angle is wrapped to [-pi, pi] while the IK solver hands out angles beyond
 % it, so the error is wrapped too, or a joint would chase a reading it can
 % never show and just keep turning.
     e = mod(e + pi, 2*pi) - pi;

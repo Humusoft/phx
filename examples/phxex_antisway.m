@@ -15,7 +15,7 @@ function phxex_antisway
 % residual sway and the number of rocks still on board, and the plots
 % compare the sway and platform tilt histories.
 %
-% See also phx.Rope, phx.Script, phx.Simulation
+% See also phx.Rope, phx.Simulation
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 

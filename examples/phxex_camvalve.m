@@ -3,14 +3,14 @@ function phxex_camvalve
 %
 % A kinematic cam (a phx.shape.Extrusion of an egg-shaped lobe) presses down
 % on a poppet valve (a phx.shape.Revolution) that slides in its guide on a
-% phx.PrismaticJoint and is held up against the cam by a phx.Spring. As the
+% phx.CylindricalJoint and is held up against the cam by a phx.Spring. As the
 % cam speeds up the spring struggles to keep the follower on the closing
 % flank of the lobe; past a critical speed the valve separates from the cam
 % and bounces - "valve float". The demo ramps the cam speed up and reports
 % the rpm at which the follower first lifts off, then plots the valve lift
 % against the low-speed cam profile and the follower gap versus rpm.
 %
-% See also phx.shape.Extrusion, phx.shape.Revolution, phx.PrismaticJoint, phx.Spring
+% See also phx.shape.Extrusion, phx.shape.Revolution, phx.CylindricalJoint, phx.Spring
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -31,7 +31,7 @@ function phxex_camvalve
     % --- Run schedule ---------------------------------------------------
     dt       = 1.0e-4;           % physics timestep (s)
     subFrame = 10;               % substeps between log samples
-    tSettle  = 0.01;             % seat the valve on the cam
+    tSettle  = 0.01;             % let the spring seat the valve on its stop
     rpmCal   = 240;              % calibration speed (low, follower stays seated)
     rpmLo    = 1600;             % ramp start
     rpmHi    = 3200;             % ramp end
@@ -69,7 +69,7 @@ function phxex_camvalve
         Lref(b) = capTop();
     end
     Lref = fillbins(Lref);
-    liftRest = max(Lref);                       % base-circle contact height
+    liftRest = max(Lref);                       % closed-valve height, on the stop
 
     % --- Ramp: speed the cam up and watch for follower lift-off ----------
     % theta runs on continuously from calibration - resetting it would snap
@@ -122,7 +122,7 @@ end
 % ---------------------------------------------------------------------------
 function [cam, valve] = buildScene(ax, rBase, lift, noseSpan, camThick, ...
         zc, Lvalve, mValve, kSpring, cSpring, freeLen)
-% Build the cam, the valve on its prismatic guide, and the spring
+% Build the cam, the valve on its cylindrical guide with its stop, and the spring
 
     % Cam: egg-shaped lobe extruded to a disc, rotating about world X.
     % The 2D profile spans world Y-Z; the straight spine gives the width.
@@ -151,7 +151,7 @@ function [cam, valve] = buildScene(ax, rBase, lift, noseSpan, camThick, ...
     zv = zTouch - 0.002;                         % valve resting on its stop, 2 mm lash
     valve = phx.Body(ax, "Position", [0 0 zv], "Shape", valveShape, "Friction", 1);
     valve.Mass = mValve;
-    valve.Inertia = [1e-4 1e-4 1e-4];            % rotation is locked by the joint
+    valve.Inertia = [1e-4 1e-4 1e-4];            % the joint locks the tilt, not the spin
 
     % Cylinder-head deck: static, both the guide partner and the spring seat.
     zDeck = zTouch + 0.045;

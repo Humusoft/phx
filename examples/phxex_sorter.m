@@ -10,14 +10,11 @@ function phxex_sorter(nBalls, fieldStrength, seed)
 % The same principle drives a mass spectrometer or an electrostatic
 % precipitator.
 %
-% Each ball gets its own phx.Monopole group, so it interacts with the
-% plates but not with the other balls; a separate Monopole draws the
-% field lines between the plates. After all balls settle, the landing
-% position is compared with the known charge - the final scatter plot
-% shows the linear charge-to-deflection relation and the sorting accuracy.
+% After all balls settle, the final scatter plot compares the landing
+% position with the known charge and shows the sorting accuracy.
 %
 % Input Arguments:
-%     nBalls        - number of dropped balls, a multiple of 3 (default 45)
+%     nBalls        - number of dropped balls, rounded up to a multiple of 3 (default 45)
 %     fieldStrength - relative electrode charge scale (default 1)
 %     seed          - random seed for charges and jitter (default 0)
 %

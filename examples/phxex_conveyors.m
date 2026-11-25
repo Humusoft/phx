@@ -1,18 +1,18 @@
 function phxex_conveyors
-% PHXEX_CONVEYORS Conveyor line driven by phx.Script automation
+% PHXEX_CONVEYORS Conveyor line of sliding-surface belts and a scripted piston
 %
 % Batches of bottles, each a body of revolution, are carried along two belts
 % and funnelled by a pair of static guide flaps into a bin at the end of
-% the line. The belts do not move as bodies - each one is a kinematic box
-% that phx.Script shifts forward by one timestep of travel and snaps back
-% again, with friction scripted on for the forward move only, so contact
-% drags the bottles along at the requested belt speed.
+% the line. The belts do not move as bodies - each one is a static box
+% with a SurfaceVelocity, so contacts with it are solved as if its surface
+% were sliding. A kinematic piston driven by phx.Script sweeps across the
+% second belt every 10 s.
 %
-% See also phx.Script, phx.shape.Revolution, phx.Simulation
+% See also phx.Body/SurfaceVelocity, phx.Script, phx.shape.Revolution, phx.Simulation
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
-    % Default values
+    % Parameters
     nBatches = 6;
     nBottles = 12;
     vBelt1 = 0.1;
@@ -26,7 +26,7 @@ function phxex_conveyors
     % Figure setup
     viewer = phx.extra.Viewer("clear", "DefaultCameraPosition", [3.8 -2.6 2.4], "DefaultCameraTarget", [1 -0.2 0], "Texture", resdir+"HumusoftHall.png");
 
-    % Ground and basket
+    % Ground and bin
     phx.Body("Type", "static", "Position", [-0.5 0 -0.05], "Shape", {"Box", "Size", [4 4 0.1], "Texture", "tiles"});
     phx.assembly.arena("Position", [2 0 -0.6], "Size", [1 1 0.5]);
     

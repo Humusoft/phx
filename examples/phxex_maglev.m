@@ -7,7 +7,7 @@ function phxex_maglev(kp, kd)
 % the ball approaches, so a constant coil current cannot hold it - the
 % demo first shows exactly that. With the coil current perfectly matched
 % to the ball weight and the ball displaced by one centimeter, the ball
-% runs away within a second.
+% runs away.
 %
 % Then a PD controller is switched on: each simulation step it reads the
 % air gap and its rate from a phx.Measure object and modulates the coil

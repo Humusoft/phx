@@ -5,9 +5,7 @@ function phxex_eulerdisk(duration, tilt, rollingResistance)
 % launched side by side in the state of the classic Euler's disk toy: tilted
 % out of the horizontal and rolling on the rim without slipping, so that the
 % contact point runs around the rim while the body itself stays put. Only
-% the mass distribution differs: a ring (a cylinder with a hole, revolved
-% with Envelope "cylinder" so that its collision shape stays a primitive
-% cylinder and the hole changes the inertia and not the contact), a solid
+% the mass distribution differs: a ring (a cylinder with a hole), a solid
 % disk and a flat cone standing on its base.
 %
 % A body rolling on its rim precesses at Omega = sqrt(m*g*R/(A*sin(a))) for
@@ -19,14 +17,11 @@ function phxex_eulerdisk(duration, tilt, rollingResistance)
 % collapses and the precession rate, the rattle of the real toy, runs away
 % as it does so.
 %
-% The traced rim points turn back before the end. A point orbits at the
-% small difference between the precession and the body's counter-spin about
-% its own axis; as the tilt collapses, the friction at the rim changes that
-% spin until the difference changes sign, as the exact equations of motion
-% of a rolling disk with rolling resistance predict.
-%
-% A phx.Logger records the pose and the spin of all three bodies; the tilt
-% and the precession rate in the plots are computed from those afterwards.
+% A traced rim point orbits at the small difference between the precession
+% and the body's counter-spin about its own axis; as the tilt collapses, the
+% rolling resistance at the rim changes that spin until the difference
+% changes sign and the trace turns back, as the exact equations of motion of
+% a rolling disk with rolling resistance predict.
 %
 % Input Arguments:
 %     duration          - simulated time in seconds (default 10)
@@ -37,7 +32,7 @@ function phxex_eulerdisk(duration, tilt, rollingResistance)
 %
 % Example:
 %     phxex_eulerdisk               % the same launch, three collapses
-%     phxex_eulerdisk(10, 25, 0)    % no rolling resistance, the ring rolls on
+%     phxex_eulerdisk(10, 25, 0)    % no rolling resistance
 %     phxex_eulerdisk(20, 45)       % steeper start, longer collapse
 
 %   Copyright 2026 HUMUSOFT s.r.o.
@@ -51,7 +46,7 @@ function phxex_eulerdisk(duration, tilt, rollingResistance)
     rimR = 0.15;
     bodyH = 0.04;
     holeR = 0.7*rimR;
-    spacing = 0.4;              % the nutating ring wanders a few cm
+    spacing = 0.4;              % room for the nutating ring to wander
     a0 = deg2rad(tilt);
 
     % Center height that puts the rim of a body on the table
@@ -65,7 +60,9 @@ function phxex_eulerdisk(duration, tilt, rollingResistance)
     phx.Body(ax, "Type", "static", "Position", [0 0 -0.02], ...
         "Shape", {"Box", "Size", [1.5 1.5 0.04], "Texture", "tiles"}, "Friction", 1);
 
-    % Closed annulus cross-section of the ring, rows of [axial radial]
+    % Closed annulus cross-section of the ring, rows of [axial radial];
+    % Envelope "cylinder" keeps its collision shape a primitive cylinder, so
+    % the hole changes the inertia and not the contact
     annulus = [-1 holeR; -1 rimR; 1 rimR; 1 holeR; -1 holeR].*[bodyH/2 1];
 
     % The three bodies: same rim, same thickness, same tilt about the x axis
@@ -89,8 +86,9 @@ function phxex_eulerdisk(duration, tilt, rollingResistance)
     phx.PlanarShadow(bodies);
 
     % Rolling without slipping about a fixed center: the angular velocity
-    % points from the center to the contact point, with the magnitude the
-    % solid disk needs for steady precession. All three get that same launch.
+    % lies along the line through the center and the contact point, with
+    % the magnitude the solid disk needs for steady precession. All three
+    % get that same launch.
     steadyRate = sqrt(disk.Mass*9.81*rimR./(disk.Inertia(1)*sin(a0)));
     omega = steadyRate*sin(a0)*[0 cos(a0) sin(a0)];
     set(bodies, "AngularVelocity", omega);
@@ -104,7 +102,7 @@ function phxex_eulerdisk(duration, tilt, rollingResistance)
     logger = phx.Logger(bodies, "Parameters", ["Orientation", "AngularVelocity"], ...
         "Frequency", 100);
 
-    % A rim contact at a grazing angle needs a small step and no margin
+    % A rim contact at a grazing angle needs a small step
     sim = phx.Simulation(ax, "PacingRate", 1);
     dt = 0.0005;
     subSteps = 20;

@@ -79,8 +79,8 @@ function phxex_plow(Options)
     P = [x(in) y(in) z(in)];
     P(:, 1:2) = P(:, 1:2) + 0.22*d*(rand(size(P, 1), 2) - 0.5);
 
-    % The loose layers stand higher than the walls; an invisible collar on
-    % top of the walls keeps them in until they have settled
+    % The loose layers stand higher than the walls; invisible collars on
+    % top of both walls keep them in until they have settled
     collar = 0.18;
     collars = [ ...
         phx.Body(ax, "Type", "static", "Visible", false, "Position", [0 0 t + wall + collar/2], ...
@@ -103,8 +103,8 @@ function phxex_plow(Options)
     shank = phx.Body(ax, "Type", "kinematic", "Collisions", false, "Position", [Rm 0 zStart], ...
         "Orientation", turn, "Shape", {"Box", "Size", [0.03 0.03 0.4], "Color", [0.8 0.8 0.8]});
 
-    % The tine is solved after the rigid bodies and meets the joint once per
-    % step, so the clamp is given a large mass and inertia: the step then
+    % The tine is solved after the rigid bodies and meets the clamp only once
+    % per step, so the clamp is given a large mass and inertia: the step then
     % cannot turn or shift it noticeably, and it holds the tine end rigidly
     clamp = phx.Body(ax, "Collisions", false, "Position", [Rm 0 zStart - 0.225], "Orientation", turn, ...
         "Shape", {"Box", "Size", [b + 0.02 h + 0.02 0.05], "Color", [0.3 0.3 0.3]}, ...
@@ -181,7 +181,7 @@ function phxex_plow(Options)
         "EngineSettings", opt);
     dt = 0.005;
 
-    % Let the soil settle, open the collar and measure the surface along the
+    % Let the soil settle, open the collars and measure the surface along the
     % path of the share
     sim.step(settle, round(settle/dt));
     [collars.Collisions] = deal(false);

@@ -1,7 +1,7 @@
 function phxex_coaster(Options)
 % PHXEX_COASTER Roller-coaster train on a drop, a loop and a banked turn
 %
-% A train of three cars pushed over the crest rolls down a 14 m drop,
+% A train of three cars pushed over a 14 m crest rolls down the drop,
 % through a loop and a 180 deg banked turn, and leaves the end of the track
 % over a small kicker into a brick wall. Nothing guides the cars but their
 % wheels on the rails: flanged wheels with a coned, compliant tread ride
@@ -10,9 +10,9 @@ function phxex_coaster(Options)
 % wheels follow the twist of the banked turn. The cars are coupled by
 % stiff damped springs, colored by their force. The bank of the turn is
 % set for the speed the train is expected to have there (see coasterTrack
-% below). The camera stands in the middle of the ride and follows the
-% middle car; a gauge shows its speed and a plot the load felt by a rider
-% over the last five seconds.
+% below). The camera rides behind the middle car and looks at it; a
+% gauge shows its speed and a plot the load felt by a rider over the
+% last five seconds.
 %
 % Options:
 %     RecordFile - MPEG-4 file to record the camera view to (empty, the
@@ -79,7 +79,7 @@ function phxex_coaster(Options)
     end
     cart = cars(ceil(nCars/2));
 
-    % The camera stands on the ground inside the ride and follows the middle car
+    % The camera rides with the middle car, behind it, to its right and above it
     camera = phx.Camera(cart, cart, "PointA", [-8 -5 3], ...
         "RecordFile", Options.RecordFile);
 
@@ -97,14 +97,14 @@ function phxex_coaster(Options)
     loadLine = line(loadAxes, NaN, NaN, "LineWidth", 1.5);
     history = NaN(2, 250);                       % [time; load], 5 s at 50 Hz
 
-    % Contact tolerances for the decimetre-sized wheels and rails
+    % Contact tolerances for the decimeter-sized wheels and rails
     sim = phx.Simulation(ax, "EngineSettings", phx.engine.Settings("LengthScale", 0.1, "Threads", 2));
     dt = 0.02;
     velocity = cart.LinearVelocity;
     while sim.Time < 17.5 && isvalid(viewer)
         sim.step(dt, 20);
 
-        % Load felt by a rider: the mean acceleration over the step without
+        % Load felt by a rider: the mean acceleration over the step minus
         % gravity, along the car's up axis (the wheels' impacts on the rails
         % average out)
         accel = (cart.LinearVelocity - velocity)/dt;
@@ -121,7 +121,7 @@ end
 
 function addSurroundings(ax, trk)
 % Palm trees outside the ride, clear of the camera's view of the track and
-% of the lane where the car lands
+% of the lane where the train lands
     rng(0);                                      % reproducible palm placement
     resdir = fullfile(fileparts(mfilename("fullpath")), "res") + filesep;
 
@@ -203,8 +203,9 @@ function trk = coasterTrack(p)
 % Centerline of the track sampled every 2 cm, with its frame: tangent T, lateral L
 % (to the left) and up U, the normal of the rail plane.
 %
-% Every element is shaped by a curvature profile of the form sin^2, which
-% starts and ends at zero, so the curvature never jumps between elements.
+% The loop and the turn are shaped by a curvature profile of the form
+% sin^2, which starts and ends at zero, so their curvature does not jump
+% where they join the straights.
 % The drop and the loop lie in a vertical plane, the loop shifted sideways
 % so that its exit passes beside its entry. The turn is level and banked
 % at atan(v^2 k/g), with v^2 from the height lost, reduced by BankFactor
@@ -265,7 +266,7 @@ function trk = coasterTrack(p)
     Uv = cross(T, repmat([0 1 0], size(T, 1), 1), 2);
     Uv = Uv./vecnorm(Uv, 2, 2);
     Lv = cross(Uv, T, 2);
-    % Turn and run-out: level rail plane, banked towards the centre of the turn
+    % Turn and run-out: level rail plane, banked towards the center of the turn
     Lh = cross(repmat([0 0 1], size(T, 1), 1), T, 2);
     Lh = Lh./vecnorm(Lh, 2, 2);
     Uh = cross(T, Lh, 2);
@@ -303,13 +304,13 @@ function [V, F] = railMesh(trk, offset, radius)
 end
 
 function [V, F] = trackStructure(trk, gauge)
-% Spine tube under the centre, ties across to the rails and columns down
+% Spine tube under the center, ties across to the rails and columns down
 % to the ground, all as one mesh
-    step = round(1/(trk.s(2) - trk.s(1)));      % a sample every metre
+    step = round(1/(trk.s(2) - trk.s(1)));      % a sample every meter
     [V, F] = tube(trk.P(1:5:end, :) - 0.35*trk.U(1:5:end, :), trk.U(1:5:end, :), 0.1, 10, 0);
 
     for i = 1:step:numel(trk.s)
-        % Tie: a flat bar from rail to rail under the spine
+        % Tie: a square bar from rail to rail, under the rails and above the spine
         c = trk.P(i, :) - 0.2*trk.U(i, :);
         [Vt, Ft] = tube(c + [-1; 1]*(gauge/2*trk.L(i, :)), [1; 1]*trk.T(i, :), 0.04, 4, 0.5);
         [V, F] = appendMesh(V, F, Vt, Ft);

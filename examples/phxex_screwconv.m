@@ -30,8 +30,8 @@ function phxex_screwconv(showGraphs)
     zAxis = 0.35;
     screw = phx.Body(ax, "Type", "kinematic", "Position", [-0.31 0 zAxis], "Shape", shape);
 
-    % Trough round about the screw axis, 25 mm wider than the flight, so that
-    % no ball can wedge between the flight and the trough
+    % Round trough about the screw axis, its radius 25 mm larger than the
+    % flight's, so that no ball can wedge between the flight and the trough
     rIn = 0.275; wall = 0.03; h = 0.6 - zAxis;
     a = linspace(pi, 2*pi, 37)';
     troughProfile = [-rIn h; rIn*cos(a) rIn*sin(a); rIn h; ...

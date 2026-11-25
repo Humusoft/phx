@@ -1,5 +1,5 @@
 function model_sorter
-% MODEL_SORTER  Scene for the vision color-sorter Simulink demo.
+% MODEL_SORTER  Scene for the vision colour-sorter Simulink demo.
 %
 %   A kinematic carousel disk carries coloured parts past a fixed deflector
 %   that scrapes them onto a sloped chute. A kinematic trapdoor in the chute

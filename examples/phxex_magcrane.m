@@ -8,13 +8,9 @@ function phxex_magcrane(Options)
 % the grip is a force, not a joint, and the load can slide on the pole
 % face, tilt on it, or be left behind if the pull is too weak.
 %
-% The rotor stands on one of its flanks, so the magnet meets its apex.
-%
-% The charge is sized from the wanted holding force at contact, where
-% the collision keeps the pole distance fixed; HoldFactor says how many
-% load weights that force is. The whole cycle - lower, energize, hoist,
-% travel, lower, release - is played from the rope payout (a winch,
-% through phx.Rope.Displacement) and the kinematic bridge and trolley.
+% The whole cycle - lower, energize, hoist, travel, lower, release - is
+% played from the rope payout (a winch, through phx.Rope.Displacement) and
+% the kinematic bridge and trolley.
 %
 % Options:
 %     HoldFactor - holding force at contact, in load weights; the magnet
@@ -40,7 +36,7 @@ function phxex_magcrane(Options)
     end
 
     grav = 9.81;
-    pick = [-4 -2.5];            % where the rotor lies
+    pick = [-4 -2.5];            % where the rotor stands
     drop = [4 2.5];              % where it is to be set down
     zBridge = 8;                 % runway and bridge beams
     zTrolley = 7.6;              % underside of the trolley
@@ -59,7 +55,7 @@ function phxex_magcrane(Options)
         "Scale", 0.14, "Envelope", "convex", ...
         "Color", [0.45 0.5 0.6], "Material", "metal", "Style", "flat", "Centered", false);
     zStand = 1.3;               % height of the rotor centre when it stands on the floor
-    hTop = 1.3;                 % from the rotor centre up to its top flank
+    hTop = 1.3;                 % from the rotor centre up to its top apex
 
     % Figure setup
     figure(1);
@@ -98,7 +94,8 @@ function phxex_magcrane(Options)
     phx.Camera(parts(1), rotor, "PointA", [-3 -22 11], "TrackingLag", 1);
 
     % The lifting magnet: a charge pair switched on and off by writing
-    % Charge while the simulation runs, sized for the contact distance
+    % Charge while the simulation runs, sized for the pole distance at
+    % contact, which the collision keeps fixed
     mLoad = rotor.Mass;
     rHold = hMag/2 + hTop;
     qMag = Options.HoldFactor*mLoad*grav*rHold^2;
@@ -133,7 +130,7 @@ function phxex_magcrane(Options)
     % Contact tolerances for decimetre parts, or the standing rotor would
     % hover visibly above the floor on the default 4 cm margin
     sim = phx.Simulation([parts bridge trolley magnet rotor], ...
-        "EngineSettings", phx.engine.Settings("LengthScale", 0.1)); %, "RedrawMode", "full");
+        "EngineSettings", phx.engine.Settings("LengthScale", 0.1));
 
     % Hidden only now: an object that is invisible when the pipelines are
     % built stays out of the redraw (ExcludeInvisible) for the whole run
