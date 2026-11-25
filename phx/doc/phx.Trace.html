@@ -29,8 +29,8 @@ curve points and overlay drawing are configurable.</p>
 
 <h3 class="phx-h3">Description</h3>
 <div class="phx-desc">
-<p><code class="phx-inline">trace = phx.Trace(body)</code> creates a tracer attached to the point of
-origin of the given body. Use <code class="phx-inline">Point</code> to trace a different point of
+<p><code class="phx-inline">trace = phx.Trace(body)</code> creates a tracer following the origin
+of the given body. Use <code class="phx-inline">Point</code> to trace a different point of
 the body.</p>
 </div>
 
@@ -44,7 +44,7 @@ the body.</p>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
 <tr><td class="name">Point</td><td class="dflt">[0 0 0]</td><td>Point in the local frame of the body to be traced.</td></tr>
-<tr><td class="name">TracePoints</td><td class="dflt">100</td><td>Number of points of the tracing curve.</td></tr>
+<tr><td class="name">TracePoints</td><td class="dflt">100</td><td>Number of points of the trail, one per redraw; read when the simulation pipeline is built.</td></tr>
 <tr><td class="name">Overlay</td><td class="dflt">false</td><td>Draw the trace as an overlay (always on top).</td></tr>
 </table>
 

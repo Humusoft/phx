@@ -20,7 +20,8 @@
 <p><code class="phx-inline">phx.SoftBody</code> is a mesh whose vertices are particles of equal mass
 held together by its edges: a cloth if the mesh is open, a cushion or a ball if it is closed,
 optionally inflated by a gas pressure. It collides with rigid bodies
-(<a href="phx.Body.html">phx.Body</a>), not with other soft bodies. No joint can hold it directly: a
+(<a href="phx.Body.html">phx.Body</a>), not with other soft or flexible bodies or a
+<a href="phx.Liquid.html">phx.Liquid</a>. No joint can hold it directly: a
 body welded into it with <a href="phx.IntersectionWeld.html">phx.IntersectionWeld</a> holds and loads
 it instead.</p>
 <p>The mesh is the rest shape, placed at <code class="phx-inline">Position</code> and
@@ -76,7 +77,7 @@ that of the soft body. Box, Sphere, Cylinder, Cone, Capsule, Tube, Revolution, E
 <h3 class="phx-h3">Settings (apply at any time)</h3>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
-<tr><td class="name">Pressure</td><td class="dflt">0</td><td>Gas pressure inside a closed mesh as n&middot;R&middot;T, <span class="phx-unit">J</span>: it pushes on the faces with this value over the enclosed volume.</td></tr>
+<tr><td class="name">Pressure</td><td class="dflt">0</td><td>Gas pressure inside a closed mesh, given as n&middot;R&middot;T, <span class="phx-unit">J</span>: the pressure on the faces is this value over the enclosed volume.</td></tr>
 <tr><td class="name">VertexRadius</td><td class="dflt">0</td><td>Radius of the spheres the vertices collide as, <span class="phx-unit">m</span>.</td></tr>
 <tr><td class="name">Iterations</td><td class="dflt">5</td><td>Solver substeps of the soft body per simulation step.</td></tr>
 <tr><td class="name">LinearDamping</td><td class="dflt">0</td><td>Damping of the vertex velocities, dv/dt&nbsp;=&nbsp;&minus;LinearDamping&middot;v, <span class="phx-unit">1/s</span>. Named <code class="phx-inline">Damping</code> in PHX 2.0; that name still works, with a warning.</td></tr>

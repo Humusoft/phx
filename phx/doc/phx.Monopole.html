@@ -53,11 +53,11 @@ to all given bodies, forming a mutually interacting group. Provide one charge pe
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
 <tr><td class="name">Charge</td><td class="type">n&times;1 double</td><td>Monopole charge of each body (one per body).</td></tr>
 <tr><td class="name">Attractivity</td><td class="dflt">-1</td><td>Signed coupling constant of the force law: negative values make opposite charges attract, positive values make like charges attract (e.g. the gravitational constant, with the masses as charges).</td></tr>
-<tr><td class="name">VectorFieldCenter</td><td class="dflt">[0 0 0]</td><td>Position of the vector-field origin.</td></tr>
-<tr><td class="name">VectorFieldSize</td><td class="dflt">[10 10 0]</td><td>Extent of the vector field, <code class="phx-inline">[x y z]</code>.</td></tr>
-<tr><td class="name">VectorFieldStep</td><td class="dflt">1</td><td>Spacing of the vector-field grid.</td></tr>
-<tr><td class="name">VectorSegments</td><td class="dflt">4</td><td>Number of segments per field-line vector.</td></tr>
-<tr><td class="name">VectorLength</td><td class="dflt">1</td><td>Length of each field-line vector.</td></tr>
+<tr><td class="name">VectorFieldCenter</td><td class="dflt">[0 0 0]</td><td>Center of the drawn field arrows, <span class="phx-unit">m</span>.</td></tr>
+<tr><td class="name">VectorFieldSize</td><td class="dflt">[10 10 0]</td><td>Size of the box of drawn field arrows, <code class="phx-inline">[x y z]</code>, <span class="phx-unit">m</span>.</td></tr>
+<tr><td class="name">VectorFieldStep</td><td class="dflt">1</td><td>Grid step of the drawn field arrows, <span class="phx-unit">m</span>.</td></tr>
+<tr><td class="name">VectorSegments</td><td class="dflt">4</td><td>Number of segments of each drawn field line.</td></tr>
+<tr><td class="name">VectorLength</td><td class="dflt">1</td><td>Length of each drawn field line, <span class="phx-unit">m</span>.</td></tr>
 <tr><td class="name">Overlay</td><td class="dflt">false</td><td>Draw the vector field as an overlay (always on top).</td></tr>
 <tr><td class="name">Energy</td><td class="type">double (read-only)</td><td>Potential energy of the charge pairs, <span class="phx-unit">J</span> (dependent).</td></tr>
 </table>

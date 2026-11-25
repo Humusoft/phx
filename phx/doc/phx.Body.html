@@ -18,7 +18,7 @@
 
 <h2 class="phx-h2">Description</h2>
 <p><code class="phx-inline">phx.Body</code> is the principal object of PHX. It represents
-every movable object in the virtual world: it carries the mass and inertia, holds the kinematic
+a rigid object of the scene, whether static, kinematic or dynamic: it carries the mass and inertia, holds the kinematic
 state (pose and velocities), wears a geometric <a href="phx.base.Shape.html">Shape</a> for
 visualization and collision, and is the body that joints, springs and force elements attach to.</p>
 
@@ -114,7 +114,7 @@ contact patch that a point contact (a ball on a floor) stands for. The contact r
 about its normal by <code class="phx-inline">mu*SpinRadius*N</code>, with <var>mu</var> the
 contact's combined friction coefficient, in addition to what
 a flat patch resists by its own extent; without friction nothing resists the spin. The contact
-adds the values of both bodies; about 2/3 of the radius of the real patch.</td></tr>
+adds the values of both bodies. A good value is about 2/3 of the radius of the real patch.</td></tr>
 <tr><td class="name">Restitution</td><td class="dflt">0</td>
 <td>Restitution (bounciness) coefficient (&ge;&nbsp;0); 0&nbsp;=&nbsp;no bounce. A contact
 bounces with the <em>smaller</em> of the two colliding bodies' values, so both must be nonzero for
@@ -147,8 +147,8 @@ is <code class="phx-inline">Inf</code>.</td></tr>
 <td>Enable or disable collisions for this body.</td></tr>
 <tr><td class="name">SurfaceVelocity</td><td class="dflt">[0 0 0]</td>
 <td>Virtual velocity of the body surface, <span class="phx-unit">m/s</span>, given in the
-<em>body</em> frame &mdash; for conveyor belts, rollers and treadmills. The body itself does not
-move; contacts with it are solved as if its surface were sliding at this velocity, so other
+<em>body</em> frame &mdash; for conveyor belts, rollers and treadmills. The body itself is not
+moved by it; contacts with it are solved as if its surface were sliding at this velocity, so other
 bodies are dragged along. The drag is limited by friction exactly as an ordinary contact is,
 so both bodies need a nonzero <code class="phx-inline">Friction</code> for the surface to
 pull. Set on the moving body rather than on the belt, it drives that body the opposite way,
@@ -163,7 +163,7 @@ acts for the next engine step only.) Driven from Simulink as an input of the
 <td>Torque, <span class="phx-unit">N&middot;m</span>, given in the <em>body</em> frame; it acts like
 <code class="phx-inline">AppliedForce</code>, in every step until changed.</td></tr>
 <tr><td class="name">Shape</td><td class="type">phx.shape.* | cell (write-only)</td>
-<td>Geometry worn by the body. Assign a <code class="phx-inline">phx.shape.*</code> object or a cell array such as <code class="phx-inline">{"Box","Size",[2 1 1]}</code>.</td></tr>
+<td>Geometry worn by the body. Assign a <code class="phx-inline">phx.shape.*</code> object, a cell array of a shape class name and its constructor arguments such as <code class="phx-inline">{"Box","Size",[2 1 1]}</code>, or a cell array of a mesh file name (.stl, .obj, .ply) and <a href="phx.shape.Mesh.html">phx.shape.Mesh</a> arguments.</td></tr>
 <tr><td class="name">OnDoubleClickFcn</td><td class="dflt">[]</td>
 <td>Callback fired on a double-click on the body (in the <code class="phx-inline">phx.extra.Viewer</code>).</td></tr>
 </table>
@@ -200,7 +200,7 @@ constructor, it turns the orientation set by the arguments before it, for exampl
 <tr><td class="name">applyTorque</td><td>Apply a torque for the next engine step, one substep (then reset).</td></tr>
 <tr><td class="name">offset</td><td>Transformation matrix relative to the body's own pose.</td></tr>
 <tr><td class="name">groupTransform</td><td>Rigidly transform a group of bodies about the first body.</td></tr>
-<tr><td class="name">boundingBox</td><td>Axis-aligned world bounding box of one or more bodies.</td></tr>
+<tr><td class="name">boundingBox</td><td>Axis-aligned world bounding box of one or more bodies. It uses the drawn pose, which after headless steps (<code class="phx-inline">redrawStep</code> -1) lags <code class="phx-inline">Position</code>.</td></tr>
 <tr><td class="name">guide</td><td>Show/hide an auxiliary guide graphic (center, system, bbox, edit, hull).</td></tr>
 <tr><td class="name">storeState / restoreState / clearStates</td><td>Save, restore and remove kinematic states by name.</td></tr>
 <tr><td class="name">gca</td><td>Return the body's <code class="phx-inline">hgtransform</code> for attaching custom graphics.</td></tr>
@@ -241,7 +241,8 @@ that lasts, set <code class="phx-inline">AppliedTorque</code>. <code class="phx-
 <div class="phx-desc">
 <p>Returns a transform with translation and rotation relative to the body itself.
 <code class="phx-inline">rotation</code> is interpreted by size: scalar &rarr; angle about Z,
-1&times;3 &rarr; Euler angles, 1&times;4 &rarr; axis-angle.</p>
+1&times;3 &rarr; Euler angles <code class="phx-inline">[x y z]</code>, 1&times;4 &rarr; axis-angle
+<code class="phx-inline">[x y z angle]</code>; angles in <span class="phx-unit">rad</span>.</p>
 </div>
 
 <h3 class="phx-h3">guide</h3>

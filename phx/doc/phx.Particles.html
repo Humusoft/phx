@@ -47,8 +47,8 @@ also start empty and get its particles by <code class="phx-inline">add</code>.</
 <p><code class="phx-inline">p = phx.Particles(ax,"Shape",shape)</code> fills a shape with particles
 touching each other, on a cubic lattice of their diameter, in the frame of the group. The shape is a
 <code class="phx-inline">phx.shape.*</code> object or a cell array of a shape name and its arguments,
-as <a href="phx.Body.html">phx.Body</a> takes it; Box, Sphere, Cylinder, Cone, Capsule and Tube can
-be filled. A shape and <code class="phx-inline">Vertices</code> in one constructor call are an
+as <a href="phx.Body.html">phx.Body</a> takes it; Box, Sphere, Cylinder, Cone, Capsule, Tube,
+Extrusion, Revolution and Mesh can be filled. A shape and <code class="phx-inline">Vertices</code> in one constructor call are an
 error.</p>
 </div>
 
@@ -79,14 +79,14 @@ error.</p>
 <tr><td class="name">SelfCollisions</td><td class="dflt">true</td><td>Collisions of the particles with each other.</td></tr>
 <tr><td class="name">Sleeping</td><td class="dflt">false</td><td>Sleeping of particles at rest: a resting heap then costs next to nothing until a body or a force touches it.</td></tr>
 <tr><td class="name">MarkerSize</td><td class="dflt">6</td><td>Size of the drawn points, <span class="phx-unit">points</span>.</td></tr>
-<tr><td class="name">RandomTint</td><td class="dflt">0</td><td>Random shade variation between the particles: each is drawn in <code class="phx-inline">Color*(1 - rand*RandomTint)</code>, its random number kept for good.</td></tr>
+<tr><td class="name">RandomTint</td><td class="dflt">0</td><td>Random shade variation between the particles: each is drawn in <code class="phx-inline">Color*(1 - rand*RandomTint)</code>, with a random number it keeps.</td></tr>
 <tr><td class="name">Color</td><td class="type">1&times;3 double</td><td>Color of the particles.</td></tr>
 </table>
 
 <h3 class="phx-h3">State</h3>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type</th><th>Description</th></tr>
-<tr><td class="name">Vertices</td><td class="type">N&times;3 double</td><td>Particle centres in the frame of the group, <span class="phx-unit">m</span>: before a simulation where it starts from, during it the present ones (read and written in the engine), after it the last ones, from which the next simulation goes on. Setting it during the simulation needs one row per particle; before it, any number of rows replaces the particles.</td></tr>
+<tr><td class="name">Vertices</td><td class="type">N&times;3 double</td><td>Particle centres in the frame of the group, <span class="phx-unit">m</span>: before a simulation those it starts from, during it the present ones (read and written in the engine), after it the last ones, from which the next simulation goes on. Setting it during the simulation needs one row per particle; before it, any number of rows replaces the particles.</td></tr>
 <tr><td class="name">Velocities</td><td class="type">N&times;3 double</td><td>Velocities of the particles in the frame of the group, <span class="phx-unit">m/s</span>, like <code class="phx-inline">Vertices</code> before, during and after a simulation; one row sets all of them alike.</td></tr>
 <tr><td class="name">CurrentVertices</td><td class="type">N&times;3 double (read-only)</td><td>Particle centres in the global frame: <code class="phx-inline">Vertices</code> placed at <code class="phx-inline">Position</code> and <code class="phx-inline">Orientation</code>.</td></tr>
 <tr><td class="name">CurrentVelocities</td><td class="type">N&times;3 double (read-only)</td><td>Velocities of the particles in the global frame: the <code class="phx-inline">Velocities</code> turned by <code class="phx-inline">Orientation</code>.</td></tr>

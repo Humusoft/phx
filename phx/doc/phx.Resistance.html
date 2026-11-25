@@ -19,8 +19,11 @@
 <h2 class="phx-h2">Description</h2>
 <p><code class="phx-inline">phx.Resistance</code> applies a resistance (drag) force to one or more
 bodies, depending on the velocity of each body relative to a surrounding environment. The force is
-a polynomial in the relative speed, <code class="phx-inline">F = f(1)&middot;v&#8304; + f(2)&middot;v&sup1; + &hellip;</code>,
-acting opposite to the motion. The environment can itself move and rotate, modelling wind, water
+computed on each world axis from the component <code class="phx-inline">v</code> of the relative
+velocity, as a polynomial in its magnitude,
+<code class="phx-inline">F = &minus;sign(v)&middot;(f(1) + f(2)&middot;|v| + f(3)&middot;v&sup2; + &hellip;)</code>,
+acting opposite to the motion along that axis. For a nonlinear law and an oblique motion the force is
+therefore not parallel to the velocity. The environment can itself move and rotate, modelling wind, water
 current or a rotating medium.</p>
 
 <h2 class="phx-h2">Creation</h2>
@@ -43,11 +46,11 @@ assigns it to all given bodies. All assigned bodies share the same environment p
 <h2 class="phx-h2">Properties</h2>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
-<tr><td class="name">VelocityFactors</td><td class="dflt">0</td><td>Polynomial coefficients of the drag force in relative speed, <code class="phx-inline">[f0 f1 f2 ...]</code>.</td></tr>
+<tr><td class="name">VelocityFactors</td><td class="dflt">0</td><td>Polynomial coefficients of the drag force, <code class="phx-inline">[f0 f1 f2 ...]</code> (<span class="phx-unit">N, N&middot;s/m, N&middot;s&sup2;/m&sup2;, &hellip;</span>), applied on each world axis to the velocity component relative to the environment.</td></tr>
 <tr><td class="name">EnvironmentLinearVelocity</td><td class="dflt">[0 0 0]</td><td>Linear velocity of the environment, <span class="phx-unit">m/s</span>. At a point <code class="phx-inline">p</code> the environment moves with <code class="phx-inline">EnvironmentLinearVelocity + cross(EnvironmentAngularVelocity, p - EnvironmentOrigin)</code>.</td></tr>
 <tr><td class="name">EnvironmentAngularVelocity</td><td class="dflt">[0 0 0]</td><td>Angular velocity of the environment about <code class="phx-inline">EnvironmentOrigin</code> (right-hand rule), <span class="phx-unit">rad/s</span>.</td></tr>
-<tr><td class="name">EnvironmentOrigin</td><td class="dflt">[0 0 0]</td><td>Point about which the environment rotates.</td></tr>
-<tr><td class="name">ForceVectorSize</td><td class="dflt">0.001</td><td>Force-vector multiplication factor for drawing.</td></tr>
+<tr><td class="name">EnvironmentOrigin</td><td class="dflt">[0 0 0]</td><td>Point about which the environment rotates, <span class="phx-unit">m</span> (world frame).</td></tr>
+<tr><td class="name">ForceVectorSize</td><td class="dflt">0.001</td><td>Drawn force vector length per unit force, <span class="phx-unit">m/N</span>.</td></tr>
 <tr><td class="name">Overlay</td><td class="dflt">false</td><td>Draw the resistance vectors as an overlay (always on top).</td></tr>
 </table>
 

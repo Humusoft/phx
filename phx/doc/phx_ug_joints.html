@@ -41,7 +41,8 @@ are given in the local coordinates of each body (<code class="phx-inline">PointA
     <td>3 &mdash; rotation about all axes</td><td>Ball joint, shoulder or hip (swing cone and
     twist limits), constant-velocity joint (twist locked).</td></tr>
 <tr><td class="name"><a href="phx.GearJoint.html">GearJoint</a></td>
-    <td>velocity coupling</td><td>Gear train with a <code class="phx-inline">Ratio</code>.</td></tr>
+    <td>velocity coupling</td><td>Gear train: holds <code class="phx-inline">wA + Ratio*wB = 0</code>
+    about the joint axes, so <code class="phx-inline">Ratio</code> = teeth of B / teeth of A.</td></tr>
 <tr><td class="name"><a href="phx.GenericJoint.html">GenericJoint</a></td>
     <td>6 &mdash; with limits</td>
     <td>General constraint, each axis free, locked or bounded by end stops.</td></tr>
@@ -149,7 +150,7 @@ own weight. See also <code>phxex_cartpendulum</code>.</figcaption>
 </figure>
 
 <p><a href="phx.TorsionSpring.html">phx.TorsionSpring</a> is the rotary counterpart: a torsion
-spring and a rotary damper acting about the z axis of its frame, with the torque
+spring and a rotary damper acting about the Z axis of its frame, with the torque
 <code class="phx-inline">Stiffness&middot;(Angle - FreeAngle)</code> plus damping. Give it the same
 frames as a <a href="phx.RevoluteJoint.html">phx.RevoluteJoint</a> to spring the hinge. The angle is
 followed continuously while the simulation runs, so the spring can wind over several turns, like a

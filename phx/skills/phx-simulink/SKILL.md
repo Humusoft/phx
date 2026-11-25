@@ -157,7 +157,8 @@ Mask params: `Code`, `NumInputs`, `OutputSizes`, `MainBlock` (the bound scene bl
 set via the **Select main block** button → stores its `SID`). The code runs with these
 variables in scope: `sim` (the bound `phx.Simulation`), `ax` (viewer axes or `[]`), `t`,
 `input1..N`, `state` (persistent struct across triggers — use it to remember spawned
-handles, counters, etc.), and assigns `output1..M`. Ports are labeled `trigger` /
+handles, counters, etc.), and may assign `output1..M` (an output it leaves unassigned
+is 0). Ports are labeled `trigger` /
 `input1..N` / `output1..M`. **Port sizes:** data inputs *inherit* their dimension from the
 wired signal; outputs are sized by `OutputSizes`, a cell of dimensions — `{1, 3, [2 4]}`
 means output1 scalar, output2 a 3-vector, output3 a 2×4 matrix (count = `numel`). Binding

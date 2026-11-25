@@ -41,8 +41,9 @@ phx.SphericalJoint(B, C, "PointA", [0 -1.5 0], "PointB", [0 1.5 0]);
 ```
 
 Joint classes:
-- `phx.FixedJoint` — rigidly weld two bodies; joint frames via `TransformA/B` (4×4)
-  or the dependent `PointA/B` + `EulerAnglesA/B` (z→y→x) views into them.
+- `phx.FixedJoint` — rigidly weld two bodies; it holds both joint frames coincident,
+  orientation included, so set them via `TransformA/B` (4×4) or the dependent `PointA/B`
+  + `EulerAnglesA/B` (z→y→x) views into them.
 - `phx.BushingJoint` — compliant counterpart of `phx.FixedJoint`; an elastic bushing
   holding both bodies with per-axis `LinearStiffness/Damping` + `AngularStiffness/Damping`
   across all 6 DOF. Optional hard end stops via `LinearLimits` (m) and `AngularLimits`
@@ -77,7 +78,10 @@ Joint classes:
   about Z. With limits the **joint frames matter** (`AxisA/B`, `TransformA/B`): Z is the
   cone and twist axis. `"TwistLimits", 0` with a free cone is a **constant-velocity
   (homokinetic) joint** — B turns about its axis by exactly A's angle at any shaft angle.
-- `phx.GearJoint` — couples the rotation of two bodies by a ratio.
+- `phx.GearJoint` — couples the rotation of two bodies by a ratio: it holds
+  `wA + Ratio*wB = 0` for the angular velocities about the two joint axes (`AxisA/B`), so
+  `Ratio` = teeth of B / teeth of A, and 1 turns the bodies in opposite senses like meshing
+  gears. `Ratio` and the axes are read when the simulation starts.
 - `phx.GenericJoint` — 6 DOF, each axis of the joint frame independently locked, bounded
   or free via `LinearLimits` (m) and `AngularLimits` (rad), each 3×2 with one row
   `[lower upper]` per axis X, Y, Z: `[v v]` = locked at v (**the default is `zeros(3,2)`,
@@ -212,7 +216,7 @@ s.Force                                    % force on boxA over the last step (3
 s.Length                                   % current length (distance of the points)
 s.Energy                                   % elastic energy (J), dependent
 
-% Torsion spring about the z axis of TransformA (frames as for the joints)
+% Torsion spring about the Z axis of TransformA (frames as for the joints)
 t = phx.TorsionSpring(frame, door, "TransformB", T, ...
     "Stiffness", 50, "Damping", 10, "FreeAngle", 0);   % N*m/rad, N*m*s/rad, rad
 t.Angle                                    % continuous over turns while running
@@ -231,7 +235,7 @@ t.Torque                                   % torque on the first body (3-vector)
   `Colormap` (an N×3 matrix such as `jet(64)`, not a name; empty = the fixed `Color`, which
   the colormap leaves unchanged) and `ColorRange` visualize force magnitude along the drawn line.
 - `phx.TorsionSpring` — torsion spring+rotary damper (+ rotary `Inertance`, kg·m²) about
-  the z axis of `TransformA`; it only turns the bodies about that axis, so put it on a
+  the Z axis of `TransformA`; it only turns the bodies about that axis, so put it on a
   `phx.RevoluteJoint` with the **same frames** to spring the hinge. The angle (that of
   the joints) is followed continuously, so it winds over any number of turns like a clock
   spring.
@@ -294,7 +298,7 @@ eng = phx.Thruster(rocket, ...
 
 eng.Throttle = 0.6;     % -1..1, settable at runtime (or via phx.Script / Simulink)
 eng.Direction = [g1 g2 1];   % gimbal: re-vector mid-flight
-eng.Thrust              % read actual thrust after the lag (settable=private)
+eng.Thrust              % current thrust (N), signed, after the lag (read-only)
 ```
 
 Thrust = `MaxThrust * Throttle`. `Point`/`Direction` are body-local, so the thrust
@@ -312,7 +316,8 @@ phx.Buoyancy([hull crates], ...               % one object, one shared liquid
     "LevelFunction", wave, ...
     "LinearDamping", 400, "AngularDamping", 200, ... % scaled by submerged fraction
     "Resolution", 8, ...                       % sampling cells per axis (rebuild-time)
-    "SurfaceSize", [14 14], "SurfaceStep", 0.25);    % drawn surface ([0 0] hides it)
+    "SurfaceSize", [14 14], "SurfaceStep", 0.25);    % drawn surface ([0 0] hides it);
+                                               % the Surface* options are read at construction only
 ```
 
 The interior of each assigned body is sampled once by a regular grid of volume points;

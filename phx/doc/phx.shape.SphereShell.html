@@ -13,7 +13,7 @@
 <div class="phx-crumb"><a href="phx_product_page.html">PHX</a> &rsaquo; phx.shape.SphereShell</div>
 
 <h1 class="phx-title">phx.shape.SphereShell</h1>
-<p class="phx-purpose">Spherical shell shape with a wall of given thickness</p>
+<p class="phx-purpose">Spherical shell with a wall of a given thickness</p>
 <p class="phx-classref">Class&nbsp;&nbsp;phx.shape.SphereShell &nbsp;|&nbsp; Superclass: <a href="phx.base.Shape.html">phx.base.Shape</a></p>
 
 <h2 class="phx-h2">Description</h2>
@@ -27,7 +27,7 @@ rolls and can carry a load inside.</p>
 <p>The collision shape is an ideal spherical shell, independent of the visual details, built into the
 engine: it collides with all other shapes, meshes, terrains and other shells included, as cheaply as
 a sphere, far cheaper than an inverted triangle mesh would. A convex body in the cavity touches the wall
-with every corner of its face towards it, so a box rests there on its corners. As any thin wall, the
+with every corner of its face towards it, so a box rests there on its corners. Like any thin wall, the
 shell lets through a body that moves farther in one step than the wall thickness plus its own size;
 shorten the step for fast bodies. Mass properties are those of the ideal
 shell, at the density of the <a href="phx.Body.html">body</a> (<code class="phx-inline">Density</code>).</p>

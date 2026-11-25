@@ -23,7 +23,7 @@ the visual and collision geometry of a <a href="phx.Body.html">phx.Body</a>. Con
 drawn and their geometry: the volume, its centre and its moments of inertia, which the density of
 the body wearing the shape turns into mass properties (<a href="phx.Body.html">phx.Body</a>
 <code class="phx-inline">Density</code>). The class provides the appearance
-parameters shared by all shapes &mdash; surface color, material, style and an optional texture.</p>
+parameters shared by all shapes &mdash; surface color, material, style, opacity and an optional texture.</p>
 
 <p>You normally do not instantiate this class directly; you assign a concrete shape to a body's
 <code class="phx-inline">Shape</code> property, either as an object or as a cell array. The properties
@@ -44,7 +44,7 @@ and are settable as <code class="phx-inline">Name,Value</code> pairs in any shap
 <tr><td class="name">ForcePatch</td><td class="dflt">false</td>
 <td>Force the use of a <code class="phx-inline">patch</code> object for drawing instead of the fast world primitive.</td></tr>
 <tr><td class="name">Texture</td><td class="type">string | matrix</td>
-<td>Texture image. Accepts a path to an image file (loaded with its alpha, if present), the name of a <a href="#builtin">built-in texture</a> (matched case-insensitively), or an image matrix laid out like an image file. An M&times;N&times;3 matrix is an RGB image, <code class="phx-inline">uint8</code> or floating-point with values 0&ndash;1. An M&times;N matrix holds gray levels mapped through <code class="phx-inline">TextureColormap</code>: <code class="phx-inline">uint8</code> values are used as they are (0 black, 255 white), data of any other class are scaled to their full range. An empty string removes the texture.</td></tr>
+<td>Texture image. Accepts a path to an image file (loaded with its alpha, if present), the name of a <a href="#builtin">built-in texture</a> (matched case-insensitively), or an image matrix laid out like an image file. An M&times;N&times;3 matrix is an RGB image, <code class="phx-inline">uint8</code> or floating-point with values 0&ndash;1. An M&times;N matrix holds gray levels mapped through <code class="phx-inline">TextureColormap</code>: <code class="phx-inline">uint8</code> values are used as they are (0 black, 255 white), data of any other class are scaled from their minimum to their maximum. An empty string removes the texture.</td></tr>
 <tr><td class="name">TextureColormap</td><td class="type">N&times;3 matrix</td>
 <td>Colormap of an M&times;N texture matrix: <code class="phx-inline">uint8</code> values 0&ndash;255, or the range of other data, span the whole colormap. The default empty colormap gives shades of gray, ready to be tinted with <code class="phx-inline">Color</code> through <code class="phx-inline">TextureBlend</code>. It has no effect on RGB images, image files and built-in textures.</td></tr>
 <tr><td class="name">TextureBlend</td><td class="dflt">1</td>

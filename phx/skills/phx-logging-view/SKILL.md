@@ -60,8 +60,8 @@ phx.Trace(body, "TracePoints", 1200, "Overlay", true, "Color", [1 1 0]);
 phx.Trace(box,  "TracePoints", 50, "Color", [0.5 0.5 0.5]);
 ```
 
-`TracePoints` is the trail length (number of retained points); `Overlay` draws it
-on top of geometry.
+`TracePoints` is the trail length (number of retained points, one per redraw, read when
+the simulation is built); `Overlay` draws it on top of geometry.
 
 ## phx.Zone — spatial detection zone
 
@@ -72,8 +72,8 @@ of a hopper or load bed (mass and its center).
 
 ```matlab
 % Active zone: evaluated every step, callbacks fire on the transitions
-zone = phx.Zone(ground, "Bodies", rocks, ...       % watch set (default: all
-    "Position", [-30 0 5], ...                     %   non-static bodies)
+zone = phx.Zone(ground, "Bodies", rocks, ...       % watch set (default: all bodies but the
+    "Position", [-30 0 5], ...                     %   anchor; static ones only if it moves)
     "Size", [40 50 10], ...                        % full box dims, anchor-local
     "EulerAngles", [0 0 0], ...
     "EnteredFcn", @(z, b) disp(z.Count), "ExitedFcn", []);
@@ -170,9 +170,12 @@ truncated at the hit point.
 `phx.Measure(bodyA, bodyB)` (optionally `phx.Measure(bodyA, bodyB, pointA, pointB)`,
 or via `PointA`/`PointB`) reports mutual kinematics between two bodies live during the
 simulation and draws the link into the scene. Dependent readouts, all loggable:
-`Distance` (scalar), `Position` (vector between the points, global), `PositionInA` /
-`PositionInB` (in the local frame of the respective body), and the matching
-`Velocity` / `VelocityInA` / `VelocityInB`. `Overlay` draws it on top of geometry.
+`Distance` (scalar), `Position` (vector from point A to point B, global), `PositionInA`
+(that vector in the axes of body A) / `PositionInB` (the reversed one in the axes of body
+B), both measured from the measuring point, not the body origin, and the matching
+`Velocity` (mean over the last step) / `VelocityInA` / `VelocityInB` (the global relative
+velocity turned into those axes, not the rate of `PositionInA/B` of a turning body).
+`Overlay` draws it on top of geometry.
 
 ## phx.Camera — scriptable camera
 
@@ -230,8 +233,7 @@ large mesh (tens of thousands of vertices), which is where it is worth reaching 
 Limits worth knowing, and worth telling the user about when they ask for shadows: one
 plane and one light per object (create several for more), bodies neither shadow each
 other nor block a shadow, `Extent` clamps rather than clips, a body is dropped once its
-centre passes behind the plane, and assigning `Color` resets `Alpha` (set `Alpha`
-afterwards). Cost follows the total mesh size of the cast bodies, not their number: a
+centre passes behind the plane. Cost follows the total mesh size of the cast bodies, not their number: a
 pile of simple bodies is cheap, one big imported mesh is not.
 
 ## phx.extra.Viewer — the default way to show a scene
@@ -259,7 +261,8 @@ sim = phx.Simulation(ax);
 
 Pass the returned `ax` as the first argument to every `phx.Body(ax, ...)` (and to the
 `phx.assembly.*` builders) so the scene lands in the viewer's axes. Mouse: left drag
-pans, middle drag orbits, scroll zooms, double click selects. Keys: F1 help, F2
+pans, middle drag orbits, scroll zooms, double click selects (or runs the body's
+`OnDoubleClickFcn` instead, when it has one). Keys: F1 help, F2
 lighting mode, F3 view mode, F5 free-run, Home default view, PgUp/PgDn cycle views.
 
 All of that keeps working *while* `sim.step` runs under the default `RedrawMode`
@@ -427,7 +430,7 @@ panel = phx.shape.Box("Size", 1, "Texture", "photo.jpg", "Color", [0.2 0.4 0.9],
 
 **Texture orientation.** An image reads unmirrored from outside. `Sphere` takes a standard
 2:1 equirectangular map (top row at the +z pole, left/right edges on the +x meridian,
-longitude anticlockwise about +z). A `Box` side face shows the image upright (top
+longitude counter-clockwise about +z). A `Box` side face shows the image upright (top
 towards +z), the top face with the image top towards +y. Revolved shapes put the image
 top at the end of the profile, `Extrusion` at the end of the spine. `Rock` projects the
 image onto each face along the axis closest to its normal (the whole image spans the

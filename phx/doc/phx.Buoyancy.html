@@ -55,10 +55,10 @@ assigns it to all given bodies. All assigned bodies float in the same liquid.</p
 <tr><td class="name">LinearDamping</td><td class="dflt">0</td><td>Linear damping factor, <span class="phx-unit">N&middot;s/m</span>, scaled by the submerged volume fraction.</td></tr>
 <tr><td class="name">AngularDamping</td><td class="dflt">0</td><td>Angular damping factor, <span class="phx-unit">N&middot;m&middot;s/rad</span>, scaled by the submerged volume fraction.</td></tr>
 <tr><td class="name">Resolution</td><td class="dflt">8</td><td>Number of sampling grid cells per axis of each body. Takes effect when the simulation pipelines are (re)built.</td></tr>
-<tr><td class="name">SurfaceCenter</td><td class="dflt">[0 0]</td><td>Center of the drawn liquid surface, <code class="phx-inline">[x y]</code>.</td></tr>
-<tr><td class="name">SurfaceSize</td><td class="dflt">[10 10]</td><td>Size of the drawn liquid surface, <code class="phx-inline">[x y]</code>; set <code class="phx-inline">[0 0]</code> to hide it.</td></tr>
-<tr><td class="name">SurfaceStep</td><td class="dflt">0.5</td><td>Grid step of the drawn liquid surface.</td></tr>
-<tr><td class="name">SurfaceAlpha</td><td class="dflt">0.35</td><td>Transparency of the drawn liquid surface (0 = invisible, 1 = opaque).</td></tr>
+<tr><td class="name">SurfaceCenter</td><td class="dflt">[0 0]</td><td>Center of the drawn liquid surface, <code class="phx-inline">[x y]</code>, <span class="phx-unit">m</span>; set at construction.</td></tr>
+<tr><td class="name">SurfaceSize</td><td class="dflt">[10 10]</td><td>Size of the drawn liquid surface, <code class="phx-inline">[x y]</code>, <span class="phx-unit">m</span>; set <code class="phx-inline">[0 0]</code> to hide it. Set at construction.</td></tr>
+<tr><td class="name">SurfaceStep</td><td class="dflt">0.5</td><td>Grid step of the drawn liquid surface, <span class="phx-unit">m</span>; set at construction.</td></tr>
+<tr><td class="name">SurfaceAlpha</td><td class="dflt">0.35</td><td>Opacity of the drawn liquid surface (0 = invisible, 1 = opaque); set at construction.</td></tr>
 </table>
 
 <h2 class="phx-h2">Limitations</h2>

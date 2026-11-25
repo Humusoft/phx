@@ -17,8 +17,8 @@
 <p class="phx-classref">Class&nbsp;&nbsp;phx.Script &nbsp;|&nbsp; Superclass: <a href="phx.base.Object.html">phx.base.Object</a></p>
 
 <h2 class="phx-h2">Description</h2>
-<p><code class="phx-inline">phx.Script</code> controls the values of selected parameters of other
-objects during the simulation. The value profile for each parameter is defined either as an
+<p><code class="phx-inline">phx.Script</code> drives the values of selected properties of other
+objects during the simulation. The profile of each property is defined either as an
 <em>interpolated curve</em> (a vector of times and a matching array of values) or as a
 <em>time-dependent expression</em> given as a string. The profiles are evaluated before every
 simulation substep and written to the given property of every parent object &mdash; declarative,
@@ -33,14 +33,15 @@ control that reacts to the scene state, use <a href="phx.Function.html">phx.Func
 <h3 class="phx-h3">Description</h3>
 <div class="phx-desc">
 <p><code class="phx-inline">script = phx.Script(parents,curve)</code> creates a script driving one
-parameter of all parent objects. Any number of curves can follow, each driving one parameter.
+property of all parent objects. Any number of curves can follow, each driving one property.
 Each curve is a cell array in one of two forms:</p>
-<p><code class="phx-inline">{"ParamName", timeVector, values}</code> &mdash; an interpolated curve.
+<p><code class="phx-inline">{"PropName", timeVector, values}</code> &mdash; an interpolated curve.
 Optionally append an interpolation method and an extrapolation method
-(<code class="phx-inline">{"ParamName", time, values, "pchip", "repeat"}</code>); both default to
+(<code class="phx-inline">{"PropName", time, values, "pchip", "repeat"}</code>); both default to
 <code class="phx-inline">"linear"</code>. The special extrapolation method
-<code class="phx-inline">"repeat"</code> loops the curve periodically.</p>
-<p><code class="phx-inline">{"ParamName", "expression of t"}</code> &mdash; a function of the
+<code class="phx-inline">"repeat"</code> loops the curve with the period
+<code class="phx-inline">time(end)</code>.</p>
+<p><code class="phx-inline">{"PropName", "expression of t"}</code> &mdash; a function of the
 simulation time <code class="phx-inline">t</code>, e.g.
 <code class="phx-inline">{"EulerAngles", "[2*pi*t 0 0]"}</code>.</p>
 </div>
@@ -48,14 +49,14 @@ simulation time <code class="phx-inline">t</code>, e.g.
 <h3 class="phx-h3">Input Arguments</h3>
 <table class="phx-tbl">
 <tr><th>Argument</th><th>Type</th><th>Description</th></tr>
-<tr><td class="name">parents</td><td class="type">phx object array or cell array</td><td>The objects whose parameters are driven. A cell array may mix objects of different classes.</td></tr>
-<tr><td class="name">curve1, ..., curveN</td><td class="type">cell (repeating)</td><td>One profile per parameter, in either of the two forms above.</td></tr>
+<tr><td class="name">parents</td><td class="type">phx object array or cell array</td><td>The objects whose properties are driven. A cell array may mix objects of different classes.</td></tr>
+<tr><td class="name">curve1, ..., curveN</td><td class="type">cell (repeating)</td><td>One profile per property, in either of the two forms above.</td></tr>
 </table>
 
 <h2 class="phx-h2">Properties</h2>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
-<tr><td class="name">Curves</td><td class="type">N&times;5 cell</td><td>Interpolation curves as <code class="phx-inline">{'ParamName', timeVector, valuesVector, 'interpolation_method', 'extrapolation_method'}</code> rows (filled from the constructor arguments).</td></tr>
+<tr><td class="name">Curves</td><td class="type">N&times;5 cell</td><td>Driven properties, one row each: <code class="phx-inline">{name, times, values, interp, extrap}</code> with one row of values per time, or <code class="phx-inline">{name, expression, [], [], []}</code> with the expression as a function handle of <code class="phx-inline">t</code> (filled from the constructor arguments).</td></tr>
 </table>
 
 <h2 class="phx-h2">Examples</h2>

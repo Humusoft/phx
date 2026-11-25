@@ -18,7 +18,7 @@
 
 <h2 class="phx-h2">Description</h2>
 <p><code class="phx-inline">phx.Dipole</code> assigns a dipole charge to selected bodies. Each body
-carries two opposite poles offset from its centre along the dipole <code class="phx-inline">Axis</code>;
+carries two opposite poles offset from its origin along the dipole <code class="phx-inline">Axis</code>;
 the poles of different bodies interact pairwise, along the line joining them, through an
 inverse-square force of the magnitude</p>
 <pre class="phx-code">                    c1 * c2
@@ -54,13 +54,13 @@ all given bodies, forming a mutually interacting group. Provide one charge per b
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
 <tr><td class="name">Charge</td><td class="type">n&times;1 double</td><td>Dipole charge of each body (one per body).</td></tr>
-<tr><td class="name">Axis</td><td class="dflt">[1 0 0]</td><td>Dipole orientation (direction) and pole offset from the centre (magnitude). One row per body.</td></tr>
+<tr><td class="name">Axis</td><td class="dflt">[1 0 0]</td><td>Dipole orientation (direction) and pole offset from the body origin (magnitude). One row per body.</td></tr>
 <tr><td class="name">Attractivity</td><td class="dflt">-1</td><td>Signed coupling constant of the force law: negative values make opposite poles attract, positive values make like poles attract.</td></tr>
-<tr><td class="name">VectorFieldCenter</td><td class="dflt">[0 0 0]</td><td>Position of the vector-field origin.</td></tr>
-<tr><td class="name">VectorFieldSize</td><td class="dflt">[10 10 0]</td><td>Extent of the vector field, <code class="phx-inline">[x y z]</code>.</td></tr>
-<tr><td class="name">VectorFieldStep</td><td class="dflt">1</td><td>Spacing of the vector-field grid.</td></tr>
-<tr><td class="name">VectorSegments</td><td class="dflt">4</td><td>Number of segments per field-line vector.</td></tr>
-<tr><td class="name">VectorLength</td><td class="dflt">1</td><td>Length of each field-line vector.</td></tr>
+<tr><td class="name">VectorFieldCenter</td><td class="dflt">[0 0 0]</td><td>Center of the drawn field arrows, <span class="phx-unit">m</span>.</td></tr>
+<tr><td class="name">VectorFieldSize</td><td class="dflt">[10 10 0]</td><td>Size of the box of drawn field arrows, <code class="phx-inline">[x y z]</code>, <span class="phx-unit">m</span>.</td></tr>
+<tr><td class="name">VectorFieldStep</td><td class="dflt">1</td><td>Grid step of the drawn field arrows, <span class="phx-unit">m</span>.</td></tr>
+<tr><td class="name">VectorSegments</td><td class="dflt">4</td><td>Number of segments of each drawn field line.</td></tr>
+<tr><td class="name">VectorLength</td><td class="dflt">1</td><td>Length of each drawn field line, <span class="phx-unit">m</span>.</td></tr>
 <tr><td class="name">Overlay</td><td class="dflt">false</td><td>Draw the vector field as an overlay (always on top).</td></tr>
 <tr><td class="name">Energy</td><td class="type">double (read-only)</td><td>Potential energy of the pole pairs, <span class="phx-unit">J</span> (dependent).</td></tr>
 </table>

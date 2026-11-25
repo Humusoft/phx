@@ -19,13 +19,13 @@
 <h2 class="phx-h2">Description</h2>
 <p><code class="phx-inline">phx.TorsionSpring</code> is a combined element consisting of an ideal
 torsion spring, an ideal rotary damper and, with a nonzero <code class="phx-inline">Inertance</code>,
-an ideal rotary inerter in parallel. It acts about the z axis of <code class="phx-inline">TransformA</code>
+an ideal rotary inerter in parallel. It acts about the Z axis of <code class="phx-inline">TransformA</code>
 with the torque
 <code class="phx-inline">M = Stiffness&middot;(Angle - FreeAngle) + Damping&middot;rate + Inertance&middot;acceleration</code>,
 where rate and acceleration are those of the angle. It only turns the bodies about the axis: put it
 on a hinge (<a href="phx.RevoluteJoint.html">phx.RevoluteJoint</a>) with the same frames to spring
 the hinge.</p>
-<p>The angle is that of the joints: of the x axis of frame B about the z axis of frame A. While the
+<p>The angle is that of the joints: of the X axis of frame B about the Z axis of frame A. While the
 simulation runs it is followed continuously, so the spring winds over any number of turns, like a
 clock spring. The physics engine solves the spring together with the joints and contacts, by a step
 that keeps its energy and stays stable at any stiffness, damping and inertance. The frames are read
@@ -39,7 +39,7 @@ when the simulation starts.</p>
 <h3 class="phx-h3">Description</h3>
 <div class="phx-desc">
 <p><code class="phx-inline">spring = phx.TorsionSpring(bodyA,bodyB)</code> creates a torsion spring
-between two bodies about the z axis of their frames of origin. Set other frames with
+between two bodies about the Z axis of their local coordinate systems. Set other frames with
 <code class="phx-inline">TransformA</code> and <code class="phx-inline">TransformB</code>, as for the
 joints.</p>
 </div>
@@ -53,7 +53,7 @@ joints.</p>
 <h2 class="phx-h2">Properties</h2>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
-<tr><td class="name">TransformA</td><td class="dflt">eye(4)</td><td>Frame of the spring in the local space of body A; the spring acts about its z axis.</td></tr>
+<tr><td class="name">TransformA</td><td class="dflt">eye(4)</td><td>Frame of the spring in the local space of body A; the spring acts about its Z axis.</td></tr>
 <tr><td class="name">TransformB</td><td class="dflt">eye(4)</td><td>Frame of the spring in the local space of body B.</td></tr>
 <tr><td class="name">FreeAngle</td><td class="dflt">0</td><td>Angle at which the spring is relaxed, <span class="phx-unit">rad</span>.</td></tr>
 <tr><td class="name">Stiffness</td><td class="dflt">1</td><td>Torsional stiffness, <span class="phx-unit">N&middot;m/rad</span>.</td></tr>

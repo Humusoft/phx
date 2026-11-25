@@ -99,8 +99,7 @@ classdef PlanarShadow < phx.base.Object
         % Distance of the shadow above the plane (to avoid z-fighting)
         Offset (1, 1) double = 0.002
 
-        % Opacity of the shadow (0-1). Assigning Color resets it to opaque,
-        % so set Alpha after Color, not before.
+        % Opacity of the shadow (0-1)
         Alpha (1, 1) double {mustBeInRange(Alpha, 0, 1)} = 0.4
 
         % Half-sizes of the shadow area within the plane (measured from

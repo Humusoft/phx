@@ -54,13 +54,13 @@ iterations end</a>.</td></tr>
 and run to <code class="phx-inline">ContactIterations</code>; a looser tolerance makes them
 cheaper but lets small rolling or tipping bodies drift off their course.</td></tr>
 <tr><td class="name">JointIterations</td><td class="dflt">50</td>
-<td>The most velocity iterations per step of a group of bodies held together by a joint, and of
+<td>The maximum number of velocity iterations per step of a group of bodies held together by a joint, and of
 whatever touches it; fewer once it has converged. Raise it when such groups run to it without
 meeting their tolerance and the result matters: a hard mechanism roughly halves its joint gap with
 each doubling, one that does not converge at all gains nothing. <code class="phx-inline">0</code>
 leaves such groups at <code class="phx-inline">ContactIterations</code>.</td></tr>
 <tr><td class="name">ContactIterations</td><td class="dflt">20</td>
-<td>The most velocity iterations per step of a group of bodies without a joint: contacts, springs
+<td>The maximum number of velocity iterations per step of a group of bodies without a joint: contacts, springs
 and ropes. Heaps rarely converge and run to it, so it sets their cost.</td></tr>
 <tr><td class="name">PositionIterations</td><td class="dflt">4</td>
 <td>Position iterations of the constraint solver per step, which push penetrating bodies and

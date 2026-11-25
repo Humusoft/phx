@@ -39,7 +39,8 @@ them to the simulation, and they collide with the rigid bodies of the scene.</p>
     <td>Water in tanks, sloshing, dam breaks, floating bodies.</td></tr>
 </table>
 
-<p>Soft and flexible bodies collide with rigid bodies and particles, not with each other. Their mesh,
+<p>Soft and flexible bodies collide with rigid bodies and particles, not with each other or with a
+liquid. Their mesh,
 <code class="phx-inline">Vertices</code> in the body frame, is the rest shape: it is placed at
 <code class="phx-inline">Position</code> and <code class="phx-inline">Orientation</code> and read,
 together with the material and the initial <code class="phx-inline">Velocities</code> of the vertices
@@ -189,7 +190,7 @@ acts back. A static body clamps the deformable one, as the wall does in the exam
 
 <ul>
 <li>The rigid body should overlap at least three vertices that do not lie on one line, or it cannot
-pass on a turn; <code class="phx-inline">VertexCount</code> tells how many it holds once the
+pass on a torque; <code class="phx-inline">VertexCount</code> tells how many it holds once the
 simulation runs.</li>
 <li>It should not be much lighter than the vertices it holds.</li>
 <li>One rigid body welded into several deformable ones joins them.</li>
@@ -300,7 +301,7 @@ about 0.85&nbsp;ms, for a <code class="phx-inline">Spacing</code> of 2&nbsp;cm, 
 <code class="phx-inline">SoundSpeed</code> of 20&nbsp;m/s and the 3.4&nbsp;m/s of the falling
 column. The liquid stays stable to about 1.5 times the limit and breaks up from about twice; below
 it a shorter step is no more accurate. A <code class="phx-inline">SoundSpeed</code>
-of about ten times the fastest flow keeps the density within a few per cent; a higher one only
+of about ten times the fastest flow keeps the density within about 1&nbsp;%; a higher one only
 shortens the step. As for particles, set the <code class="phx-inline">LengthScale</code> to about
 the <code class="phx-inline">Spacing</code>, or the default contact margin rounds thin walls and lets
 the liquid into the corners of a tank. A body that only floats on still water of a flat surface is

@@ -26,13 +26,15 @@ an <b>STL</b> or <b>PLY</b> file becomes a single body. To load an OBJ as one me
 of separate parts, use <a href="phx.shape.Mesh.html">phx.shape.Mesh</a>.</p>
 
 <p>Instead of a file, the function also takes a <b>rigidBodyTree</b> object of Robotics System
-Toolbox, creating one body per rigid body of the tree and one joint per tree joint. This reaches
+Toolbox, creating one body per rigid body of the tree that carries mass or geometry and one joint
+per tree joint between them; the rigid bodies that carry neither are frames, merged away. This reaches
 everything <code class="phx-inline">importrobot</code> reads &mdash; Xacro and SDF files, robot
 description text and Simscape Multibody models &mdash; and the robot library of
 <code class="phx-inline">loadrobot</code>. See <a href="#rbt">rigidBodyTree to PHX mapping</a>.</p>
 
 <p>OBJ objects import as dynamic bodies with a convex collision envelope (set
-<code class="phx-inline">Envelope</code> to override), each body frame at its object's centroid.
+<code class="phx-inline">Envelope</code> to override), each body frame at the centre of its object's
+bounding box.
 Only genuine 3D solids are imported &mdash; flat objects (ground planes, light quads, decals) and
 line- or point-only objects carry no useful collision volume and are skipped.
 A URDF file also creates a joint for every revolute, continuous, prismatic or fixed joint of the

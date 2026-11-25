@@ -17,8 +17,8 @@
 <p class="phx-classref">Class&nbsp;&nbsp;phx.Logger &nbsp;|&nbsp; Superclass: <a href="phx.base.Object.html">phx.base.Object</a></p>
 
 <h2 class="phx-h2">Description</h2>
-<p><code class="phx-inline">phx.Logger</code> records the progress of any property of any physical
-object during the simulation. One logger can record one property of multiple objects, multiple
+<p><code class="phx-inline">phx.Logger</code> records the values of any property of any PHX
+object over the simulation. One logger can record one property of multiple objects, multiple
 properties of one object, or multiple properties of multiple objects &mdash; in the last case all
 objects must have that set of properties. Each unique object&ndash;property combination becomes a
 <em>channel</em>: read all recorded data from the <code class="phx-inline">Data</code> property, or
@@ -33,8 +33,8 @@ IDs with <code class="phx-inline">dispChannels</code>.</p>
 <h3 class="phx-h3">Description</h3>
 <div class="phx-desc">
 <p><code class="phx-inline">logger = phx.Logger(parents,"Parameters",params)</code> creates a logger
-which records the progress of the properties named in <code class="phx-inline">params</code> for all
-objects given by <code class="phx-inline">parents</code>.</p>
+that records the properties named in <code class="phx-inline">params</code> of every object in
+<code class="phx-inline">parents</code>.</p>
 </div>
 
 <h3 class="phx-h3">Input Arguments</h3>
@@ -48,8 +48,8 @@ objects given by <code class="phx-inline">parents</code>.</p>
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
 <tr><td class="name">Parameters</td><td class="type">1&times;N string</td><td>List of object properties to record during the simulation.</td></tr>
 <tr><td class="name">Frequency</td><td class="dflt">10</td><td>Desired recording frequency, <span class="phx-unit">Hz</span> (the resulting frequency may be limited by the simulation step).</td></tr>
-<tr><td class="name">Time</td><td class="type">M&times;1 double (read-only)</td><td>Time axis of the recorded channels. Each sample is taken at the simulation step nearest to a multiple of 1/<code class="phx-inline">Frequency</code>, so the time step is irregular if the simulation step and the recording period are not divisible. <code class="phx-inline">Time</code> is the start of that step; the recorded values are the state after it.</td></tr>
-<tr><td class="name">Data</td><td class="type">M&times;K double (read-only)</td><td>Common matrix of values of all channels, one row per sample.</td></tr>
+<tr><td class="name">Time</td><td class="type">M&times;1 double (read-only)</td><td>Time axis of the recorded channels. Each sample is taken at the simulation step nearest to a multiple of 1/<code class="phx-inline">Frequency</code>, so the samples are unevenly spaced when the recording period is not a multiple of the simulation step. <code class="phx-inline">Time</code> is the start of that step; the recorded values are the state after it.</td></tr>
+<tr><td class="name">Data</td><td class="type">M&times;K double (read-only)</td><td>Values of all channels, one row per sample and one column per channel element (<code class="phx-inline">getChannel</code> returns a single channel).</td></tr>
 </table>
 
 <h2 class="phx-h2">Object Functions</h2>

@@ -20,9 +20,9 @@
 <p><code class="phx-inline">phx.Liquid</code> is a body of liquid made of particles. Unlike
 <a href="phx.Particles.html">phx.Particles</a>, the particles do not collide with each other: the
 pressure of the liquid keeps them apart instead (smoothed particle hydrodynamics, weakly
-compressible). The liquid flows, splashes and fills containers; it collides with all bodies, and a
-dynamic body in it floats and is pushed by it, its weight and the forces of the liquid acting on
-each other. For a body floating on still water of a flat surface,
+compressible). The liquid flows, splashes and fills containers; it collides with rigid bodies (not with
+soft or flexible bodies or another liquid), and a dynamic body in it floats and is pushed by it, the
+body and the liquid acting on each other. For a body floating on still water of a flat surface,
 <a href="phx.Buoyancy.html">phx.Buoyancy</a> is far cheaper.</p>
 <p>The particles are the same as those of <a href="phx.Particles.html">phx.Particles</a>: their
 centres are the <code class="phx-inline">Vertices</code>, in the frame of the liquid that
@@ -65,7 +65,7 @@ on a cubic lattice of the <code class="phx-inline">Spacing</code>, in the frame 
 draws it into the axes <code class="phx-inline">ax</code>; <code class="phx-inline">[]</code> draws
 nothing. The shape is a <code class="phx-inline">phx.shape.*</code> object or a cell array of a shape
 name and its arguments, as <a href="phx.Body.html">phx.Body</a> takes it; Box, Sphere, Cylinder,
-Cone, Capsule and Tube can be filled. A column of water 0.2&nbsp;m wide and 0.4&nbsp;m high on the
+Cone, Capsule, Tube, Extrusion, Revolution and Mesh can be filled. A column of water 0.2&nbsp;m wide and 0.4&nbsp;m high on the
 floor:</p>
 <pre class="phx-code">water = phx.Liquid(gca, <span class="str">"Shape"</span>, {<span class="str">"Box"</span>, <span class="str">"Size"</span>, [0.2 0.4 0.4]}, ...
     <span class="str">"Position"</span>, [-0.5 0 0.2], <span class="str">"Spacing"</span>, 0.02, <span class="str">"SoundSpeed"</span>, 30);</pre>
@@ -93,7 +93,7 @@ and get its particles by <code class="phx-inline">add</code>. A shape and
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
 <tr><td class="name">Density</td><td class="dflt">1000</td><td>Density of the liquid at rest, <span class="phx-unit">kg/m&sup3;</span>.</td></tr>
-<tr><td class="name">SoundSpeed</td><td class="dflt">20</td><td>Speed of sound in the liquid, <span class="phx-unit">m/s</span>: how stiff it is against compression. Ten times the fastest flow keeps the density within a few per cent; the step must be shorter the faster the sound.</td></tr>
+<tr><td class="name">SoundSpeed</td><td class="dflt">20</td><td>Speed of sound in the liquid, <span class="phx-unit">m/s</span>: how stiff it is against compression. Ten times the fastest flow keeps the density within about 1&nbsp;%; the step must be shorter the faster the sound.</td></tr>
 <tr><td class="name">Viscosity</td><td class="dflt">0.1</td><td>Viscosity coefficient (Monaghan's artificial viscosity, no unit): 0.1 lets the liquid flow freely and calms its noise, 1 is a thick liquid; below about 0.05 the liquid becomes unstable.</td></tr>
 <tr><td class="name">Bounds</td><td class="dflt">[1000 1000 1000]</td><td>Size of the box the liquid stays in, <span class="phx-unit">m</span>, centred at <code class="phx-inline">Position</code> and turned with <code class="phx-inline">Orientation</code>: a particle that leaves it, splashed out of an open tank or thrown away when the liquid breaks up, is removed before the next step, and <code class="phx-inline">Count</code> falls. <code class="phx-inline">Inf</code> leaves an axis unbounded.</td></tr>
 </table>
@@ -107,13 +107,13 @@ and get its particles by <code class="phx-inline">add</code>. A shape and
 <tr><td class="name">Style</td><td class="dflt">"surface"</td><td>How the liquid is drawn: <code class="phx-inline">"surface"</code>, its surface, smooth over the particles (each redraw computes it, some 15&nbsp;ms for 4000 particles), or <code class="phx-inline">"points"</code>, its particles.</td></tr>
 <tr><td class="name">Color</td><td class="dflt">[0.22 0.5 0.85]</td><td>Color of the surface or of the points.</td></tr>
 <tr><td class="name">MarkerSize</td><td class="dflt">6</td><td>Size of the drawn points, <span class="phx-unit">points</span>, when <code class="phx-inline">Style</code> is <code class="phx-inline">"points"</code>.</td></tr>
-<tr><td class="name">RandomTint</td><td class="dflt">0</td><td>Random shade variation between the drawn points: each is drawn in <code class="phx-inline">Color*(1 - rand*RandomTint)</code>, its random number kept for good.</td></tr>
+<tr><td class="name">RandomTint</td><td class="dflt">0</td><td>Random shade variation between the drawn points: each is drawn in <code class="phx-inline">Color*(1 - rand*RandomTint)</code>, with a random number it keeps.</td></tr>
 </table>
 
 <h3 class="phx-h3">State</h3>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type</th><th>Description</th></tr>
-<tr><td class="name">Vertices</td><td class="type">N&times;3 double</td><td>Particle centres in the frame of the liquid, <span class="phx-unit">m</span>: before a simulation where it starts from, during it the present ones (read and written in the engine), after it the last ones, from which the next simulation goes on. Setting it during the simulation needs one row per particle; before it, any number of rows replaces the particles.</td></tr>
+<tr><td class="name">Vertices</td><td class="type">N&times;3 double</td><td>Particle centres in the frame of the liquid, <span class="phx-unit">m</span>: before a simulation those it starts from, during it the present ones (read and written in the engine), after it the last ones, from which the next simulation goes on. Setting it during the simulation needs one row per particle; before it, any number of rows replaces the particles.</td></tr>
 <tr><td class="name">Velocities</td><td class="type">N&times;3 double</td><td>Velocities of the particles in the frame of the liquid, <span class="phx-unit">m/s</span>, like <code class="phx-inline">Vertices</code> before, during and after a simulation; one row sets all of them alike.</td></tr>
 <tr><td class="name">CurrentVertices</td><td class="type">N&times;3 double (read-only)</td><td>Particle centres in the global frame: <code class="phx-inline">Vertices</code> placed at <code class="phx-inline">Position</code> and <code class="phx-inline">Orientation</code>.</td></tr>
 <tr><td class="name">CurrentVelocities</td><td class="type">N&times;3 double (read-only)</td><td>Velocities of the particles in the global frame: the <code class="phx-inline">Velocities</code> turned by <code class="phx-inline">Orientation</code>.</td></tr>

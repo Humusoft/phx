@@ -111,7 +111,7 @@ Model block on every rising edge of its trigger input. Use it for events and str
 adding or removing bodies, calling methods, anything a property port cannot express. The code sees
 the simulation as <code class="phx-inline">sim</code>, the time as <code class="phx-inline">t</code>,
 its data inputs and a <code class="phx-inline">state</code> struct kept between triggers, and it
-assigns the data outputs.</p>
+may assign the data outputs (an output it leaves unassigned is 0).</p>
 
 <h2 class="phx-h2">Examples</h2>
 <figure class="phx-fig">

@@ -81,7 +81,7 @@ so you can draw bodies into <code class="phx-inline">ax</code>.</p>
 <td>Background texture in equirectangular projection. Accepts either a path to an image file or the name of a built-in texture &ndash; <code class="phx-inline">"sky"</code>, <code class="phx-inline">"nebula"</code>, <code class="phx-inline">"gradient"</code>, <code class="phx-inline">"hall"</code>, <code class="phx-inline">"checker"</code> or <code class="phx-inline">"tiles"</code> (matched case-insensitively). Left empty, the viewer loads <code class="phx-inline">"sky"</code> when it opens, so reading the property afterwards returns the full path of that bundled image.</td></tr>
 <tr><td class="name">Lighting</td><td class="dflt">"headlight"</td>
 <td>Lighting mode: <code class="phx-inline">"headlight"</code> (a single light travelling with the camera, so whatever you look at is lit), <code class="phx-inline">"studio"</code> (three world-fixed lights &ndash; a warm key, a cool backlight and a low fill &ndash; which stay put as you orbit, so shading conveys the shape of a body and separates its silhouette from the background) or <code class="phx-inline">"none"</code> (no lights, for supplying your own).</td></tr>
-<tr><td class="name">SkySphereSize</td><td class="dflt">4</td><td>Sky-sphere size multiplier (relative to the camera distance).</td></tr>
+<tr><td class="name">SkySphereSize</td><td class="dflt">4</td><td>Sky-sphere radius as a multiple of the camera distance from the origin.</td></tr>
 </table>
 
 <h3 class="phx-h3">Navigation</h3>
@@ -90,22 +90,22 @@ so you can draw bodies into <code class="phx-inline">ax</code>.</p>
 <tr><td class="name">ArrowsEnable</td><td class="dflt">false</td><td>Enable camera panning with the arrow keys.</td></tr>
 <tr><td class="name">WASDEnable</td><td class="dflt">false</td><td>Enable camera movement with the W/A/S/D keys.</td></tr>
 <tr><td class="name">RestrictedNavigation</td><td class="dflt">false</td><td>Restrict mouse navigation to the active area of the parent axes.</td></tr>
-<tr><td class="name">CameraPosition</td><td class="type">1&times;3 double (dependent)</td><td>Live camera position. Use this instead of <code class="phx-inline">axes.CameraPosition</code> for correct viewer behavior.</td></tr>
-<tr><td class="name">CameraTarget</td><td class="type">1&times;3 double (dependent)</td><td>Live camera target. Use this instead of <code class="phx-inline">axes.CameraTarget</code>.</td></tr>
+<tr><td class="name">CameraPosition</td><td class="type">1&times;3 double (dependent)</td><td>Current camera position. Set it here rather than through <code class="phx-inline">axes.CameraPosition</code>, so that the headlight and the sky sphere follow.</td></tr>
+<tr><td class="name">CameraTarget</td><td class="type">1&times;3 double (dependent)</td><td>Current camera target. Set it here rather than through <code class="phx-inline">axes.CameraTarget</code>, so that the navigation triad follows.</td></tr>
 <tr><td class="name">Position</td><td class="type">1&times;4 double (dependent)</td><td>Position of the viewer figure.</td></tr>
 </table>
 
 <h3 class="phx-h3">Free run</h3>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
-<tr><td class="name">FreeRunStep</td><td class="dflt">0.05</td><td>Step size used by the free-run mode (<b>F5</b>), <span class="phx-unit">s</span>.</td></tr>
+<tr><td class="name">FreeRunStep</td><td class="dflt">0.05</td><td>Step size of the free-run mode (<b>F5</b>): simulation time per timer tick, <span class="phx-unit">s</span>.</td></tr>
 <tr><td class="name">FreeRunSpeed</td><td class="dflt">1</td><td>Free-run speed factor (<code class="phx-inline">1</code> = real time, <code class="phx-inline">Inf</code> = maximal speed).</td></tr>
 </table>
 
 <h3 class="phx-h3">Selection</h3>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
-<tr><td class="name">SelectedBody</td><td class="type">phx.Body | [] (read-only)</td><td>Currently selected body, empty when nothing is selected. Set it through <code class="phx-inline">select</code>/<code class="phx-inline">deselect</code> or a double-click.</td></tr>
+<tr><td class="name">SelectedBody</td><td class="type">phx.Body | [] (read-only)</td><td>Currently selected body, empty when nothing is selected. Set it through <code class="phx-inline">select</code>/<code class="phx-inline">deselect</code> or a double-click on a body that has no <code class="phx-inline">OnDoubleClickFcn</code>.</td></tr>
 <tr><td class="name">SelectionChangedFcn</td><td class="dflt">[]</td><td>Callback fired on every selection change, invoked as <code class="phx-inline">fcn(viewer)</code>; read <code class="phx-inline">SelectedBody</code> for the new selection. Intended for embedding the viewer in an app.</td></tr>
 <tr><td class="name">SceneMenu</td><td class="dflt">true</td><td>Show the Clear, Load model and Save model commands in the Scene context menu. An app that embeds the viewer and manages the scene itself turns them off.</td></tr>
 </table>
@@ -160,7 +160,7 @@ type; it does nothing when no body is selected. Both fire
 <div class="phx-desc">
 <p>Points the camera at a standard view. <code class="phx-inline">"home"</code> restores the default
 view (the <b>Home</b> key), while <code class="phx-inline">"next"</code> and
-<code class="phx-inline">"previous"</code> cycle through the preset front / side / back / top / bottom
+<code class="phx-inline">"previous"</code> cycle through the preset front / right / back / left / top / bottom
 views (the <b>PgUp</b> / <b>PgDown</b> keys). A numeric <code class="phx-inline">id</code> selects one
 of them directly, with <code class="phx-inline">0</code> being the home view.</p>
 </div>
@@ -174,10 +174,10 @@ of them directly, with <code class="phx-inline">0</code> being the home view.</p
 <tr><td class="name">Middle button<br>(or <b>Shift</b>+left)</td><td>Orbit the camera, or rotate the selected object.</td></tr>
 <tr><td class="name">Right button</td><td>Open the context menu (snapshot, material, properties, scene load/save, &hellip;).</td></tr>
 <tr><td class="name">Scroll wheel</td><td>Zoom. <b>Shift</b>+scroll changes the field of view.</td></tr>
-<tr><td class="name">Double click</td><td>Select/unselect a body, or trigger its <code class="phx-inline">OnDoubleClickFcn</code>.</td></tr>
+<tr><td class="name">Double click</td><td>Select or deselect a body, or run its <code class="phx-inline">OnDoubleClickFcn</code> when it has one.</td></tr>
 </table>
-<p>In edit mode (a body is selected), clicking directly on an axis of the highlighted coordinate
-system moves or rotates the object along/about that axis.</p>
+<p>In edit mode (a body is selected), clicking directly on an axis of the editing gizmo moves or
+rotates the body along/about that axis.</p>
 
 <h3 class="phx-h3">Keyboard</h3>
 <table class="phx-tbl">

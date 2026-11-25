@@ -22,7 +22,7 @@ pipeline without writing a custom <a href="phx.base.Object.html">phx.base.Object
 the lightweight middle ground between <a href="phx.Script.html">phx.Script</a> (declarative,
 feedforward value profiles) and a full custom class: use it to apply custom force laws, feedback
 control, filters or any per-step logic to one or more bodies.</p>
-<p>The supplied callback is called at every simulation step (including substeps) with the
+<p>The supplied callback is called at every substep of the simulation with the
 signature</p>
 <span class="phx-syntax">fcn(obj, parents, dt, time)</span>
 <p>where <code class="phx-inline">obj</code> is the <code class="phx-inline">phx.Function</code>
@@ -46,13 +46,13 @@ given objects (array or cell array) and assigns the callback.</p>
 <table class="phx-tbl">
 <tr><th>Argument</th><th>Type</th><th>Description</th></tr>
 <tr><td class="name">parents</td><td class="type">phx object array or cell array</td><td>The objects passed to the callback. A cell array may mix objects of different classes.</td></tr>
-<tr><td class="name">fcn</td><td class="type">function_handle (scalar)</td><td>Callback executed each simulation step: <code class="phx-inline">fcn(obj, parents, dt, time)</code>.</td></tr>
+<tr><td class="name">fcn</td><td class="type">function_handle (scalar)</td><td>Callback executed at every substep: <code class="phx-inline">fcn(obj, parents, dt, time)</code>.</td></tr>
 </table>
 
 <h2 class="phx-h2">Properties</h2>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
-<tr><td class="name">Callback</td><td class="type">function_handle</td><td>Callback executed each simulation step: <code class="phx-inline">fcn(obj, parents, dt, time)</code>.</td></tr>
+<tr><td class="name">Callback</td><td class="type">function_handle</td><td>Callback executed at every substep: <code class="phx-inline">fcn(obj, parents, dt, time)</code>.</td></tr>
 </table>
 
 <h2 class="phx-h2">Examples</h2>

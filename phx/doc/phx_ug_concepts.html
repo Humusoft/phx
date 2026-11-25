@@ -81,9 +81,9 @@ delete(sim);                                             <span class="cmt">% cle
 <span class="phx-syntax">sim.step(interval, substeps, redrawStep)</span>
 <div class="phx-desc">
 <ul>
-<li><b>interval</b> &mdash; how many seconds to simulate,</li>
+<li><b>interval</b> &mdash; how many seconds to simulate (default 0.01),</li>
 <li><b>substeps</b> &mdash; into how many sub-steps the interval is split (computation
-    granularity),</li>
+    granularity, default 1),</li>
 <li><b>redrawStep</b> &mdash; optional: on which sub-steps a redraw is requested (default 1 = every
     one), 0 for no redraw during the step, -1 for no graphics at all.</li>
 </ul>

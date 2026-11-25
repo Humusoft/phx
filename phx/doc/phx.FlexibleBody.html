@@ -21,8 +21,9 @@
 Young's modulus and Poisson's ratio: a block of rubber or foam, a soft gripper pad, a bushing, a
 beam. Its mesh of tetrahedra deforms as a fixed corotated material, which also holds for large
 rotations; the vertices carry the mass of the tetrahedra around them. It collides with rigid bodies
-(<a href="phx.Body.html">phx.Body</a>), not with soft or flexible bodies; its contacts have no
-restitution, it rebounds only by its own elasticity. No joint holds it directly:
+(<a href="phx.Body.html">phx.Body</a>), not with soft or flexible bodies or a
+<a href="phx.Liquid.html">phx.Liquid</a>; its contacts have no restitution: it rebounds only by its
+own elasticity. No joint holds it directly:
 a body welded into it with <a href="phx.IntersectionWeld.html">phx.IntersectionWeld</a> holds and
 loads it instead.</p>
 <p>The tetrahedra are quadratic: each has a vertex in the middle of each edge, so that it bends
@@ -68,7 +69,7 @@ flexible body of the tetrahedral mesh <code class="phx-inline">V</code> (N&times
 and <code class="phx-inline">T</code> (vertex indices) and draws its surface into the axes
 <code class="phx-inline">ax</code>; <code class="phx-inline">[]</code> draws nothing.
 <code class="phx-inline">T</code> is either K&times;4, as <code class="phx-inline">delaunayTriangulation</code>
-gives it, and the vertices in the middles of the edges are added to <code class="phx-inline">V</code>,
+gives it, and vertices in the middles of the edges are added after those of <code class="phx-inline">V</code>,
 or K&times;10, a quadratic mesh (the corners, then the vertices of the edges 12 23 13 14 24 34),
 whose edges are curved where those vertices lie off their middles. The added vertices follow
 <code class="phx-inline">V</code> in <code class="phx-inline">CurrentVertices</code>,

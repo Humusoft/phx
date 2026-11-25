@@ -81,7 +81,7 @@ details (view modes, sky textures, `displayText` HUD, keys) are in **phx-logging
 
 ## phx.Body — the principal object
 
-Bodies are movable objects. Construct with name-value pairs (any public property is
+Bodies are the rigid objects of the scene, static, kinematic or dynamic. Construct with name-value pairs (any public property is
 settable at construction via `Options.?phx.Body`):
 
 ```matlab
@@ -150,7 +150,7 @@ b = phx.Body(ax, ...
       "Friction", 0.6, "ContactStiffness", 1e4, "ContactDamping", 70);  % rubber, 1 mm per 10 N
   ```
 - **`SurfaceVelocity` — a virtual moving surface (conveyor belts).** A `[vx vy vz]`
-  vector, default `[0 0 0]`, settable live. The body itself does **not** move; contacts
+  vector, default `[0 0 0]`, settable live. The body itself is **not** moved by it; contacts
   with it are solved as if its surface were sliding at that velocity, so resting bodies
   are dragged along. A belt is therefore an ordinary **static** box with one extra
   number, no scripting and no moving geometry:
@@ -241,7 +241,8 @@ Available: `Box`, `Sphere`, `Cylinder`, `Tube`, `Cone`, `Capsule`, `SphereShell`
 `CapsuleShell`, `BoxShell`, `Mesh`, `Extrusion`, `Revolution`, `Rock`, `Terrain`. Sizing properties are
 shape-specific — `Box` uses `Size`; round shapes accept **`Radius`** *or* `Diameter`
 (interchangeable), and the axial extent is **`Height`** (not `Length`) with a modeling
-`Axis` (`"x"`/`"y"`/`"z"`) on `Cylinder`/`Cone`/`Capsule`/`Tube`. `Cone` sizes and the `Tube`
+`Axis` (`"x"`/`"y"`/`"z"`) on `Cylinder`/`Cone`/`Capsule`/`Tube` (on a `Capsule` the
+`Height` is the cylindrical part only, without the hemispherical ends). `Cone` sizes and the `Tube`
 bore take a pair, at the negative and the positive end of `Axis`, and always read back as
 one: a single cone value `d` is `[d 0]`, a single bore `d` is `[d d]` (the wall keeps its
 thickness). Round shapes set their visual
@@ -319,7 +320,7 @@ sphere/capsule/box and colliding with everything (meshes, terrains, other shells
 are the tank of choice for `phx.Particles` and liquids — an inverted triangle mesh costs
 several times more and holds a liquid only if wound inwards, and a tank of `arena` plates is
 several bodies that cannot move as one. A static one is a tank, a dynamic one a hollow ball,
-a rolling drum or a closed crate that can carry a load. As any thin wall, it lets through a
+a rolling drum or a closed crate that can carry a load. Like any thin wall, it lets through a
 body that moves farther in one step than the wall thickness plus its own size, so keep steps
 short for fast bodies. The wall must leave a cavity (`phx:SphereShell:badWallThickness`,
 `phx:CapsuleShell:...`, `phx:BoxShell:...`, checked when the shape is used). Give the wall
@@ -467,9 +468,9 @@ gravel.add(Pnew); gravel.remove(gravel.CurrentVertices(:, 3) < -1);   % world; a
 
 **Liquid — `phx.Liquid`.** A particle group whose particles do not collide with each other:
 the pressure of a weakly compressible SPH liquid keeps them apart. It flows, splashes and
-fills containers, collides with every body, and a dynamic body in it floats and is pushed
-by it (the liquid takes the reaction). Same frames, `Vertices`/`Velocities`, `Shape`
-filling, `add`/`remove`/`applyForce` as `Particles`, but no particle limit.
+fills containers, collides with rigid bodies (not with soft or flexible bodies or another
+liquid), and a dynamic body in it floats and is pushed by it (the liquid takes the
+reaction). Same frames, `Vertices`/`Velocities`, `Shape` filling, `add`/`remove`/`applyForce` as `Particles`, but no particle limit.
 
 ```matlab
 tank = phx.assembly.arena(ax, "Size", [1.2 0.4 0.5], "Thickness", 0.04);
@@ -490,8 +491,8 @@ sim.step(2, 4000);                                     % 0.5 ms steps
   `Spacing/(SoundSpeed + v)`, v the fastest flow (a falling column of height h reaches
   about `2*sqrt(9.81*h)`). It stays stable to about 1.5× that and breaks up (particles
   shot out, the liquid boils apart) from about 2×; below it the step does not change the
-  accuracy. A `SoundSpeed` of about 10× the fastest flow keeps the density within a few
-  per cent; less compresses the liquid more but moves it much the same.
+  accuracy. A `SoundSpeed` of about 10× the fastest flow keeps the density within about
+  1 %; less compresses the liquid more but moves it much the same.
 - **`LengthScale`** of the order of the `Spacing`, or the default 4 cm contact margin
   rounds thin walls and lets the liquid into the corners of a tank.
 - `ParticleMass` (0.990 `Density*Spacing^3`) and `Mass` are read-only, derived from
@@ -570,10 +571,13 @@ bricks = phx.assembly.wall(ax, "Size", [3 0.25 1.2], "Rows", 10, "Columns", 6, .
 %  .urdf/.xml - one Body per link + joints (robots, ragdolls, vehicles, furniture)
 %  .obj       - one Body per Wavefront object (o/g group), no joints; flat
 %               objects (ground planes, decals) and line/point objects are
-%               SKIPPED (no collision volume). Envelope option applies to all.
+%               SKIPPED (no collision volume).
 %  .stl/.ply  - a single body from the whole mesh
-% Bodies come back in a struct keyed by link/object name (makeValidName; the
-% original is kept in each object's Name).
+% A mesh body's frame sits at the centre of its object's bounding box (not the
+% centroid). Mesh options of OBJ/STL/PLY: Scale [sx sy sz], Envelope,
+% FlipFaces, Density (kg/m^3, default 1000), applied to all its bodies.
+% Bodies come back in a struct keyed by link/object/file name (makeValidName,
+% made unique; the original is kept in each object's Name).
 [bodies, joints] = phx.assembly.import("human.urdf", ...
     "Position", [0 0 1], "EulerAngles", [0 0.6 0]);
 bodies.base.Type = "static";                 % anchor the base when needed
@@ -610,8 +614,8 @@ delete(sim);
 ```
 
 `step(interval, substeps, redrawStep)`:
-- `interval` — seconds of simulated time advanced by this call.
-- `substeps` — number of physics substeps; the engine timestep is `dt = interval/substeps`.
+- `interval` — seconds of simulated time advanced by this call (default 0.01).
+- `substeps` — number of physics substeps (default 1); the engine timestep is `dt = interval/substeps`.
 - `redrawStep` — optional, **usually left out**. Default `1` = a redraw may be requested on
   every substep; `0` = no redraw during the step (the graphics are only brought up to date
   at its end); `-1` = headless, the graphics are not touched at all. Pass it only as `-1`

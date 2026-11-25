@@ -54,7 +54,8 @@ Data is read from <code>log1.Time</code> and <code>log1.Data</code>.</figcaption
 <code class="phx-inline">log.getChannel(k)</code>.</p>
 
 <p>A <code class="phx-inline">phx.Zone</code> counts bodies inside a box-shaped region attached to an
-anchor body. It watches every moving body by default and can call back on entry and exit:</p>
+anchor body. It watches every moving body by default (static ones too when the anchor moves) and
+can call back on entry and exit:</p>
 
 <pre class="phx-code">floor = phx.Body(<span class="str">"Type"</span>, <span class="str">"static"</span>, <span class="str">"Shape"</span>, {<span class="str">"Box"</span>, <span class="str">"Size"</span>, [10 10 0.3]});
 b = phx.Body(<span class="str">"Position"</span>, [0 0 6], <span class="str">"Shape"</span>, {<span class="str">"Sphere"</span>});

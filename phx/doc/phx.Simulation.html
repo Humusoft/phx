@@ -37,13 +37,14 @@ model objects themselves remain and the simulation object can be recreated.</p>
 
 <h3 class="phx-h3">Description</h3>
 <div class="phx-desc">
-<p><code class="phx-inline">sim = phx.Simulation</code> creates a simulation of all bodies found in the
-current axes (<code class="phx-inline">gca</code>) and their children.</p>
+<p><code class="phx-inline">sim = phx.Simulation</code> creates a simulation of all top-level objects
+found in the current axes (<code class="phx-inline">gca</code>) and the objects attached to them.</p>
 </div>
 <div class="phx-desc">
-<p><code class="phx-inline">sim = phx.Simulation(bodies)</code> creates a simulation of the given bodies
-and their children. <code class="phx-inline">bodies</code> may be a <code class="phx-inline">phx.Body</code>
-array or cell array, an axes object, the name of a MAT file, or a struct of bodies.</p>
+<p><code class="phx-inline">sim = phx.Simulation(bodies)</code> creates a simulation of the top-level
+objects of the given source and the objects attached to them. <code class="phx-inline">bodies</code> may be
+an array or cell array of objects, an axes object, the name of a MAT file, or a struct, as
+<a href="#addobjects">addObjects</a> takes them.</p>
 <p class="phx-eg">Pass <code class="phx-inline">[]</code> only through one of the explicit sources; an
 axes handle is the usual choice.</p>
 </div>
@@ -56,8 +57,9 @@ name-value arguments, for example <code class="phx-inline">phx.Simulation(bodies
 <table class="phx-tbl">
 <tr><th>Argument</th><th>Accepted types</th><th>Description</th></tr>
 <tr><td class="name">bodies</td><td class="type">phx.Body | cell | axes | char/string | struct</td>
-<td>Source of the bodies to simulate. An axes (or UIAxes) collects every body drawn into it; a
-char/string is treated as a MAT file to load; a struct is scanned for its <code class="phx-inline">phx.Body</code> fields.</td></tr>
+<td>Source of the objects to simulate. An array or cell array holds top-level objects such as
+bodies, soft bodies or particle groups; an axes (or UIAxes) collects every top-level object drawn into it; a
+char/string is treated as a MAT file to load; a struct is scanned for the top-level objects among its fields.</td></tr>
 </table>
 
 <h2 class="phx-h2">Properties</h2>
@@ -285,34 +287,38 @@ off for production runs and for timing measurements.</div>
 </table>
 
 <h3 class="phx-h3">step</h3>
+<span class="phx-syntax">step(sim)</span>
 <span class="phx-syntax">step(sim,interval)</span>
 <span class="phx-syntax">step(sim,interval,substeps)</span>
 <span class="phx-syntax">step(sim,interval,substeps,redrawStep)</span>
 <div class="phx-desc">
-<p>Advances the simulation by <code class="phx-inline">interval</code> seconds. With
+<p>Advances the simulation by <code class="phx-inline">interval</code> seconds (default
+<code class="phx-inline">0.01</code>, in one step). With
 <code class="phx-inline">substeps</code> the interval is divided into that many engine steps of size
 <code class="phx-inline">interval/substeps</code>; smaller substeps improve the stability of stiff
 constraint networks. <code class="phx-inline">redrawStep</code> (default
 <code class="phx-inline">1</code>) requests a redraw on every <code class="phx-inline">redrawStep</code>-th
 substep. The adaptive redraw mode treats any positive value alike and redraws as often as the
 renderer allows; the full and performance modes redraw exactly on the requested substeps. With
-<code class="phx-inline">0</code> the view is not redrawn, the graphics are only brought up to date at
-the end of the step; with <code class="phx-inline">-1</code> the graphics are not touched at all
+<code class="phx-inline">0</code> the graphics are only brought up to date at the end of the step,
+without a redraw; with <code class="phx-inline">-1</code> they are not touched at all
 (headless runs). The way and frequency of redrawing are set by the
 <a href="#redrawmode">RedrawMode</a> property; the speed of the run can be limited by the
 <a href="#pacing">PacingRate</a> property.</p>
 </div>
 
-<h3 class="phx-h3">addObjects</h3>
+<h3 class="phx-h3" id="addobjects">addObjects</h3>
 <span class="phx-syntax">objs = addObjects(sim,axes)</span>
 <span class="phx-syntax">objs = addObjects(sim,fileName)</span>
 <span class="phx-syntax">objs = addObjects(sim,bodies)</span>
+<span class="phx-syntax">objs = addObjects(sim,structure)</span>
 <div class="phx-desc">
 <p>Adds top-level objects, such as bodies, with all their children to a running simulation and
 rebuilds the pipelines, then returns the added objects in a cell array for further manipulation. A
 top-level object is one that no other object owns: a joint, a spring or a logger comes along with the
-bodies it belongs to and cannot be added on its own. From axes and from a MAT file only the top-level
-objects are taken; anything else stored there is left out.</p>
+bodies it belongs to and cannot be added on its own: in an array or cell array it is an error.
+From axes, from a MAT file and from the fields of a structure only the top-level objects are taken;
+anything else stored there is left out.</p>
 </div>
 
 <h3 class="phx-h3" id="getdiagnosticreport">getDiagnosticReport</h3>

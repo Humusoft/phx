@@ -26,8 +26,8 @@ rope wraps twice.</p>
 
 <p>The rope transfers tension only: it behaves as a spring&ndash;damper when stretched beyond its
 free length and goes slack otherwise. The free length is measured from the initial configuration
-(<code class="phx-inline">InitialLength</code>) and can be changed while the simulation runs through
-the <code class="phx-inline">Displacement</code> property &mdash; positive values pay the rope out,
+(<code class="phx-inline">InitialLength</code>) and can be changed through
+the <code class="phx-inline">Displacement</code> property while the simulation runs &mdash; positive values pay the rope out,
 negative values winch it in. <code class="phx-inline">Displacement</code> can be driven by a
 <code class="phx-inline">phx.Script</code>, and <code class="phx-inline">Length</code> and
 <code class="phx-inline">Force</code> can be recorded by a <code class="phx-inline">phx.Logger</code>.</p>
@@ -47,7 +47,7 @@ bodies.</p>
 <div class="phx-desc">
 <p><code class="phx-inline">rope = phx.Rope(bodies)</code> routes a rope through the origins of the
 given bodies (at least two). Set the routing with <code class="phx-inline">Points</code> (one row
-per body).</p>
+per entry of the chain).</p>
 </div>
 
 <h3 class="phx-h3">Input Arguments</h3>
@@ -59,8 +59,8 @@ per body).</p>
 <h2 class="phx-h2">Properties</h2>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
-<tr><td class="name">Points</td><td class="type">n&times;3 double</td><td>Routing points in the local space of each body (one row per body).</td></tr>
-<tr><td class="name">InitialLength</td><td class="dflt">NaN</td><td>Unstretched length; <code class="phx-inline">NaN</code> measures it from the initial configuration.</td></tr>
+<tr><td class="name">Points</td><td class="type">n&times;3 double</td><td>Routing points in the local space of each body (one row per entry of the chain, so a body that appears twice has two rows).</td></tr>
+<tr><td class="name">InitialLength</td><td class="dflt">NaN</td><td>Unstretched length, <span class="phx-unit">m</span>; <code class="phx-inline">NaN</code> measures it from the initial configuration.</td></tr>
 <tr><td class="name">Displacement</td><td class="dflt">0</td><td>Free-length change: positive pays out, negative winches in, <span class="phx-unit">m</span>.</td></tr>
 <tr><td class="name">Stiffness</td><td class="dflt">1000</td><td>Stiffness of the stretched rope, <span class="phx-unit">N/m</span>.</td></tr>
 <tr><td class="name">Damping</td><td class="dflt">10</td><td>Damping of the stretched rope, <span class="phx-unit">N&middot;s/m</span>.</td></tr>
@@ -69,7 +69,7 @@ per body).</p>
 <tr><td class="name">Overlay</td><td class="dflt">false</td><td>Draw the rope as an overlay (always on top).</td></tr>
 <tr><td class="name">FreeLength</td><td class="type">double (read-only)</td><td><code class="phx-inline">InitialLength + Displacement</code> (dependent).</td></tr>
 <tr><td class="name">Length</td><td class="type">double (read-only)</td><td>Current total length of the rope, <span class="phx-unit">m</span>.</td></tr>
-<tr><td class="name">Force</td><td class="type">double (read-only)</td><td>Current tension in the rope, <span class="phx-unit">N</span>.</td></tr>
+<tr><td class="name">Force</td><td class="type">double (read-only)</td><td>Tension in the rope over the last step, <span class="phx-unit">N</span>.</td></tr>
 <tr><td class="name">Energy</td><td class="type">double (read-only)</td><td>Elastic energy stored in the stretched rope, <span class="phx-unit">J</span> (dependent).</td></tr>
 </table>
 

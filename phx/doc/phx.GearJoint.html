@@ -31,7 +31,8 @@ gear axes are defined in the local space of each body.</p>
 <p><code class="phx-inline">joint = phx.GearJoint(bodyA,bodyB)</code> couples two bodies with their
 rotation axes aligned to the local Z axis of each body and a unit gear ratio. Set the axes with
 <code class="phx-inline">AxisA</code>/<code class="phx-inline">AxisB</code> and the ratio with
-<code class="phx-inline">Ratio</code>.</p>
+<code class="phx-inline">Ratio</code>. <code class="phx-inline">Ratio</code> and the axes are read when the
+simulation starts; later changes have no effect.</p>
 </div>
 
 <h3 class="phx-h3">Input Arguments</h3>
@@ -45,7 +46,7 @@ rotation axes aligned to the local Z axis of each body and a unit gear ratio. Se
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
 <tr><td class="name">AxisA</td><td class="dflt">[0 0 1]</td><td>Rotation-axis direction in the local space of body A.</td></tr>
 <tr><td class="name">AxisB</td><td class="dflt">[0 0 1]</td><td>Rotation-axis direction in the local space of body B.</td></tr>
-<tr><td class="name">Ratio</td><td class="dflt">1</td><td>Gear ratio between the angular velocities of the two bodies.</td></tr>
+<tr><td class="name">Ratio</td><td class="dflt">1</td><td>Gear ratio, teeth of B / teeth of A: the joint holds <code class="phx-inline">wA + Ratio*wB = 0</code> for the angular velocities about the two joint axes, so 1 turns the bodies in opposite senses, like meshing gears.</td></tr>
 <tr><td class="name">Overlay</td><td class="dflt">false</td><td>Draw the joint as an overlay (always on top).</td></tr>
 </table>
 <p>Reaction feedback and the <code class="phx-inline">MutualCollisions</code> switch (collisions
@@ -70,7 +71,7 @@ w1 = phx.Body(<span class="str">"Position"</span>, [0 0 0], <span class="str">"S
 w2 = phx.Body(<span class="str">"Position"</span>, [1.5 0 0], <span class="str">"Shape"</span>, {<span class="str">"Cylinder"</span>, <span class="str">"Radius"</span>, 0.5, <span class="str">"Height"</span>, 0.3});
 
 phx.RevoluteJoint(phx.Body(<span class="str">"Type"</span>, <span class="str">"static"</span>), w1);
-phx.GearJoint(w1, w2, <span class="str">"Ratio"</span>, 2);
+phx.GearJoint(w1, w2, <span class="str">"Ratio"</span>, 0.5);   <span class="cmt">% teeth of w2 / teeth of w1</span>
 
 sim = phx.Simulation(gca, <span class="str">"Gravity"</span>, [0 0 0]);   <span class="cmt">% no gravity - the free wheel keeps its place</span>
 w1.AngularVelocity = [0 0 5];

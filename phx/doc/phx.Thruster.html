@@ -58,15 +58,15 @@ through the properties below.</p>
 <h2 class="phx-h2">Properties</h2>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
-<tr><td class="name">Point</td><td class="dflt">[0 0 0]</td><td>Mounting point in the local space of the body.</td></tr>
+<tr><td class="name">Point</td><td class="dflt">[0 0 0]</td><td>Mounting point in the local space of the body, <span class="phx-unit">m</span>.</td></tr>
 <tr><td class="name">Direction</td><td class="dflt">[0 0 1]</td><td>Thrust direction in the local space of the body (normalized to a unit vector).</td></tr>
 <tr><td class="name">MaxThrust</td><td class="dflt">1</td><td>Maximal thrust force at full throttle, <span class="phx-unit">N</span>.</td></tr>
 <tr><td class="name">Throttle</td><td class="dflt">0</td><td>Throttle setting in <code class="phx-inline">[-1, 1]</code> (negative reverses thrust).</td></tr>
 <tr><td class="name">TimeConstant</td><td class="dflt">0</td><td>Time constant of the first-order throttle response, <span class="phx-unit">s</span> (0 = immediate).</td></tr>
 <tr><td class="name">ReactionFactor</td><td class="dflt">0</td><td>Reaction torque about the thrust axis per unit thrust, <span class="phx-unit">N&middot;m/N</span>.</td></tr>
-<tr><td class="name">ForceVectorSize</td><td class="dflt">0.001</td><td>Exhaust-vector multiplication factor for drawing.</td></tr>
+<tr><td class="name">ForceVectorSize</td><td class="dflt">0.001</td><td>Drawn exhaust length per unit thrust, <span class="phx-unit">m/N</span>.</td></tr>
 <tr><td class="name">Overlay</td><td class="dflt">false</td><td>Draw the exhaust vector as an overlay (always on top).</td></tr>
-<tr><td class="name">Thrust</td><td class="type">double (read-only)</td><td>Current thrust force magnitude after the throttle lag, <span class="phx-unit">N</span>.</td></tr>
+<tr><td class="name">Thrust</td><td class="type">double (read-only)</td><td>Current thrust force after the throttle lag, <span class="phx-unit">N</span>; signed, negative for reverse thrust.</td></tr>
 </table>
 
 <h2 class="phx-h2">Examples</h2>

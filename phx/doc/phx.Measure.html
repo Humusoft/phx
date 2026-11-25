@@ -19,10 +19,10 @@
 <h2 class="phx-h2">Description</h2>
 <p><code class="phx-inline">phx.Measure</code> measures mutual kinematic quantities between two
 moving bodies: the distance, the relative position and the relative velocity of two measuring
-points, expressed in the global frame or in the local frame of either body. The quantities are
-intended to be read immediately during the simulation (e.g. from a
-<a href="phx.Function.html">phx.Function</a> controller or a
-<a href="phx.Logger.html">phx.Logger</a>). The measure is drawn into the scene as a dashed line
+points, expressed in the global frame or in the axes of either body. The values describe the last
+step: read them during the simulation (e.g. from a
+<a href="phx.Function.html">phx.Function</a> controller), or record them over time with a
+<a href="phx.Logger.html">phx.Logger</a>. The measure is drawn into the scene as a dashed line
 between the two points.</p>
 
 <h2 class="phx-h2">Creation</h2>
@@ -33,7 +33,7 @@ between the two points.</p>
 <h3 class="phx-h3">Description</h3>
 <div class="phx-desc">
 <p><code class="phx-inline">m = phx.Measure(bodyA,bodyB)</code> creates a measuring object between
-the points of origin of the two bodies. Use <code class="phx-inline">PointA</code> and
+the origins of the two bodies. Use <code class="phx-inline">PointA</code> and
 <code class="phx-inline">PointB</code> for custom measuring points.</p>
 </div>
 
@@ -49,13 +49,13 @@ the points of origin of the two bodies. Use <code class="phx-inline">PointA</cod
 <tr><td class="name">PointA</td><td class="dflt">[0 0 0]</td><td>Measuring point in the local frame of the first body.</td></tr>
 <tr><td class="name">PointB</td><td class="dflt">[0 0 0]</td><td>Measuring point in the local frame of the second body.</td></tr>
 <tr><td class="name">Overlay</td><td class="dflt">false</td><td>Draw the measure as an overlay (always on top).</td></tr>
-<tr><td class="name">Distance</td><td class="type">double (read-only)</td><td>Scalar distance between both measuring points, <span class="phx-unit">m</span>.</td></tr>
-<tr><td class="name">Position</td><td class="type">1&times;3 double (read-only)</td><td>Position vector between both measuring points in the global frame, <span class="phx-unit">m</span>.</td></tr>
-<tr><td class="name">PositionInA</td><td class="type">1&times;3 double (read-only)</td><td>Position vector of the second measuring point in the local frame of the first body, <span class="phx-unit">m</span>.</td></tr>
-<tr><td class="name">PositionInB</td><td class="type">1&times;3 double (read-only)</td><td>Position vector of the first measuring point in the local frame of the second body, <span class="phx-unit">m</span>.</td></tr>
-<tr><td class="name">Velocity</td><td class="type">1&times;3 double (read-only)</td><td>Velocity vector between both measuring points in the global frame, <span class="phx-unit">m/s</span>.</td></tr>
-<tr><td class="name">VelocityInA</td><td class="type">1&times;3 double (read-only)</td><td>Velocity vector of the second measuring point in the local frame of the first body, <span class="phx-unit">m/s</span>.</td></tr>
-<tr><td class="name">VelocityInB</td><td class="type">1&times;3 double (read-only)</td><td>Velocity vector of the first measuring point in the local frame of the second body, <span class="phx-unit">m/s</span>.</td></tr>
+<tr><td class="name">Distance</td><td class="type">double (read-only)</td><td>Distance between the two measuring points, <span class="phx-unit">m</span>.</td></tr>
+<tr><td class="name">Position</td><td class="type">1&times;3 double (read-only)</td><td>Vector from the first measuring point to the second, in the global frame, <span class="phx-unit">m</span>.</td></tr>
+<tr><td class="name">PositionInA</td><td class="type">1&times;3 double (read-only)</td><td>Vector from the first measuring point to the second, in the axes of the first body, <span class="phx-unit">m</span>.</td></tr>
+<tr><td class="name">PositionInB</td><td class="type">1&times;3 double (read-only)</td><td>Vector from the second measuring point to the first, in the axes of the second body, <span class="phx-unit">m</span>.</td></tr>
+<tr><td class="name">Velocity</td><td class="type">1&times;3 double (read-only)</td><td>Velocity of the second measuring point relative to the first, in the global frame (mean over the last step), <span class="phx-unit">m/s</span>.</td></tr>
+<tr><td class="name">VelocityInA</td><td class="type">1&times;3 double (read-only)</td><td><code class="phx-inline">Velocity</code>, in the axes of the first body, <span class="phx-unit">m/s</span>.</td></tr>
+<tr><td class="name">VelocityInB</td><td class="type">1&times;3 double (read-only)</td><td><code class="phx-inline">Velocity</code> with the sign reversed, in the axes of the second body, <span class="phx-unit">m/s</span>.</td></tr>
 </table>
 
 <h2 class="phx-h2">Examples</h2>

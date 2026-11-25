@@ -77,7 +77,7 @@ about <code class="phx-inline">dt&nbsp;&le;&nbsp;5&nbsp;ms</code>, remains neces
 for a scalar, a 3-vector and a 2&times;4 matrix. The number of outputs is <code class="phx-inline">numel(OutputSizes)</code>.</td></tr>
 <tr><td class="name">MainBlock</td><td class="type">SID</td>
 <td>The block to bind to, given as a Simulink block <code class="phx-inline">SID</code>. Leave empty to
-auto-bind to the single <a href="PhxModel.html">PhxModel</a> block in the model.</td></tr>
+auto-bind to the first <a href="PhxModel.html">PhxModel</a> block in the model.</td></tr>
 </table>
 
 <h2 class="phx-h2">Ports</h2>
@@ -117,8 +117,8 @@ target = sim.findBy(<span class="str">"Name"</span>, <span class="str">"Drop"</s
 
 <div class="phx-note">
 <span class="lbl">Binding.</span> Place a <a href="PhxModel.html">PhxModel</a> block in the same model. PhxAction
-resolves its target on the first step: it auto-binds to the single PhxModel block, or to the block named by
-<strong>MainBlock</strong>. With no PhxModel block present the simulation errors with
+resolves its target on the first step: it binds to the block named by <strong>MainBlock</strong>, or
+otherwise auto-binds to the first PhxModel block of the model. With no PhxModel block present the simulation errors with
 <code class="phx-inline">phx:PhxAction:noMainBlock</code>.
 </div>
 
