@@ -3004,6 +3004,31 @@ classdef tEngineProtocol < PhxTestCase
                 "phx:engine:badArgument");
         end
 
+        function liquidKeepsASmallAcceleration(tc)
+            % joltfix.softvelocity (step AF, item 55): the vertices of a
+            % soft body, here two particles of a liquid far apart, keep their
+            % integrated velocity, so a gravity of 0.01 m/s^2 at 1 ms steps
+            % (1e-8 m a step, under half the float spacing of positions 0.5 m
+            % from the centre of mass) gives v = g t; without it the
+            % velocity, taken from the positions, stays 0.
+            S = struct("density", 1000, "soundspeed", 20, "viscosity", 0.1);
+            for on = [true false]
+                w = tc.newWorld([0.01 0 0]);
+                tc.verifyTrue(phxEngine('get', w, uint64(0), 'joltfix').softvelocity, "On by default.");
+                phxEngine('set', w, uint64(0), 'joltfix', struct("softvelocity", on));
+                g = phxEngine('add', w, 'particles', [-0.5 0.5; 0 0; 0 0], 0.01, 0.01, false, S);
+                for k = 1:100
+                    phxEngine('step', w, 1e-3);
+                end
+                v = phxEngine('get', w, g, 'velocities');
+                if on
+                    tc.verifyEqual(v(1, :), [1e-3 1e-3], "RelTol", 1e-4);
+                else
+                    tc.verifyEqual(v(1, :), [0 0]);
+                end
+            end
+        end
+
         function fluidBoundsRemoveParticlesBeforeTheStep(tc)
             % bounds (step AB): read back as set, none by default and after
             % []; the particles outside the box (turned with its transform)
