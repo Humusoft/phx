@@ -1,19 +1,19 @@
 function phxex_ringpress(rings)
 % PHXEX_RINGPRESS Ring press - plastic rings crushed, turned rigid and pushed into a bin
 %
-% A ring (a short phx.shape.Tube filling a phx.FlexibleBody) of a plastic
-% material, E = 50 MPa and YieldStress 1 MPa with some hardening, lies
-% across the lower die of a press. The ram, a kinematic piston rod driven
-% by its LinearVelocity with the upper die, a 100 kg body, held on it by a
-% phx.FixedJoint, comes down slowly, crushes the ring to half its outer
-% diameter and goes back up: unloaded, the ring springs back only by its
-% elastic part. The force of the press is the reaction of that joint, less
-% the weight of the die, plotted against the crush in the lower left
-% corner. The formed ring then becomes a rigid body
-% (copyAsRigidBody, in a plain colour instead of the colours of its von
-% Mises stress, 0 to 1.5 MPa), and a pusher behind it sweeps it off the
-% die into a bin in front of the press. A new ring follows, its wall
-% thinner or thicker than the last.
+% A ring (a short phx.shape.Tube filling a phx.FlexibleBody) of an
+% elastic-plastic material, E = 50 MPa and YieldStress 1 MPa with some
+% hardening, lies across the lower die of a press. The ram - a kinematic
+% piston rod driven by its LinearVelocity, with the upper die, a 100 kg
+% body, held on it by a phx.FixedJoint - comes down slowly, crushes the
+% ring to half its outer diameter and goes back up: unloaded, the ring
+% springs back only by its elastic part. The force of the press, the
+% weight of the die less the force of that joint on it, is plotted
+% against the crush in the lower left corner. The formed ring then
+% becomes a rigid body (copyAsRigidBody, in a plain colour instead of the
+% colours of its von Mises stress, 0 to 1.5 MPa), and a pusher behind it
+% sweeps it off the die into a bin in front of the press. A new ring
+% follows, its wall thinner or thicker than the last.
 %
 % phxex_ringpress(rings) presses the given number of rings, 3 by default.
 
@@ -25,7 +25,7 @@ function phxex_ringpress(rings)
 
     figure(1);
     [viewer, ax] = phx.extra.Viewer("clear", "DefaultCameraTarget", [0 0 0.5], ...
-        "DefaultCameraPosition", [0 -2.2 1.1], "Texture", "tiles");
+        "DefaultCameraPosition", [0 -1.9 0.8], "Texture", "tiles");
 
     % The press: a base with the lower die, two columns and a crosshead
     frame = [0.25 0.3 0.4]; steel = [0.6 0.62 0.65];
@@ -45,8 +45,8 @@ function phxex_ringpress(rings)
 
     % The ram: the upper die, 3 cm above a ring, fixed to the piston rod; a
     % heavy die keeps still against the ring within a step, a light one
-    % would make the steps slow and the force noisy. The pusher behind the
-    % die on its own rod.
+    % would make the steps slow and the force noisy. The pusher sits behind
+    % the die on its own rod.
     die = 0.5; outer = 0.3; top = die + outer + 0.03; dieMass = 100;
     upper = phx.Body(ax, "Position", [0 0 top + 0.025], ...
         "Shape", {"Box", "Size", [0.6 0.4 0.05], "Color", steel/2, "Texture", "stone", "TextureBlend", 0.25}, "Mass", dieMass);
@@ -70,7 +70,9 @@ function phxex_ringpress(rings)
     disableDefaultInteractivity(inset);
     curve = line(inset, NaN, NaN, "LineWidth", 1.5);
 
-    sim = phx.Simulation(ax, "EngineSettings", phx.engine.Settings("Threads", 2));
+    % Decimetre parts: a LengthScale of 0.1 m keeps the contact margins of
+    % the rigid rings in the bin small
+    sim = phx.Simulation(ax, "EngineSettings", phx.engine.Settings("LengthScale", 0.1), "PacingRate", 1);
     gap = @() upper.Position(3) - 0.025 - die;
     force = @() -dieMass*sim.Gravity(3) - holder.ForceB(3);
     extent = @(X) max(X) - min(X);
@@ -79,7 +81,7 @@ function phxex_ringpress(rings)
         % A new ring on the die, coloured by its stress
         wall = walls(mod(k - 1, numel(walls)) + 1);
         ring = phx.FlexibleBody(ax, "Shape", {"Tube", "InnerDiameter", outer - 2*wall, "WallThickness", wall, ...
-            "Height", 0.12, "Axis", "y", "ElementResolution", [1 32 3]}, "Position", [0 0 die + outer/2 + 0.002], ...
+            "Height", 0.12, "Axis", "y", "ElementResolution", [1 36 3]}, "Position", [0 0 die + outer/2 + 0.002], ...
             "Density", 7800, "YoungsModulus", 50e6, "PoissonsRatio", 0.3, "YieldStress", 1e6, ...
             "HardeningModulus", 5e6, "LinearDamping", 2, "Colormap", turbo(64), "ColorRange", [0 1.5e6]);
         sim.addObjects(ring);
@@ -101,12 +103,12 @@ function phxex_ringpress(rings)
         formed = shape();
 
         % The formed ring becomes a rigid body, swept into the bin
-        part = ring.copyAsRigidBody(Envelope="convex");   % a convex hull: rings touching in the bin stay cheap
+        part = ring.copyAsRigidBody("Envelope", "convex");
         delete(ring);
         status = sprintf("ring %d of %d: rigid, %3.0f x %3.0f mm, into the bin", k, rings, 1e3*formed);
-        set(pusher, "LinearVelocity", [0 -0.25 0]);
+        set(pusher, "LinearVelocity", [0 -1.0 0]);
         runFor(sim, Inf, @() pusher(1).Position(2) <= -0.42, @() viewer.displayText(status));
-        set(pusher, "LinearVelocity", [0 0.25 0]);
+        set(pusher, "LinearVelocity", [0 1.0 0]);
         runFor(sim, Inf, @() pusher(1).Position(2) >= back, @() viewer.displayText(status));
         set(pusher, "LinearVelocity", [0 0 0]);
         runFor(sim, 0.5, @() false, @() viewer.displayText(status));
