@@ -153,7 +153,9 @@ classdef tLiquid < PhxTestCase
 
         function columnKeepsItsLevelInATank(tc)
             % A column at rest in an arena keeps its level within half a
-            % spacing and comes to rest
+            % spacing and comes to rest (rms speed: the fastest single
+            % particle of a resting liquid scatters between runs, 0.08-0.27
+            % m/s, while the rms stays near 0.03 m/s)
             tc.requireLiquids;
             parts = phx.assembly.arena([], "Size", [0.2 0.2 0.3], "Thickness", 0.05, "Friction", 0);
             L = phx.Liquid([], "Shape", {"Box", "Size", [0.2 0.2 0.16]}, "Position", [0 0 0.08], "Spacing", tc.D);
@@ -162,7 +164,7 @@ classdef tLiquid < PhxTestCase
             top = sort(L.CurrentVertices(:, 3), "descend");
             tc.verifyEqual(mean(top(1:25)) + tc.D/2, 0.16, "AbsTol", tc.D/2);
             tc.verifyLessThan(max(L.Densities), 1000*1.02);
-            tc.verifyLessThan(max(vecnorm(L.Velocities, 2, 2)), 0.2);
+            tc.verifyLessThan(sqrt(mean(vecnorm(L.Velocities, 2, 2).^2)), 0.05);
         end
 
         function shapeIsDoneOnceSimulated(tc)

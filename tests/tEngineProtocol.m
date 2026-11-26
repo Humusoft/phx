@@ -3064,6 +3064,47 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyLessThan(speed(2), 0.5*U, "The viscous layer is held by the floor.");
         end
 
+        function liquidSlidesAroundACurvedWall(tc)
+            % joltfix.softpredictedplanes and softturnvelocity (step AH,
+            % item 56): eight lone particles of a liquid (no artificial
+            % viscosity, farther apart than its kernel) slide at 1.3 m/s
+            % around the inside of a free, frictionless capsule shell in
+            % zero g. They keep their speed and the shell does not turn.
+            % Without them the particles lose speed at w^2 dt / 2 per second
+            % and the shell turns against them.
+            d = 0.02;
+            r = 0.23 - d/2;
+            th = (0:7)*pi/4;
+            P = r*[cos(th); sin(th); zeros(1, 8)];
+            V = 1.3*[-sin(th); cos(th); zeros(1, 8)];
+            S = struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0);
+            for on = [true false]
+                w = tc.newLiquidWorld;
+                phxEngine('set', w, uint64(0), 'gravity', [0 0 0]);
+                J = phxEngine('get', w, uint64(0), 'joltfix');
+                tc.verifyTrue(J.softpredictedplanes && J.softturnvelocity, "On by default.");
+                phxEngine('set', w, uint64(0), 'joltfix', struct("softpredictedplanes", on, "softturnvelocity", on));
+                shell = tEngineProtocol.addCapsuleShell(w, 2, 0.24, 0.8, 'z', 0.02, [0 0 0], 50);
+                phxEngine('set', w, shell, 'friction', 0);
+                g = phxEngine('add', w, 'particles', P, d/2, 0.01, false);
+                phxEngine('set', w, g, 'fluid', S);
+                phxEngine('set', w, g, 'friction', 0);
+                phxEngine('set', w, g, 'velocities', V);
+                for k = 1:2000
+                    phxEngine('step', w, 5e-4);
+                end
+                speed = vecnorm(phxEngine('get', w, g, 'velocities'), 2, 1);
+                spin = phxEngine('get', w, shell, 'angvel');
+                if on
+                    tc.verifyEqual(speed, 1.3*ones(1, 8), "RelTol", 1e-3);
+                    tc.verifyLessThan(abs(spin(3)), 1e-6, "Shell spin (rad/s)");
+                else
+                    tc.verifyLessThan(max(speed), 1.3*0.995);
+                    tc.verifyLessThan(spin(3), -1e-6, "Shell spin (rad/s)");
+                end
+            end
+        end
+
         function liquidKeepsASmallAcceleration(tc)
             % joltfix.softvelocity (step AF, item 55): the vertices of a
             % soft body, here two particles of a liquid far apart, keep their
