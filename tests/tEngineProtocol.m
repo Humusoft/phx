@@ -1013,7 +1013,9 @@ classdef tEngineProtocol < PhxTestCase
             % The steel disk of phxex_eulerdisk (radius 0.15 m, 4 cm thick,
             % no margin) launched rolling on its rim at 25 deg in steady
             % precession, rolling resistance 1 mm, 1 ms steps: it rolls
-            % down to a tilt below 3 deg before it falls flat (1.9 deg).
+            % down to a tilt below 3 deg before it falls flat (0.6 deg at
+            % 15.6 s; 1.9 deg at 5.4 s with the gap to first order, which
+            % took the disk's energy, JOLT_CHANGES.md item 57).
             % (Jolt 5.6.0 let a cap within 5 deg of its contact touch on the
             % chords of a fixed octagon; the disk fell flat from 4.6 deg.)
             g = tEngineProtocol.G;
@@ -1032,7 +1034,7 @@ classdef tEngineProtocol < PhxTestCase
             phxEngine('set', w, h, 'friction', [1 0.001 0]);
             precession = sqrt(m*g*r/(I(1)*sind(a)));
             phxEngine('set', w, h, 'angvel', precession*sind(a)*[0 cosd(a) sind(a)]);
-            n = round(10/dt);
+            n = round(30/dt);
             tilt = a*ones(n, 1);
             for k = 1:n
                 [ids, T] = phxEngine('step', w, dt);
@@ -1043,7 +1045,7 @@ classdef tEngineProtocol < PhxTestCase
                 end
             end
             flat = find(tilt < 0.5, 1);
-            tc.assertNotEmpty(flat, "The disk lies flat within 10 s");
+            tc.assertNotEmpty(flat, "The disk lies flat within 30 s");
             rolling = tilt(1:flat - round(0.1/dt));
             tc.verifyLessThan(min(rolling), 3, "Lowest tilt 0.1 s before the disk lies flat (deg)");
         end
