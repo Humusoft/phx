@@ -90,6 +90,7 @@ function catalog = exampleCatalog
         entry("phxex_capacitor",   "Fields, magnetism and fluids",   25)
         entry("phxex_buoyancy",    "Fields, magnetism and fluids",   15)
         entry("phxex_dambreak",    "Fields, magnetism and fluids",   15)  % wall-clock, ~14x slower than real time; the wave running along the tank
+        entry("phxex_satellite",   "Fields, magnetism and fluids",   18)  % wall-clock, ~2x slower than real time; the filled satellite tipping over
 
         entry("phxex_bowling",     "Analysis and workflows",         15)
         entry("phxex_validate",    "Analysis and workflows",         20)
