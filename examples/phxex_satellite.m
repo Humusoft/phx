@@ -50,17 +50,17 @@ function phxex_satellite(Viscosity)
             buildSatellite(ax, [1.1 0 0], D, H, wall, spin)};
     tanks = [sats{1}(1) sats{2}(1)];
 
-    % A ring of liquid along the cylindrical wall of the right tank, 30 % of
-    % the cavity cross-section, spinning with the tank
-    rc = D/2 - wall;
-    g = -rc:d:rc;
-    [X, Y, Z] = ndgrid(g, g, -H/2 + d/2 : d : H/2 - d/2);
-    P = [X(:) Y(:) Z(:)];
-    r = hypot(P(:, 1), P(:, 2));
-    P = P(r >= rc*sqrt(0.7) & r <= rc - d/2, :);
-    liquid = phx.Liquid(ax, "Position", tanks(2).Position, "Vertices", P, "Spacing", d, ...
-        "SoundSpeed", 20, "Viscosity", Viscosity, "Color", [0.2 0.5 1]);
-    liquid.Velocities = cross(repmat(spin, size(P, 1), 1), P, 2);
+    % A ring of liquid along the cylindrical wall of the right tank, about
+    % 30 % of the cavity cross-section, spinning with the tank; it ends a
+    % quarter of the spacing short of the wall, so that the wall does not
+    % push the outermost particles in with a jolt
+    rc = D/2 - wall;            % cavity radius
+    rIn = sqrt(0.7)*rc;
+    rOut = rc - d/4;
+    liquid = phx.Liquid(ax, "Position", tanks(2).Position, "Spacing", d, "SoundSpeed", 20, ...
+        "Viscosity", Viscosity, "Color", [0.2 0.5 1], ...
+        "Shape", {"Tube", "InnerDiameter", 2*rIn, "WallThickness", rOut - rIn, "Height", H});
+    liquid.Velocities = cross(repmat(spin, liquid.Count, 1), liquid.Vertices, 2);
 
     % Simulation in zero gravity; contact tolerances of the order of the
     % particle spacing
