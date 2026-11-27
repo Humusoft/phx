@@ -66,6 +66,7 @@ to do:
 | `deepPenetration` | later: > 10 % of LengthScale (silent while an initial overlap is pushed out) | reduce `dt`; check `LengthScale`, mass ratios |
 | `jointGap` | > 5 % of LengthScale | reduce `dt`, or raise `JointIterations` |
 | `fastBody` | > 50 % of LengthScale per engine step | reduce `dt` (bodies tunnel from about 1 LengthScale per step) |
+| `fastTurn` | a body turns > 0.5 rad per engine step (an angle, not scaled) | reduce `dt` (joints and curved contacts lose accuracy with the square of the rotation per step) |
 
 How to use it when debugging:
 
@@ -80,7 +81,8 @@ How to use it when debugging:
   result still too coarse → lower the tolerance. Re-run and compare the numbers; halving
   `dt` until they stop changing is the ground truth.
 - A warning is a hint, not a verdict: a body in free fall (a parcel off a conveyor) trips
-  `fastBody` harmlessly; silence one with `warning("off", "phx:Simulation:fastBody")`.
+  `fastBody` harmlessly, and a body spinning freely or a ball rolling fast on a flat floor
+  trips `fastTurn`; silence one with `warning("off", "phx:Simulation:fastBody")`.
   Changing `DiagnosticInfo` re-arms all warnings.
 - **Turn it off again** in the final script and in any timing measurement: it costs a few
   per cent of the engine step (results stay bit-identical). Don't leave it on in demos.

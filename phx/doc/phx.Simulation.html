@@ -261,13 +261,19 @@ design, see <code class="phx-inline">CompliantPenetration</code>)</td>
 <code class="phx-inline">LengthScale</code> in one engine step</td>
 <td>Reduce the step: from about one <code class="phx-inline">LengthScale</code> per step a body
 passes through thin parts.</td></tr>
+<tr><td class="name">phx:Simulation:fastTurn</td><td>a body turns more than 0.5&nbsp;rad (about
+29&nbsp;deg) in one engine step</td>
+<td>Reduce the step: joints and curved contacts lose accuracy with the square of the rotation per
+step.</td></tr>
 </table>
 
 <p>The warnings are ordinary MATLAB warnings, printed without a backtrace. Turn one off with
 <code class="phx-inline">warning("off","phx:Simulation:fastBody")</code>, for example for a body that
 falls freely and touches nothing. Changing <code class="phx-inline">DiagnosticInfo</code> lets every
 kind warn once more. A warning is a hint, not a proof: a parcel that falls off a conveyor and keeps
-falling triggers <code class="phx-inline">fastBody</code> although nothing is wrong.</p>
+falling triggers <code class="phx-inline">fastBody</code> although nothing is wrong; likewise a body
+that spins freely without touching anything, or a ball rolling fast on a flat floor, triggers
+<code class="phx-inline">fastTurn</code>.</p>
 
 <div class="phx-note">
 <span class="lbl">Note.</span> Collecting the diagnostics adds a few per cent to the time of the

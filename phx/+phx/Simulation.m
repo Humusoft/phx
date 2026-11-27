@@ -94,6 +94,12 @@ classdef Simulation < phx.base.Object
         DiagnosticPenetration = 0.1
         DiagnosticJointGap = 0.05
         DiagnosticTravel = 0.5
+
+        % Largest rotation of a body in one step (rad), independent of
+        % LengthScale: the engine's second-order corrections of joints and
+        % curved contacts lose accuracy as the square of the rotation per
+        % step, and those of joints are capped at this angle
+        DiagnosticTurn = 0.5
     end
 
     properties (SetAccess = private)
@@ -147,8 +153,9 @@ classdef Simulation < phx.base.Object
         %     per simulation: bodies placed inside each other
         %     (phx:Simulation:initialOverlap) or sinking deep into each other
         %     later (deepPenetration), a joint pulled apart (jointGap), a body
-        %     that moves a large part of LengthScale in one step (fastBody), NaN
-        %     or Inf (nonfinite). The penetration warnings look at rigid
+        %     that moves a large part of LengthScale in one step (fastBody) or
+        %     turns more than 0.5 rad in one step (fastTurn), NaN or Inf
+        %     (nonfinite). The penetration warnings look at rigid
         %     contacts only: a compliant contact (Body.ContactStiffness) sinks
         %     by design.
         %   summary - the warnings, and one line per call of step
@@ -578,6 +585,9 @@ classdef Simulation < phx.base.Object
                 "fastBody", R.MaxSpeed*dt > obj.DiagnosticTravel*scale, ...
                     sprintf("A body moves %.3g m in one step (%s), more than %g %% of LengthScale: it may pass through thin parts; reduce the step.", ...
                     R.MaxSpeed*dt, obj.describe(R.FastestBody), 100*obj.DiagnosticTravel)
+                "fastTurn", R.MaxAngularSpeed*dt > obj.DiagnosticTurn, ...
+                    sprintf("A body turns %.3g rad (%.0f deg) in one step (%s), more than %g rad: joints and curved contacts lose accuracy; reduce the step.", ...
+                    R.MaxAngularSpeed*dt, rad2deg(R.MaxAngularSpeed*dt), obj.describe(R.FastestTurningBody), obj.DiagnosticTurn)
                 };
             for i = 1:size(checks, 1)
                 if checks{i, 2}

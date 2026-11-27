@@ -183,6 +183,27 @@ classdef tSimulation < PhxTestCase
             end
             tc.verifyEqual(rebound, [1 0.437], "RelTol", 0.03);
         end
+
+        function fastTurnWarnsAboveHalfARadianPerStep(tc)
+            % A free body spinning at 30 rad/s turns 0.3 rad in a 10 ms step
+            % and raises no warning; at 60 rad/s it turns 0.6 rad, more than
+            % the 0.5 rad limit, and fastTurn names it
+            for w = [30 60]
+                b = tc.spawnBody([0 0 0], "AngularVelocity", [0 0 w]);
+                sim = phx.Simulation(b, "Gravity", [0 0 0], "DiagnosticInfo", "warnings");
+                tc.addTeardown(@() delete(sim));
+                if w*0.01 < 0.5
+                    tc.verifyWarningFree(@() sim.step(0.1, 10, -1));
+                    tc.verifyEmpty(sim.getDiagnosticReport.Warnings);
+                else
+                    tc.verifyWarning(@() sim.step(0.1, 10, -1), "phx:Simulation:fastTurn");
+                    r = sim.getDiagnosticReport;
+                    tc.verifyEqual(r.Warnings, "phx:Simulation:fastTurn");
+                    tc.verifyEqual(r.MaxAngularSpeed, w, "RelTol", 1e-6);
+                    tc.verifyTrue(any(cellfun(@(x) x == b, r.FastestTurningBody)), "The spinning body is named.");
+                end
+            end
+        end
     end
 
     methods (Test, TestTags = {'Engine', 'Graphics'})
