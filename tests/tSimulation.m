@@ -5,9 +5,10 @@ classdef tSimulation < PhxTestCase
 %   really stays put, and repeated runs are bit-for-bit reproducible (the
 %   determinism guarantee demonstrated by phxex_determinism). The bodies are
 %   built headless ([] axes), so only the engine is needed and every test
-%   carries the "Engine" tag; the draw-path independence test is the one that
-%   compares the three draw paths against each other and therefore
-%   additionally carries the "Graphics" tag.
+%   carries the "Engine" tag; the draw-path independence test, which
+%   compares the three draw paths against each other, and the adaptive
+%   redraw test, which counts the frames drawn in an invisible figure,
+%   additionally carry the "Graphics" tag.
 %
 %   See also phx.Simulation, phx.Body
 
@@ -226,6 +227,45 @@ classdef tSimulation < PhxTestCase
                 "A phx-axes run differs from the headless run.");
             tc.verifyEqual(pPlain, pHeadless, ...
                 "A plain-axes run differs from the headless run.");
+        end
+
+        function adaptiveRedrawPacesEachStepByItsOwnLength(tc)
+            % The adaptive mode skips a redraw that would come within a
+            % frame of the end of the step. A short step therefore draws
+            % only its end, while a long step that follows short ones still
+            % shows frames on the way (its length was once estimated from
+            % the short step before it, and it froze until its end).
+            % Every substep busy-waits 0.1 ms, so the lengths do not depend
+            % on the engine; the body falls freely, so every redraw moves
+            % its graphics, which a phx.Function reads before each substep.
+            ax = tc.prepareAxes;
+            b = phx.Body(ax, "Position", [0 0 100]);
+            fcn = phx.Function(b, @recordGraphicsHeight);
+            sim = phx.Simulation(b, "RedrawMode", "adaptive");
+            tc.addTeardown(@() delete(sim));
+
+            sim.step(0.01, 5, 1); % the first redraw waits for the renderer
+            sim.step(0.01, 5, 1);
+            frames = zeros(1, 20);
+            for k = 1:numel(frames)
+                fcn.UserData = [];
+                sim.step(0.01, 5, 1);
+                frames(k) = nnz(diff(fcn.UserData));
+            end
+            tc.verifyEqual(frames, zeros(1, 20), ...
+                "A short step drew a frame before its last substep.");
+
+            fcn.UserData = [];
+            sim.step(1, 1000, 1);
+            tc.verifyGreaterThanOrEqual(nnz(diff(fcn.UserData)), 2, ...
+                "A long step after short ones drew no frames on the way.");
+
+            function recordGraphicsHeight(obj, parents, ~, ~)
+                obj.UserData(end+1) = parents{1}.Graphics.Matrix(3, 4);
+                wait = tic;
+                while toc(wait) < 1e-4
+                end
+            end
         end
     end
 

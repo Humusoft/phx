@@ -65,10 +65,11 @@ classdef Simulation < phx.base.Object
         RedrawSync = true
 
         % Adaptive redraw: how long the last redraw took (graphics update and
-        % flush, without the pacing wait), the last call of step, and the
-        % simulation time of the last drawn frame
+        % flush, without the pacing wait), the mean wall time of a substep in
+        % the last call of step, and the simulation time of the last drawn
+        % frame
         RedrawDuration = 0
-        StepDuration = Inf
+        SubstepDuration = Inf
         RedrawSimTime = -Inf
     end
 
@@ -329,7 +330,17 @@ classdef Simulation < phx.base.Object
                     simSince = time + dt - obj.RedrawSimTime;
                     tooSoon = wallSince < max(obj.AdaptiveRedrawInterval, obj.AdaptiveRedrawRatio*obj.RedrawDuration) ...
                         && (simSince < obj.FrameSpacing || simSince <= wallSince + obj.RedrawDuration);
-                    endNear = s < substeps && obj.StepDuration*(substeps - s)/substeps < obj.AdaptiveRedrawInterval;
+                    endNear = false;
+                    if ~tooSoon && s < substeps
+                        % The substeps done so far in this call tell the time
+                        % left; the first one goes by the previous call
+                        if s > 1
+                            substepDuration = toc(stepClock)/(s - 1);
+                        else
+                            substepDuration = obj.SubstepDuration;
+                        end
+                        endNear = substepDuration*(substeps - s) < obj.AdaptiveRedrawInterval;
+                    end
                     animate = ~tooSoon && ~endNear;
                 end
                 if animate && adaptive
@@ -387,7 +398,7 @@ classdef Simulation < phx.base.Object
 
             obj.Time = obj.Time + interval;
             if adaptive
-                obj.StepDuration = toc(stepClock);
+                obj.SubstepDuration = toc(stepClock)/substeps;
             end
             if obj.DiagnosticLevel > 0
                 obj.reportDiagnostics(dt, firstDiagnostics);
