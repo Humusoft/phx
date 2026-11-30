@@ -65,11 +65,12 @@ classdef Simulation < phx.base.Object
         RedrawSync = true
 
         % Adaptive redraw: how long the last redraw took (graphics update and
-        % flush, without the pacing wait), the mean wall time of a substep in
-        % the last call of step, and the simulation time of the last drawn
-        % frame
+        % flush, without the pacing wait), the wall time and the number of
+        % substeps of the last call of step, and the simulation time of the
+        % last drawn frame
         RedrawDuration = 0
-        SubstepDuration = Inf
+        StepDuration = 0
+        StepSubsteps = 0
         RedrawSimTime = -Inf
     end
 
@@ -331,15 +332,14 @@ classdef Simulation < phx.base.Object
                     tooSoon = wallSince < max(obj.AdaptiveRedrawInterval, obj.AdaptiveRedrawRatio*obj.RedrawDuration) ...
                         && (simSince < obj.FrameSpacing || simSince <= wallSince + obj.RedrawDuration);
                     endNear = false;
-                    if ~tooSoon && s < substeps
-                        % The substeps done so far in this call tell the time
-                        % left; the first one goes by the previous call
-                        if s > 1
-                            substepDuration = toc(stepClock)/(s - 1);
-                        else
-                            substepDuration = obj.SubstepDuration;
-                        end
-                        endNear = substepDuration*(substeps - s) < obj.AdaptiveRedrawInterval;
+                    done = s - 1 + obj.StepSubsteps;
+                    if ~tooSoon && s < substeps && done > 0
+                        % The time left goes by the mean substep of this call
+                        % so far pooled with the previous call: a long call
+                        % soon outweighs a short one before it, and a single
+                        % substep overslept by the pacing wait does not throw
+                        % the estimate off
+                        endNear = (toc(stepClock) + obj.StepDuration)/done*(substeps - s) < obj.AdaptiveRedrawInterval;
                     end
                     animate = ~tooSoon && ~endNear;
                 end
@@ -398,7 +398,8 @@ classdef Simulation < phx.base.Object
 
             obj.Time = obj.Time + interval;
             if adaptive
-                obj.SubstepDuration = toc(stepClock)/substeps;
+                obj.StepDuration = toc(stepClock);
+                obj.StepSubsteps = substeps;
             end
             if obj.DiagnosticLevel > 0
                 obj.reportDiagnostics(dt, firstDiagnostics);
