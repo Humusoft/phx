@@ -185,8 +185,9 @@ classdef tParticles < PhxTestCase
             ratio = C./color;
             tc.verifyLessThanOrEqual(ratio, 1 + 1e-2);
             tc.verifyGreaterThanOrEqual(ratio, 0.5 - 1e-2);
-            tc.verifyLessThan(range(ratio(:, 1) - ratio(:, 2)), 1e-2, "Shades of the one Color.");
-            tc.verifyGreaterThan(range(ratio(:, 1)), 1e-3, "The particles in different shades.");
+            spread = @(x) max(x) - min(x);   % (range needs the Statistics Toolbox)
+            tc.verifyLessThan(spread(ratio(:, 1) - ratio(:, 2)), 1e-2, "Shades of the one Color.");
+            tc.verifyGreaterThan(spread(ratio(:, 1)), 1e-3, "The particles in different shades.");
             tc.verifyEqual(numel(unique(round(ratio(1:42, 1), 3))), 1, "One shade per sphere.");
 
             p.Color = [0.2 0.4 0.8];
