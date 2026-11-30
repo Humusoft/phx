@@ -1,7 +1,8 @@
-function [V, F, N] = computeLiquidSurface(P, d, threads) %#ok<INUSD>
+function [V, F, N] = computeLiquidSurface(P, d, w, threads) %#ok<INUSD>
 %phx.internal.computeLiquidSurface Surface of a liquid of particles
 % P: 3xN array of particle positions
 % d: rest spacing of the particles
+% w: width of the smoothing Gaussian in multiples of d (0.6 for a liquid)
 % threads: threads of the MEX build (default maxNumCompThreads); unused
 %    here
 % V: 3xK single array of surface vertices
@@ -12,18 +13,19 @@ function [V, F, N] = computeLiquidSurface(P, d, threads) %#ok<INUSD>
 % The outputs are in the types a TriangleStrip takes: F(:)' is its
 % VertexIndices.
 %
-% The particles are spread trilinearly onto a grid of cells d/2 aligned
-% with the world origin (the surface does not shift as the liquid's
-% extent changes), the grid is smoothed by a separable Gaussian of 0.6 d,
-% and the surface is the level 0.5 of that field normalised so that a
-% liquid at rest reads 1 in its interior. The vertices of isosurface
+% The particles are spread trilinearly onto a grid of cells h = w d/1.2
+% (d/2 for w = 0.6) aligned with the world origin (the surface does not
+% shift as the liquid's extent changes), the grid is smoothed by a
+% separable Gaussian of 1.2 cells, that is of w d, and the surface is the
+% level 0.5 of that field normalised so that a liquid at rest reads 1 in
+% its interior. The vertices of isosurface
 % without vertex sharing are welded by the grid edge each lies on (the
 % same mesh as with sharing, in a third of the time); the normals are the
 % sums of the normals of the faces around, weighted by their area.
 %
 % Each cluster of particles gets a grid of its own: the particles are
-% sorted into blocks of 4 d, and blocks that touch (also at an edge or a
-% corner) form a cluster. A drop far from the rest of the liquid then
+% sorted into blocks of 8 cells (4 d for w = 0.6), and blocks that touch
+% (also at an edge or a corner) form a cluster. A drop far from the rest of the liquid then
 % costs a small grid instead of stretching one grid to it.
 
 %   Copyright 2026 HUMUSOFT s.r.o.
@@ -41,8 +43,9 @@ function [V, F, N] = computeLiquidSurface(P, d, threads) %#ok<INUSD>
     Vd = zeros(3, 0);
     Nd = zeros(3, 0);
 
-    % Clusters of touching blocks
-    block = floor((P - min(P, [], 2))/(4*d));
+    % Clusters of touching blocks of 8 cells
+    h = d*(w/1.2);                % d/2 exactly for w = 0.6
+    block = floor((P - min(P, [], 2))/(8*h));
     [blocks, ~, ofParticle] = unique(block', "rows");
     nBlocks = size(blocks, 1);
     if nBlocks == 1
@@ -54,7 +57,7 @@ function [V, F, N] = computeLiquidSurface(P, d, threads) %#ok<INUSD>
     end
     ofParticle = cluster(ofParticle);
     for c = 1:max(ofParticle)
-        [Vc, Fc, Nc] = surfaceOf(P(:, ofParticle == c), d);
+        [Vc, Fc, Nc] = surfaceOf(P(:, ofParticle == c), d, w, h);
         Fd = [Fd; Fc + size(Vd, 2)]; %#ok<AGROW>
         Vd = [Vd Vc]; %#ok<AGROW>
         Nd = [Nd Nc]; %#ok<AGROW>
@@ -64,12 +67,11 @@ function [V, F, N] = computeLiquidSurface(P, d, threads) %#ok<INUSD>
     N = single(Nd);
 end
 
-function [V, F, N] = surfaceOf(P, d)
-    % The surface of one cluster of particles
+function [V, F, N] = surfaceOf(P, d, width, h)
+    % The surface of one cluster of particles, on cells h
     V = zeros(3, 0);
     N = zeros(3, 0);
-    h = d/2;
-    sigma = 0.6*d/h;          % in cells
+    sigma = width*d/h;        % in cells: 1.2
     kr = ceil(2.5*sigma);     % kernel half-width in cells
 
     % Grid around the particles with room for the kernel

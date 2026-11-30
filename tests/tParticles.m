@@ -150,7 +150,7 @@ classdef tParticles < PhxTestCase
         function eachStyleShowsOneDrawing(tc, Viewer)
             % Points at the particles, spheres of the Radius around them or
             % a surface over them (a block of touching particles: a lone
-            % one is too little for it), one at a time
+            % one shows only as a speck), one at a time
             [x, y, z] = ndgrid(2*tc.R*(0:2), 2*tc.R*(0:2), 0.1 + 2*tc.R*(0:1));
             P = [x(:) y(:) z(:)];
             p = phx.Particles(tc.drawingAxes(Viewer), "Vertices", P, "Radius", tc.R);

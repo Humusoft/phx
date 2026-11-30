@@ -6,16 +6,17 @@
 // Build from phx/+phx/+internal:
 //   mex -R2018a -O mex_sources/computeLiquidSurface.cpp
 //
-// [V, F, N] = computeLiquidSurface(P, d [, threads]): the surface of a
-// liquid of particles at P (3xN) of rest spacing d, as vertices V (3xK
-// single), triangles F (3xM uint32, one-based, a column per triangle) and
-// unit vertex normals N (3xK single) pointing out of the liquid: the types
-// a TriangleStrip takes, F(:)' its VertexIndices. The field is that of the
-// .m file: the particles spread trilinearly onto the nodes of a grid of
-// cells d/2 aligned with the world origin, smoothed by a separable Gaussian
-// of 0.6 d, normalised so that a liquid at rest reads 1; the surface is its
-// level 0.5. The field is single precision: the vertices lie within about
-// 1e-5 cells of those of the .m file.
+// [V, F, N] = computeLiquidSurface(P, d, w [, threads]): the surface of a
+// liquid of particles at P (3xN) of rest spacing d, smoothed by a Gaussian
+// w d wide, as vertices V (3xK single), triangles F (3xM uint32, one-based,
+// a column per triangle) and unit vertex normals N (3xK single) pointing
+// out of the liquid: the types a TriangleStrip takes, F(:)' its
+// VertexIndices. The field is that of the .m file: the particles spread
+// trilinearly onto the nodes of a grid of cells h = w d/1.2 aligned with
+// the world origin (d/2 for w = 0.6), smoothed by a separable Gaussian of
+// 1.2 cells, that is of w d, normalised so that a liquid at rest reads 1;
+// the surface is its level 0.5. The field is single precision: the
+// vertices lie within about 1e-5 cells of those of the .m file.
 //
 // The grid is sparse: bricks of 8x8x8 nodes, only those the field of some
 // particle reaches, so a drop far from the rest of the liquid costs a few
@@ -132,7 +133,8 @@ Buffer<std::int32_t> tableBuffer;
 
 const float Iso = 0.5f;
 
-// The Gaussian in cells of d/2: sigma 0.6 d, cut at 2.5 sigma
+// The Gaussian in cells, cut at 2.5 sigma; the cells are w d/1.2, so that
+// it is w d wide
 const double Sigma = 1.2;
 const int KR = 3;
 
@@ -558,9 +560,9 @@ struct Mesh {
     size_t bricks = 0;
 };
 
-void surface(const double *P, size_t n, double d, unsigned threads, Mesh &mesh)
+void surface(const double *P, size_t n, double d, double w, unsigned threads, Mesh &mesh)
 {
-    const double h = d/2;
+    const double h = d*(w/Sigma);   // d/2 exactly for w = 0.6
     const double pad = (KR + 2)*h;
 
     // Grid origin on the world lattice of cells h, room for the kernel
@@ -692,7 +694,7 @@ void surface(const double *P, size_t n, double d, unsigned threads, Mesh &mesh)
         ksum += (k[j + KR] = float(std::exp(-0.5*(j/Sigma)*(j/Sigma))));
     for (float &kj : k)
         kj /= ksum;
-    const float scale = 8.0f;   // (d/h)^3
+    const float scale = float(std::pow(d/h, 3));   // 8 for w = 0.6
     pool->run(nBricks, threads, [&](size_t q) {
         const std::int32_t below = nb[27*q + neighbour(-1, 0, 0)], above = nb[27*q + neighbour(1, 0, 0)];
         blurX(&G[q*B3], below >= 0 ? &G[size_t(below)*B3] : nullptr, above >= 0 ? &G[size_t(above)*B3] : nullptr, &T[q*B3], k);
@@ -885,12 +887,12 @@ void surface(const double *P, size_t n, double d, unsigned threads, Mesh &mesh)
         mesh.triangleStart[a + 1] = mesh.triangleStart[a] + mesh.triangles[a].size()/3;
 }
 
-// The thread count: the third input, or MATLAB's maxNumCompThreads
+// The thread count: the fourth input, or MATLAB's maxNumCompThreads
 unsigned threadCount(int nrhs, const mxArray *prhs[])
 {
     double value = 1;
-    if (nrhs > 2) {
-        value = mxGetScalar(prhs[2]);
+    if (nrhs > 3) {
+        value = mxGetScalar(prhs[3]);
     } else {
         mxArray *out = nullptr;
         if (mexCallMATLAB(1, &out, 0, nullptr, "maxNumCompThreads") == 0 && out != nullptr) {
@@ -907,8 +909,8 @@ unsigned threadCount(int nrhs, const mxArray *prhs[])
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-    if (nrhs != 2 && nrhs != 3)
-        mexErrMsgIdAndTxt("phx:Liquid:invalidInputs", "Two or three inputs required: P, d and threads.");
+    if (nrhs != 3 && nrhs != 4)
+        mexErrMsgIdAndTxt("phx:Liquid:invalidInputs", "Three or four inputs required: P, d, w and threads.");
     if (!mxIsDouble(prhs[0]) || mxIsComplex(prhs[0]) || (mxGetM(prhs[0]) != 3 && !mxIsEmpty(prhs[0])))
         mexErrMsgIdAndTxt("phx:Liquid:invalidSize", "P must be a real 3xN double array.");
     const size_t n = mxIsEmpty(prhs[0]) ? 0 : mxGetN(prhs[0]);
@@ -916,6 +918,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     const double d = mxGetScalar(prhs[1]);
     if (!(d > 0))
         mexErrMsgIdAndTxt("phx:Liquid:invalidSpacing", "d must be positive.");
+    const double w = mxGetScalar(prhs[2]);
+    if (!(w > 0) || !std::isfinite(w))
+        mexErrMsgIdAndTxt("phx:Liquid:invalidSmoothing", "w must be positive and finite.");
     const unsigned threads = threadCount(nrhs, prhs);
     if (pool == nullptr) {
         pool = new Pool;
@@ -928,7 +933,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     mesh.vertexStart.assign(1, 0);
     mesh.triangleStart.assign(1, 0);
     if (n > 0)
-        surface(P, n, d, threads, mesh);
+        surface(P, n, d, w, threads, mesh);
     const size_t nCrossed = mesh.bricks;
     const size_t nv = mesh.vertexStart.back(), nf = mesh.triangleStart.back();
 

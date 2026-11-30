@@ -280,7 +280,7 @@ classdef Liquid < phx.base.ParticleGroup
             % The surface over the particles at P (3xN)
             % (single vertices and normals, uint32 triangles by columns:
             % what the TriangleStrip takes as it is)
-            [V, F, N] = phx.internal.computeLiquidSurface(P, obj.Spacing);
+            [V, F, N] = phx.internal.computeLiquidSurface(P, obj.Spacing, 0.6);
             if obj.Strip
                 hS = obj.hS;
                 hS.VertexData = V;

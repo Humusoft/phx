@@ -66,9 +66,10 @@ classdef Particles < phx.base.ParticleGroup
         % How the particles are drawn: "points", each particle a point of
         % MarkerSize; "spheres", each particle a sphere of its Radius, of
         % 80 triangles (the slowest to draw, some 10 ms per redraw for 3000
-        % particles); or "surface", a surface smooth over them (each redraw
-        % computes it, some 15 ms for 4000 particles), for many small
-        % grains whose heap matters more than each grain. Points keep their
+        % particles); or "surface", a surface smooth over them, less so
+        % than that of phx.Liquid (each redraw computes it, some 8 ms for
+        % 3000 particles), for many small grains whose heap matters more
+        % than each grain; a lone particle shows only as a speck. Points keep their
         % size on the screen as the view zooms, spheres and the surface
         % their size in the scene.
         Style {mustBeMember(Style, ["points", "spheres", "surface"])} = "points"
@@ -352,9 +353,10 @@ classdef Particles < phx.base.ParticleGroup
         end
 
         function drawSurface(obj, P)
-            % The surface over the particles at P (3xN), with the grid of
-            % a liquid whose spacing is the diameter of the particles
-            [V, F, N] = phx.internal.computeLiquidSurface(P, 2*obj.Radius);
+            % The surface over the particles at P (3xN): that of a liquid
+            % whose spacing is the diameter of the particles, smoothed less
+            % (0.45 of it, a liquid 0.6), so that the grains show
+            [V, F, N] = phx.internal.computeLiquidSurface(P, 2*obj.Radius, 0.45);
             if obj.Strip
                 hS = obj.hS;
                 hS.VertexData = V;
