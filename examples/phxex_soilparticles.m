@@ -23,7 +23,7 @@ function phxex_soilparticles
     % Gravel of 67 mm stones: a 1 m cube filled with particles, turned by
     % 45 degrees about X, falls into the bin
     r = 0.0333;
-    p = phx.Particles(ax, "Position", [2.2 0 1], "EulerAngles", [pi/4 0 0], "Shape", {"Box", "Size", [1 1 1]}, "Radius", r, "Density", 2600, ...
+    p = phx.Particles(ax, "Position", [2.2 0 1], "EulerAngles", [pi/4 0.15 0], "Shape", {"Box", "Size", [1 1 1]}, "Radius", r, "Density", 2600, ...
         "Color", [0.9 0.6 0.4], "RandomTint", 0.5, "MarkerSize", 18, "Sleeping", false, "Friction", 0.2);
     viewer.displayText("Particle count: "+p.Count);
     
