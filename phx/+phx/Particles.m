@@ -5,7 +5,8 @@ classdef Particles < phx.base.ParticleGroup
 %   collide with all bodies, and with each other, as bodies do, but the
 %   group reads and draws them all at once: one array of positions and one
 %   graphics object per redraw instead of a phx.Body each, so that many
-%   thousands of them stay fast.
+%   thousands of them stay fast. Style draws them as points, as spheres of
+%   their Radius or as a surface smooth over them.
 %
 %   phx.Particles(axes, Vertices=P) creates particles at the rows of P
 %   (Nx3, in the frame of the group that Position and Orientation place,
@@ -61,6 +62,33 @@ classdef Particles < phx.base.ParticleGroup
         % Sleeping of particles at rest: a resting heap then costs next to
         % nothing until a body or a force touches it
         Sleeping (1, 1) logical = false
+
+        % How the particles are drawn: "points", each particle a point of
+        % MarkerSize; "spheres", each particle a sphere of its Radius, of
+        % 80 triangles (the slowest to draw, some 10 ms per redraw for 3000
+        % particles); or "surface", a surface smooth over them (each redraw
+        % computes it, some 15 ms for 4000 particles), for many small
+        % grains whose heap matters more than each grain. Points keep their
+        % size on the screen as the view zooms, spheres and the surface
+        % their size in the scene.
+        Style {mustBeMember(Style, ["points", "spheres", "surface"])} = "points"
+    end
+
+    properties (Access = private)
+        % The surface and the spheres: TriangleStrips in the Viewer,
+        % patches elsewhere
+        hS
+        hB
+        Strip = false
+
+        % The sphere drawn at each particle: unit vertices (3xK) and
+        % triangles (3xM); the triangles, normals and the count of spheres
+        % they are made for
+        SphereVertices
+        SphereFaces
+        SphereIndices
+        SphereNormals
+        SphereCount = 0
     end
 
     % Views of Density, read when the simulation creates the particles.
@@ -104,6 +132,14 @@ classdef Particles < phx.base.ParticleGroup
             end
 
             obj.createMarker;
+            obj.createSurface;
+            obj.createSpheres;
+            obj.applyStyle;
+        end
+
+        function set.Style(obj, value)
+            obj.Style = string(value);
+            obj.applyStyle;
         end
 
         function set.Radius(obj, value)
@@ -169,6 +205,179 @@ classdef Particles < phx.base.ParticleGroup
             if n > phx.Particles.MaxCount
                 error("phx:Particles:tooMany", "A particle group holds at most %d particles for now; %d were given.", ...
                     phx.Particles.MaxCount, n);
+            end
+        end
+
+        function redraw(obj)
+            % The particles drawn outside the simulation steps, as points,
+            % as spheres or as the surface over them
+            redraw@phx.base.ParticleGroup(obj);
+            if obj.Style == "surface" && ~isempty(obj.hS) && isvalid(obj.hS)
+                obj.drawSurface(obj.CurrentVertices');
+            elseif obj.Style == "spheres" && ~isempty(obj.hB) && isvalid(obj.hB)
+                obj.drawSpheres(obj.CurrentVertices');
+            end
+        end
+
+        function applyTint(obj)
+            % The shades of the points, and of the spheres when they are
+            % drawn
+            applyTint@phx.base.ParticleGroup(obj);
+            obj.tintSpheres;
+        end
+    end
+
+    methods (Access = private)
+        function createSurface(obj)
+            % In the Viewer a TriangleStrip, which redraws faster than a
+            % patch; matte, as dry grains are (phx.base.Object recolors
+            % both with Color later)
+            color = obj.Color;
+            parent = obj.Graphics.Parent;
+            obj.Strip = ~isempty(parent) && isappdata(parent, "phxAxes");
+            if obj.Strip
+                obj.hS = matlab.graphics.primitive.world.TriangleStrip("Parent", obj.Graphics, ...
+                    "ColorData", uint8([color 1]*255)', ...
+                    "ColorBinding", "object", "NormalBinding", "interpolated", "HitTest", "on", ...
+                    "AmbientStrength", 0.35, "DiffuseStrength", 0.8, "SpecularStrength", 0.05, ...
+                    "SpecularExponent", 5, "SpecularColorReflectance", 1);
+            else
+                obj.hS = patch(obj.Graphics, "Faces", zeros(0, 3), "Vertices", zeros(0, 3), ...
+                    "FaceColor", color, ...
+                    "EdgeColor", "none", "FaceLighting", "gouraud", "SpecularStrength", 0.05, ...
+                    "SpecularExponent", 5, "BackFaceLighting", "reverselit");
+            end
+        end
+
+        function createSpheres(obj)
+            % A sphere of 80 triangles at each particle, the vertices of
+            % all of them in one primitive (phx.base.Object recolors it
+            % with Color later, keeping the shades of RandomTint)
+            [V, ~, F] = phx.internal.Geometry.icosphere(2);
+            [V, ~, weld] = unique(round(V, 12), "rows", "stable");
+            obj.SphereVertices = V';
+            obj.SphereFaces = weld(F(:, [1 3 2]))';    % turned outwards
+            color = obj.Color;
+            if obj.Strip
+                obj.hB = matlab.graphics.primitive.world.TriangleStrip("Parent", obj.Graphics, ...
+                    "ColorData", uint8([color 1]*255)', ...
+                    "ColorBinding", "object", "NormalBinding", "interpolated", "HitTest", "on", ...
+                    "AmbientStrength", 0.35, "DiffuseStrength", 0.8, "SpecularStrength", 0.15, ...
+                    "SpecularExponent", 10, "SpecularColorReflectance", 1);
+            else
+                obj.hB = patch(obj.Graphics, "Faces", zeros(0, 3), "Vertices", zeros(0, 3), ...
+                    "FaceColor", color, ...
+                    "EdgeColor", "none", "FaceLighting", "gouraud", "SpecularStrength", 0.15, ...
+                    "SpecularExponent", 10);
+            end
+        end
+
+        function applyStyle(obj)
+            % The marker, the spheres or the surface shown, the others
+            % hidden and empty
+            if isempty(obj.hB) || ~isvalid(obj.hB)
+                return
+            end
+            obj.hM.Visible = obj.Style == "points";
+            obj.hS.Visible = obj.Style == "surface";
+            obj.hB.Visible = obj.Style == "spheres";
+            if obj.Style ~= "surface"
+                obj.drawSurface(zeros(3, 0));
+            end
+            if obj.Style ~= "spheres"
+                obj.drawSpheres(zeros(3, 0));
+            end
+            obj.redraw;
+        end
+
+        function drawSpheres(obj, P)
+            % The spheres at the particles at P (3xN); their triangles,
+            % normals and shades are made again when the count changes
+            n = size(P, 2);
+            K = size(obj.SphereVertices, 2);
+            V = reshape(permute(P, [1 3 2]) + obj.Radius*obj.SphereVertices, 3, []);
+            rebuild = n ~= obj.SphereCount;
+            if rebuild
+                obj.SphereCount = n;
+                obj.SphereIndices = uint32(reshape(obj.SphereFaces(:) + K*(0:n - 1), 1, []));
+                obj.SphereNormals = single(repmat(obj.SphereVertices, 1, n));
+            end
+            if obj.Strip
+                % Only the vertices change from one redraw to the next: the
+                % normals and triangles are sent with a new count only
+                hB = obj.hB;
+                hB.VertexData = single(V);
+                if rebuild
+                    hB.NormalData = obj.SphereNormals;
+                    hB.VertexIndices = obj.SphereIndices;
+                end
+            else
+                set(obj.hB, "Faces", double(reshape(obj.SphereIndices, 3, [])'), "Vertices", V', ...
+                    "VertexNormals", double(obj.SphereNormals'));
+            end
+            if rebuild
+                % The shades of the new count, once the vertices are there
+                if numel(obj.Shades) ~= n && n > 0
+                    obj.fitShades(n);     % tints the spheres too
+                else
+                    obj.tintSpheres;
+                end
+            end
+        end
+
+        function tintSpheres(obj)
+            % Each sphere in the shade of its particle, or all in Color
+            hB = obj.hB;
+            if isempty(hB) || ~isvalid(hB)
+                return
+            end
+            color = obj.Color;   % read from the primitives: before their shades go
+            n = obj.SphereCount;
+            shaded = obj.RandomTint > 0 && n > 0 && numel(obj.Shades) == n;
+            if shaded
+                K = size(obj.SphereVertices, 2);
+                setappdata(hB, 'phxPointShade', repelem(1 - obj.Shades*obj.RandomTint, 1, K));
+            else
+                for key = ["phxPointShade", "phxBaseColor"]
+                    if isappdata(hB, key)
+                        rmappdata(hB, key);
+                    end
+                end
+            end
+            if obj.Strip
+                hB.ColorBinding = phx.internal.choose({'object', 'interpolated'}, shaded + 1);
+            end
+            ph = phx.internal.PrimitiveHelper(hB);
+            ph.Color = color;
+        end
+
+        function drawSurface(obj, P)
+            % The surface over the particles at P (3xN), with the grid of
+            % a liquid whose spacing is the diameter of the particles
+            [V, F, N] = phx.internal.computeLiquidSurface(P, 2*obj.Radius);
+            if obj.Strip
+                hS = obj.hS;
+                hS.VertexData = V;
+                hS.NormalData = N;
+                hS.VertexIndices = reshape(F, 1, []);
+            else
+                set(obj.hS, "Faces", double(F'), "Vertices", double(V'), "VertexNormals", double(N'));
+            end
+        end
+    end
+
+    methods (Static, Access = protected)
+        function updateView(cellObjs, dt, time, world) %#ok<INUSD>
+            for i = 1:numel(cellObjs)
+                obj = cellObjs{i};
+                P = phxEngine('get', world, obj.ObjectHandle, 'positions');
+                if obj.Style == "surface"
+                    obj.drawSurface(P);
+                elseif obj.Style == "spheres"
+                    obj.drawSpheres(P);
+                else
+                    obj.hM.VertexData = single(P);
+                end
             end
         end
     end

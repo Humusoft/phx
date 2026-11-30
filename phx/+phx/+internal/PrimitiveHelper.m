@@ -58,6 +58,18 @@ classdef PrimitiveHelper < handle
                 setappdata(obj.Primitive, 'phxBaseColor', value);
                 return
             end
+            shade = getappdata(obj.Primitive, 'phxPointShade');
+            if ~isempty(shade) && ismember(obj.Type, {'patch', 'trianglestrip'})
+                % Shaded per vertex (the spheres of phx.Particles)
+                setappdata(obj.Primitive, 'phxBaseColor', value);
+                if obj.Type == "patch"
+                    obj.Primitive.FaceVertexCData = shade(:)*value;
+                    obj.Primitive.FaceColor = 'interp';
+                else
+                    obj.Primitive.ColorData = [uint8(value'*shade*255); repmat(uint8(255), 1, numel(shade))];
+                end
+                return
+            end
             switch obj.Type
                 case {'patch', 'surface'}
                     obj.Primitive.FaceColor = value;

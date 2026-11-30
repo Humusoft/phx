@@ -465,6 +465,12 @@ gravel.add(Pnew); gravel.remove(gravel.CurrentVertices(:, 3) < -1);   % world; a
   each) acts in the next engine step (one substep) of a running simulation. Set the
   engine's `LengthScale` to the grain size class (`phx.engine.Settings("LengthScale",
   0.01)` for centimetre grains).
+- `Particles.Style`: `"points"` (default, cheapest; `MarkerSize` in screen points, so
+  they thin out as the view zooms in), `"spheres"` (a sphere of the `Radius` per particle,
+  right at any zoom, slowest to draw: ~10 ms per redraw for 3000 particles) or
+  `"surface"` (one smooth surface as `Liquid` draws it, ~15 ms for 4000; reads as mud,
+  not grains, and a lone particle is too little for it). `RandomTint` shades points and
+  spheres; the surface has the one `Color`. Settable at any time, also mid-run.
 
 **Liquid — `phx.Liquid`.** A particle group whose particles do not collide with each other:
 the pressure of a weakly compressible SPH liquid keeps them apart. It flows, splashes and

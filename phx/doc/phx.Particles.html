@@ -21,7 +21,8 @@
 density: sand, gravel, grain, beads. They collide with all bodies, and with each other, as bodies do,
 but the group reads and draws them all at once: one array of positions and one graphics object per
 redraw instead of a <a href="phx.Body.html">phx.Body</a> each, so that many thousands of them stay
-fast. A group holds at most 10&nbsp;000 particles; use several groups for more.</p>
+fast. A group holds at most 10&nbsp;000 particles; use several groups for more. They are drawn
+as points, as spheres of their radius or as a surface smooth over them (<code class="phx-inline">Style</code>).</p>
 <p>The particle centres are the <code class="phx-inline">Vertices</code>, in the frame of the group
 that <code class="phx-inline">Position</code> and <code class="phx-inline">Orientation</code> place (by
 default the global frame), and so are their <code class="phx-inline">Velocities</code>;
@@ -78,8 +79,9 @@ error.</p>
 <tr><td class="name">AngularDamping</td><td class="dflt">0</td><td>Damping of the angular velocities of rotating particles, <span class="phx-unit">1/s</span>.</td></tr>
 <tr><td class="name">SelfCollisions</td><td class="dflt">true</td><td>Collisions of the particles with each other.</td></tr>
 <tr><td class="name">Sleeping</td><td class="dflt">false</td><td>Sleeping of particles at rest: a resting heap then costs next to nothing until a body or a force touches it.</td></tr>
-<tr><td class="name">MarkerSize</td><td class="dflt">6</td><td>Size of the drawn points, <span class="phx-unit">points</span>.</td></tr>
-<tr><td class="name">RandomTint</td><td class="dflt">0</td><td>Random shade variation between the particles: each is drawn in <code class="phx-inline">Color*(1 - rand*RandomTint)</code>, with a random number it keeps.</td></tr>
+<tr><td class="name">Style</td><td class="dflt">"points"</td><td>How the particles are drawn: <code class="phx-inline">"points"</code>, each particle a point of <code class="phx-inline">MarkerSize</code>; <code class="phx-inline">"spheres"</code>, each particle a sphere of its <code class="phx-inline">Radius</code>, of 80 triangles (the slowest to draw, some 10&nbsp;ms per redraw for 3000 particles); or <code class="phx-inline">"surface"</code>, a surface smooth over them (each redraw computes it, some 15&nbsp;ms for 4000 particles), for many small grains whose heap matters more than each grain: it reads as mud rather than as grains, and a lone particle is too little for it. Points keep their size on the screen as the view zooms, spheres and the surface their size in the scene.</td></tr>
+<tr><td class="name">MarkerSize</td><td class="dflt">6</td><td>Size of the drawn points, <span class="phx-unit">points</span>, when <code class="phx-inline">Style</code> is <code class="phx-inline">"points"</code>.</td></tr>
+<tr><td class="name">RandomTint</td><td class="dflt">0</td><td>Random shade variation between the particles: each point or sphere is drawn in <code class="phx-inline">Color*(1 - rand*RandomTint)</code>, with a random number it keeps. The surface has the one <code class="phx-inline">Color</code>.</td></tr>
 <tr><td class="name">Color</td><td class="type">1&times;3 double</td><td>Color of the particles.</td></tr>
 </table>
 
@@ -114,6 +116,12 @@ gravel = phx.Particles(gca, <span class="str">"Vertices"</span>, [x(:) y(:) z(:)
 
 sim = phx.Simulation(gca, <span class="str">"EngineSettings"</span>, phx.engine.Settings(<span class="str">"LengthScale"</span>, 0.1));
 sim.step(2, 400, 4);</pre>
+
+<h4 class="phx-h4">The same gravel drawn as spheres, then as a surface</h4>
+<pre class="phx-code">gravel.Style = <span class="str">"spheres"</span>;
+sim.step(1, 200, 4);
+gravel.Style = <span class="str">"surface"</span>;
+sim.step(1, 200, 4);</pre>
 
 <div class="phx-seealso">
 <span class="lbl">See also</span>

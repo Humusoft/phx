@@ -7,6 +7,10 @@ classdef tParticles < PhxTestCase
 %   group reads and writes its particles through the engine, that a force
 %   changes the velocity of its particle by F*dt/m, that particles come to
 %   rest on a floor, and that the state survives the end of the simulation.
+%   The drawing tests ("Graphics" tag) draw the group in each Style, in
+%   plain axes and in axes of the Viewer: one drawing shown at a time,
+%   spheres of the Radius at the particles in their shades of RandomTint,
+%   a surface around them, and spheres that follow a running group.
 %
 %   See also phx.Particles
 
@@ -15,6 +19,10 @@ classdef tParticles < PhxTestCase
     properties (Constant, Access = private)
         R = 0.05     % particle radius
         Dt = 0.005
+    end
+
+    properties (TestParameter)
+        Viewer = struct("PlainAxes", false, "ViewerAxes", true)
     end
 
     % --- Bookkeeping (no engine) ------------------------------------------
@@ -127,6 +135,91 @@ classdef tParticles < PhxTestCase
             tc.verifyWarning(@() set(p, "Positions", [0 0 2]), "phx:Particles:renamedProperty");
             tc.verifyEqual(p.Vertices, [0 0 0]);
         end
+
+        function styleIsPointsByDefault(tc)
+            p = phx.Particles([], "Vertices", [0 0 1]);
+            tc.verifyEqual(p.Style, "points");
+            p.Style = 'spheres';
+            tc.verifyEqual(p.Style, "spheres", "Char is taken as a string.");
+            tc.verifyError(@() set(p, "Style", "cubes"), "MATLAB:validators:mustBeMember");
+        end
+    end
+
+    % --- Drawing (graphics) -------------------------------------------------
+    methods (Test, TestTags = {'Graphics'})
+        function eachStyleShowsOneDrawing(tc, Viewer)
+            % Points at the particles, spheres of the Radius around them or
+            % a surface over them (a block of touching particles: a lone
+            % one is too little for it), one at a time
+            [x, y, z] = ndgrid(2*tc.R*(0:2), 2*tc.R*(0:2), 0.1 + 2*tc.R*(0:1));
+            P = [x(:) y(:) z(:)];
+            p = phx.Particles(tc.drawingAxes(Viewer), "Vertices", P, "Radius", tc.R);
+            for style = ["points" "spheres" "surface" "points"]
+                p.Style = style;
+                [h, V] = tc.drawn(p);
+                tc.assertNumElements(h, 1, "One drawing shown for " + style + ".");
+                switch style
+                    case "points"
+                        tc.verifyEqual(V, P, "AbsTol", 1e-6);
+                    case "spheres"
+                        tc.verifyEqual(tc.distanceToCenters(V, P), tc.R + 0*V(:, 1), "AbsTol", 1e-6, ...
+                            "Every vertex on the sphere of its particle.");
+                        tc.verifyEqual(size(V, 1), 18*42, "One sphere of 42 vertices per particle.");
+                    case "surface"
+                        tc.verifyNotEmpty(V);
+                        tc.verifyLessThan(max(tc.distanceToCenters(V, P)), 2*tc.R, "The surface stays near the particles.");
+                        tc.verifyLessThan(min(V), min(P), "It goes around them.");
+                        tc.verifyGreaterThan(max(V), max(P), "It goes around them.");
+                end
+            end
+        end
+
+        function spheresTakeTheShadesOfTheParticles(tc, Viewer)
+            % RandomTint shades each sphere, Color keeps the shades, add and
+            % remove keep one sphere per particle, no tint draws one color
+            color = [0.8 0.6 0.4];
+            p = phx.Particles(tc.drawingAxes(Viewer), "Vertices", [0 0 0.1; 0.3 0 0.1; 0.6 0 0.1], ...
+                "Radius", tc.R, "Color", color, "RandomTint", 0.5, "Style", "spheres");
+            [~, V, C] = tc.drawn(p);
+            tc.verifyEqual(size(C, 1), size(V, 1), "One color per vertex.");
+            ratio = C./color;
+            tc.verifyLessThanOrEqual(ratio, 1 + 1e-2);
+            tc.verifyGreaterThanOrEqual(ratio, 0.5 - 1e-2);
+            tc.verifyLessThan(range(ratio(:, 1) - ratio(:, 2)), 1e-2, "Shades of the one Color.");
+            tc.verifyGreaterThan(range(ratio(:, 1)), 1e-3, "The particles in different shades.");
+            tc.verifyEqual(numel(unique(round(ratio(1:42, 1), 3))), 1, "One shade per sphere.");
+
+            p.Color = [0.2 0.4 0.8];
+            tc.verifyEqual(p.Color, [0.2 0.4 0.8], "AbsTol", 1/255);
+            [~, ~, C2] = tc.drawn(p);
+            tc.verifyEqual(C2(:, 3)./0.8, ratio(:, 1), "AbsTol", 1e-2, "A new Color keeps the shades.");
+
+            p.add([0 0.3 0.1; 0.3 0.3 0.1]);
+            p.remove(1);
+            [~, V, C] = tc.drawn(p);
+            tc.verifyEqual(size(V, 1), 4*42, "One sphere per particle after add and remove.");
+            tc.verifyEqual(size(C, 1), size(V, 1));
+            tc.verifyEqual(tc.distanceToCenters(V, p.CurrentVertices), tc.R + 0*V(:, 1), "AbsTol", 1e-6);
+
+            p.RandomTint = 0;
+            [~, ~, C] = tc.drawn(p);
+            tc.verifyEqual(C, repmat([0.2 0.4 0.8], size(C, 1), 1), "AbsTol", 1/255, "No tint, one color.");
+            tc.verifyEqual(p.Color, [0.2 0.4 0.8], "AbsTol", 1/255);
+        end
+    end
+
+    % --- Simulation drawn (engine, graphics) --------------------------------
+    methods (Test, TestTags = {'Engine', 'Graphics'})
+        function spheresFollowTheRunningGroup(tc, Viewer)
+            tc.requireEngine;
+            p = phx.Particles(tc.drawingAxes(Viewer), "Vertices", [0 0 1; 0.3 0 1], "Radius", tc.R, "Style", "spheres");
+            sim = tc.simulate({p}, [0 0 0]);
+            p.Velocities = [1 0 0; 0 1 0];
+            sim.step(0.1, 0.1/tc.Dt);
+            [~, V] = tc.drawn(p);
+            tc.verifyEqual(tc.distanceToCenters(V, p.CurrentVertices), tc.R + 0*V(:, 1), "AbsTol", 1e-5);
+            tc.verifyEqual(p.CurrentVertices, [0.1 0 1; 0.3 0.1 1], "AbsTol", 1e-5);
+        end
     end
 
     % --- Simulation (engine) ------------------------------------------------
@@ -220,6 +313,55 @@ classdef tParticles < PhxTestCase
             end
             sim = phx.Simulation(objects, "Gravity", gravity);
             tc.addTeardown(@() tc.deleteIfValid(sim));
+        end
+
+        function ax = drawingAxes(tc, viewer)
+            % Plain axes, or axes the Viewer draws into (its world
+            % primitives instead of patches)
+            ax = tc.prepareAxes;
+            if viewer
+                setappdata(ax, "phxAxes", true);
+            end
+        end
+
+        function [h, V, C] = drawn(tc, p)
+            % The drawing shown, its vertices (Kx3, world) and their colors
+            % (Kx3; one row when the drawing has one color)
+            h = findobj(p.Graphics.Children, "flat", "Visible", "on");
+            if ~isscalar(h)
+                V = [];
+                C = [];
+                return
+            end
+            V = tc.verticesOf(h);
+            if isa(h, "matlab.graphics.primitive.Patch")
+                C = h.FaceVertexCData;
+                if ~strcmp(h.FaceColor, "interp")
+                    C = repmat(h.FaceColor, size(V, 1), 1);
+                end
+            elseif isa(h, "matlab.graphics.primitive.world.Marker")
+                C = double(h.EdgeColorData(1:3, :)')/255;
+            else
+                C = double(h.ColorData(1:3, :)')/255;
+                if h.ColorBinding == "object"
+                    C = repmat(C, size(V, 1), 1);
+                end
+            end
+        end
+    end
+
+    methods (Static, Access = private)
+        function V = verticesOf(h)
+            if isa(h, "matlab.graphics.primitive.Patch")
+                V = h.Vertices;
+            else
+                V = double(h.VertexData');
+            end
+        end
+
+        function d = distanceToCenters(V, P)
+            % Distance of each vertex to the nearest particle centre
+            d = min(sqrt(sum((permute(V, [1 3 2]) - permute(P, [3 1 2])).^2, 3)), [], 2);
         end
     end
 
