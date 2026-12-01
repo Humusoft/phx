@@ -247,6 +247,43 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyEqual(median(arm), 0.05, "AbsTol", 0.005, "Arm of the friction about the disc's axis (m)");
         end
 
+        function boxSpinsDownOnAFacetedPlateAsOnAFlatOne(tc)
+            % A 2 kg box of 0.2 m spun at 10 rad/s on the centre of a static
+            % plate: a box, or a square of two triangles whose facets meet
+            % in a ridge of 0.5 deg along the diagonal under the box. The
+            % box presses one flat face onto the plate either way, so it
+            % stops after the same time. (With the triangles merged only
+            % when coplanar within 0.05 deg, the two facets made two
+            % manifolds and the box took 30 % longer.)
+            stop = zeros(1, 2);
+            for kind = 1:2
+                w = tc.newWorld;
+                phxEngine('set', w, uint64(0), 'settings', struct('margin', 0.001));
+                if kind == 1
+                    plate = tc.addBox(w, 0, [0 0 -0.05], [1 1 0.1]);
+                else
+                    h = 0.5*sqrt(2)*tand(0.5);
+                    V = [-0.5 -0.5 0; 0.5 -0.5 -h; 0.5 0.5 0; -0.5 0.5 0]';
+                    plate = tEngineProtocol.addTrimesh(w, V, [1 1; 2 3; 3 4], tEngineProtocol.pose([0 0 0]), 0);
+                end
+                phxEngine('set', w, plate, 'friction', 1);
+                box = tc.addBox(w, 2, [0 0 0.102], [0.2 0.2 0.2], 2);
+                phxEngine('set', w, box, 'friction', 0.09);   % 0.3 against the plate
+                tc.settle(w, 0.3);
+                phxEngine('set', w, box, 'angvel', [0 0 10]);
+                for k = 1:round(1/tc.Dt)
+                    [~] = phxEngine('step', w, tc.Dt);
+                    om = phxEngine('get', w, box, 'angvel');
+                    if abs(om(3)) < 0.05
+                        stop(kind) = k*tc.Dt;
+                        break
+                    end
+                end
+            end
+            tc.verifyGreaterThan(stop(1), 0, "The box stops on the flat plate.");
+            tc.verifyEqual(stop(2), stop(1), "RelTol", 0.05, "Spin-down time on the faceted plate (s)");
+        end
+
         function concaveBodiesCollideWithEachOther(tc)
             % A concave cube dropped on a concave plate rests on it, and a
             % moving concave cube pushes another one instead of passing it.
