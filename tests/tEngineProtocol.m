@@ -247,6 +247,30 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyEqual(median(arm), 0.05, "AbsTol", 0.005, "Arm of the friction about the disc's axis (m)");
         end
 
+        function columnOfCentimetreCubesStands(tc)
+            % Ten cubes of 1 cm stacked on a static box, the tolerances of a
+            % LengthScale of 1 cm, 1 ms steps (the Froude-scaled 10 ms at
+            % which a column of 1 m cubes stands): the column stands for
+            % 2 s. (A new contact point took the impulses of the first
+            % cached point within 1 cm, on such a cube any corner of the
+            % face, and the column fell after 0.6 s.)
+            s = 0.01;
+            w = tc.newWorld;
+            phxEngine('set', w, uint64(0), 'settings', struct('margin', 0.04*s, 'penetrationslop', 0.001*s, ...
+                'speculativedistance', 0.02*s, 'tolerancelength', 0.1*s));
+            tc.addBox(w, 0, [0 0 -0.5*s], [10*s 10*s s]);
+            cubes = zeros(1, 10, 'uint64');
+            for i = 1:10
+                cubes(i) = tc.addBox(w, 2, [0 0 (i - 0.5)*s], s*[1 1 1], 1);
+            end
+            p0 = phxEngine('get', w, cubes(10), 'position');
+            for k = 1:2000
+                [~] = phxEngine('step', w, 0.001);
+            end
+            p = phxEngine('get', w, cubes(10), 'position');
+            tc.verifyLessThan(norm(p - p0), 0.1*s, "Displacement of the top cube in 2 s (m)");
+        end
+
         function smallSphereRollsOnALargeBoxWithoutSlipping(tc)
             % A sphere of 1 cm rolls down a box 50 m long tilted 30 deg, at a
             % friction 1.5 times the least that keeps it rolling, 1 ms steps:
