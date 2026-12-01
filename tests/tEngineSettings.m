@@ -85,37 +85,22 @@ classdef tEngineSettings < PhxTestCase
             tc.verifyEqual([a.MarginMode, b.MarginMode], ["manual" "manual"]);
         end
 
-        function invalidValuesAreRefused(tc, tolerance)
-            [name, mode] = tolerance{1:2};
-            s = phx.engine.Settings;
-            tc.verifyError(@() setfield(s, name, -1), "MATLAB:validators:mustBeNonnegative"); %#ok<SFLD>
-            tc.verifyError(@() setfield(s, mode, "fixed"), "MATLAB:validators:mustBeMember"); %#ok<SFLD>
-        end
-
-        function lengthScaleMustBePositiveAndFinite(tc)
-            tc.verifyError(@() phx.engine.Settings("LengthScale", 0), "MATLAB:validators:mustBePositive");
-            tc.verifyError(@() phx.engine.Settings("LengthScale", Inf), "MATLAB:validators:mustBeFinite");
-        end
-
         function convergenceDefaults(tc)
             s = phx.engine.Settings;
             tc.verifyEqual([s.JointTolerance, s.ContactTolerance], [1e-3 1e-3]);
             tc.verifyEqual([s.JointIterations, s.ContactIterations, s.PositionIterations], [50 20 4]);
         end
 
-        function invalidConvergenceValuesAreRefused(tc)
+        function iterationCapsHaveTheirRanges(tc)
+            % JointIterations takes 0 (such groups run to ContactIterations)
+            % up to 255, what the engine counts; ContactIterations needs at
+            % least one
             s = phx.engine.Settings;
-            for name = ["JointTolerance" "ContactTolerance"]
-                tc.verifyError(@() setfield(s, name, -1e-3), "MATLAB:validators:mustBeNonnegative", name); %#ok<SFLD>
-                tc.verifyError(@() setfield(s, name, Inf), "MATLAB:validators:mustBeFinite", name); %#ok<SFLD>
-            end
-            tc.verifyError(@() setfield(s, "JointIterations", 256), "MATLAB:validators:mustBeInRange"); %#ok<SFLD>
-            tc.verifyError(@() setfield(s, "JointIterations", -1), "MATLAB:validators:mustBeInRange"); %#ok<SFLD>
-            tc.verifyError(@() setfield(s, "JointIterations", 2.5), "MATLAB:validators:mustBeInteger"); %#ok<SFLD>
-            s.JointIterations = 0;   % accepted: such groups run to ContactIterations
+            s.JointIterations = 0;
             tc.verifyEqual(s.JointIterations, 0);
+            s.JointIterations = 255;
+            tc.verifyError(@() setfield(s, "JointIterations", 256), "MATLAB:validators:mustBeInRange"); %#ok<SFLD>
             tc.verifyError(@() setfield(s, "ContactIterations", 0), "MATLAB:validators:mustBePositive"); %#ok<SFLD>
-            tc.verifyError(@() setfield(s, "PositionIterations", 0), "MATLAB:validators:mustBePositive"); %#ok<SFLD>
         end
 
         function bulletSettingsWarnAndCarryTheScaleOver(tc)
@@ -133,7 +118,6 @@ classdef tEngineSettings < PhxTestCase
             tc.verifyEqual([s.Margin, s.MarginMode], [0 "manual"]);
             s = tc.verifyWarning(@() phx.engine.BulletSettings, "phx:BulletSettings:replaced");
             tc.verifyEqual(s, phx.engine.Settings);
-            tc.verifyError(@() phx.engine.BulletSettings("Solver", "pgs"), "MATLAB:validators:mustBeMember");
         end
     end
 

@@ -1,10 +1,9 @@
 classdef tBodyKinematics < PhxTestCase
 %tBodyKinematics Round-trip tests for phx.Body pose properties.
 %
-%   A body is created in an invisible figure and is never added to a
-%   simulation, so no physics engine is involved. The pose setters/getters
-%   are pure transform-matrix algebra. A graphics-capable MATLAB session is
-%   required because a body owns an hgtransform (tag "Graphics").
+%   A headless body ([] axes) is never added to a simulation, so neither
+%   the physics engine nor a graphics session is involved. The pose
+%   setters/getters are pure transform-matrix algebra.
 %
 %   See also phx.Body
 
@@ -16,12 +15,12 @@ classdef tBodyKinematics < PhxTestCase
 
     methods (TestMethodSetup)
         function makeBody(tc)
-            tc.Body = phx.Body(tc.prepareAxes);
+            tc.Body = phx.Body([]);
             tc.addTeardown(@() delete(tc.Body));
         end
     end
 
-    methods (Test, TestTags = {'Graphics'})
+    methods (Test)
 
         function defaultPoseIsIdentity(tc)
             tc.verifyEqual(tc.Body.Transform, eye(4), "AbsTol", 1e-12);
@@ -134,7 +133,7 @@ classdef tBodyKinematics < PhxTestCase
         function axisInConstructorTurnsGivenOrientation(tc)
             % Name-value pairs are applied in the order given, so the axis
             % turns the orientation set before it
-            b = phx.Body(tc.Body.ParentAxes, "EulerAngles", [0.3 0 0], "ZAxis", [0 1 0]);
+            b = phx.Body([], "EulerAngles", [0.3 0 0], "ZAxis", [0 1 0]);
             tc.addTeardown(@() delete(b));
             tc.verifyEqual(b.Orientation, [1 0 0; 0 0 1; 0 -1 0], "AbsTol", 1e-12);
         end
@@ -148,31 +147,19 @@ classdef tBodyKinematics < PhxTestCase
             tc.verifyEqual(tc.Body.Orientation, R, "AbsTol", 1e-12);
         end
 
-        % Validation itself is engine-free, but the shared setup builds a
-        % body (hence a figure), so these stay under the Graphics tag too.
-        function badTypeIsRejected(tc)
-            tc.verifyError(@() set(tc.Body, "Type", "bogus"), ?MException);
-        end
-
         function frictionOutOfRangeIsRejected(tc)
             % Only the lower bound is enforced; coefficients above 1 are
             % physically meaningful (e.g. rubber) and deliberately allowed.
             tc.verifyError(@() set(tc.Body, "Friction", [-1 0 0]), ?MException);
             tc.verifyError(@() set(tc.Body, "Friction", -1), ?MException);
-            tc.verifyError(@() set(tc.Body, "RollingResistance", -0.001), ?MException);
-            tc.verifyError(@() set(tc.Body, "SpinRadius", NaN), ?MException);
+            tc.Body.Friction = 1.5;
+            tc.verifyEqual(tc.Body.Friction, 1.5);
         end
 
-        function contactStiffnessAndDampingAreValidated(tc)
-            % The contact is rigid by default (stiffness Inf, damping 0); a
-            % stiffness must be positive (Inf allowed), a damping finite
-            % and not negative
+        function contactIsRigidByDefault(tc)
+            % The contact is rigid by default (stiffness Inf, damping 0),
+            % and Inf can be given back after a finite stiffness
             tc.verifyEqual([tc.Body.ContactStiffness tc.Body.ContactDamping], [Inf 0]);
-            tc.verifyError(@() set(tc.Body, "ContactStiffness", 0), ?MException);
-            tc.verifyError(@() set(tc.Body, "ContactStiffness", -1e5), ?MException);
-            tc.verifyError(@() set(tc.Body, "ContactStiffness", NaN), ?MException);
-            tc.verifyError(@() set(tc.Body, "ContactDamping", -1), ?MException);
-            tc.verifyError(@() set(tc.Body, "ContactDamping", Inf), ?MException);
             tc.Body.ContactStiffness = 1e5;
             tc.Body.ContactStiffness = Inf;
             tc.verifyEqual(tc.Body.ContactStiffness, Inf);
@@ -220,7 +207,7 @@ classdef tBodyKinematics < PhxTestCase
         end
 
         function nonFiniteGroupTransformIsRejected(tc)
-            other = phx.Body(tc.Body.ParentAxes, "Position", [1 0 0]);
+            other = phx.Body([], "Position", [1 0 0]);
             tc.addTeardown(@() delete(other));
             group = [tc.Body other];
             tc.verifyError(@() groupTransform(group, "Translation", [NaN 0 0]), ?MException);

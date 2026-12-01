@@ -54,11 +54,8 @@ classdef tShapeMesh < PhxTestCase
             % is two triangles per face of each boundary cell
             s = phx.shape.Box("Size", [0.5 0.2 0.15], "ElementResolution", [4 3 2]);
             [~, T] = s.generateVolumetricMesh;
-            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-            [~, ~, k] = unique(F, "rows");
-            uses = accumarray(k, 1);
+            [~, uses] = tc.matchingFaces(T);
             n = s.ElementDivisions;
-            tc.verifyLessThanOrEqual(max(uses), 2);
             tc.verifyEqual(nnz(uses == 1), 4*(n(1)*n(2) + n(1)*n(3) + n(2)*n(3)));
         end
 
@@ -72,11 +69,7 @@ classdef tShapeMesh < PhxTestCase
             n = s.ElementDivisions;
             tc.verifyEqual(size(V, 1), prod(n + 1) - prod(n - 1), "No inner vertices.");
             tc.verifyEqual(size(F, 1), 4*(n(1)*n(2) + n(1)*n(3) + n(2)*n(3)));
-            tc.verifyEqual(unique(F(:))', 1:size(V, 1));
-            E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
-            [~, ~, k] = unique(E, "rows");
-            tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
-            enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+            enclosed = tc.closedSurface(V, F);
             tc.verifyEqual(enclosed, prod(sz), "RelTol", 1e-12);
             [lo, hi] = bounds(V, 1);
             tc.verifyEqual([lo; hi], [-sz; sz]/2, "AbsTol", 1e-15);
@@ -101,11 +94,7 @@ classdef tShapeMesh < PhxTestCase
 
         function sphereSurfaceMeshClosesOutwards(tc)
             [V, F] = phx.shape.Sphere("Diameter", 2, "ElementResolution", 8).generateSurfaceMesh;
-            E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
-            [~, ~, k] = unique(E, "rows");
-            tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
-            tc.verifyEqual(unique(F(:))', 1:size(V, 1));
-            enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+            enclosed = tc.closedSurface(V, F);
             tc.verifyGreaterThan(enclosed, 0.95*4/3*pi, "Wound outwards, close to the sphere.");
             tc.verifyLessThan(enclosed, 4/3*pi);
         end
@@ -118,10 +107,7 @@ classdef tShapeMesh < PhxTestCase
                 [V, T] = phx.shape.Sphere("Diameter", 0.6, "ElementResolution", N).generateVolumetricMesh;
                 tc.verifyEqual(size(T, 2), 10);
                 tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
-                F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-                [faces, ~, k] = unique(F, "rows");
-                uses = accumarray(k, 1);
-                tc.verifyLessThanOrEqual(max(uses), 2);
+                [faces, uses] = tc.matchingFaces(T);
                 outer = faces(uses == 1, :);
                 surface = unique(sort([outer(:, [1 2]); outer(:, [2 3]); outer(:, [1 3])], 2), "rows");
                 ends = [1 2; 2 3; 1 3; 1 4; 2 4; 3 4];
@@ -155,9 +141,7 @@ classdef tShapeMesh < PhxTestCase
             [V, T] = phx.shape.Cylinder("Diameter", 2*r, "Height", h, "ElementResolution", 3).generateVolumetricMesh;
             tc.verifyEqual(size(T, 2), 10);
             tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
-            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-            [~, ~, k] = unique(F, "rows");
-            tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2);
+            tc.matchingFaces(T);
             rho = vecnorm(V(:, 1:2), 2, 2);
             tc.verifyLessThan(max(rho), r*(1 + 1e-12));
             tc.verifyLessThan(max(abs(V(:, 3))), h/2*(1 + 1e-12));
@@ -186,11 +170,7 @@ classdef tShapeMesh < PhxTestCase
             % evenly enough that their mean lies near the centroid
             s = phx.shape.Cylinder("Diameter", 0.4, "Height", 1, "ElementResolution", 4);
             [V, F] = s.generateSurfaceMesh;
-            E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
-            [~, ~, k] = unique(E, "rows");
-            tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
-            tc.verifyEqual(unique(F(:))', 1:size(V, 1));
-            enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+            enclosed = tc.closedSurface(V, F);
             tc.verifyGreaterThan(enclosed, 0.9*pi*0.2^2, "Wound outwards, close to the cylinder.");
             rho = vecnorm(V(:, 1:2), 2, 2);
             tc.verifyTrue(all(abs(rho - 0.2) < 1e-12 | abs(abs(V(:, 3)) - 0.5) < 1e-12), "Every vertex on the cylinder.");
@@ -223,9 +203,7 @@ classdef tShapeMesh < PhxTestCase
                 [V, T] = phx.shape.Cone("Diameter", d{1}, "Height", h, "ElementResolution", 3).generateVolumetricMesh;
                 tc.verifyEqual(size(T, 2), 10);
                 tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
-                F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-                [~, ~, k] = unique(F, "rows");
-                tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2);
+                tc.matchingFaces(T);
                 rho = vecnorm(V(:, 1:2), 2, 2);
                 radius = radii(1) + (radii(2) - radii(1))*(V(:, 3)/h + 0.5);
                 tc.verifyLessThan(max(rho - radius), 1e-12);
@@ -260,11 +238,7 @@ classdef tShapeMesh < PhxTestCase
             for d = {[1 0.5], [1 0], [0 1]}
                 radii = d{1}/2;
                 [V, F] = phx.shape.Cone("Diameter", d{1}, "Height", h, "ElementResolution", 4).generateSurfaceMesh;
-                E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
-                [~, ~, k] = unique(E, "rows");
-                tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
-                tc.verifyEqual(unique(F(:))', 1:size(V, 1));
-                enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+                enclosed = tc.closedSurface(V, F);
                 volume = pi*h/3*(radii(1)^2 + radii(1)*radii(2) + radii(2)^2);
                 tc.verifyGreaterThan(enclosed, 0.85*volume, "Wound outwards, close to the cone.");
                 tc.verifyLessThan(enclosed, volume);
@@ -301,10 +275,7 @@ classdef tShapeMesh < PhxTestCase
                 [V, T] = s.generateVolumetricMesh;
                 tc.verifyEqual(size(T, 2), 10);
                 tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
-                F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-                [faces, ~, k] = unique(F, "rows");
-                uses = accumarray(k, 1);
-                tc.verifyLessThanOrEqual(max(uses), 2);
+                [faces, uses] = tc.matchingFaces(T);
                 distance = @(P) vecnorm(P - [0 0 1].*min(max(P(:, 3), -h/2), h/2), 2, 2);
                 outer = faces(uses == 1, :);
                 tc.verifyEqual(distance(V(unique(outer), :)), repmat(r, numel(unique(outer)), 1), "AbsTol", 1e-12);
@@ -338,11 +309,7 @@ classdef tShapeMesh < PhxTestCase
             for h = [1 0]
                 s = phx.shape.Capsule("Diameter", 2*r, "Height", h, "ElementResolution", 8, "Axis", "y");
                 [V, F] = s.generateSurfaceMesh;
-                E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
-                [~, ~, k] = unique(E, "rows");
-                tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
-                tc.verifyEqual(unique(F(:))', 1:size(V, 1));
-                enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+                enclosed = tc.closedSurface(V, F);
                 tc.verifyGreaterThan(enclosed, 0.9*s.computeMass/1000, "Wound outwards, close to the capsule.");
                 tc.verifyLessThan(enclosed, s.computeMass/1000);
                 P = V(:, [3 1 2]);   % the axis y to z
@@ -366,9 +333,7 @@ classdef tShapeMesh < PhxTestCase
                     "ElementResolution", [2 16 4]).generateVolumetricMesh;
                 tc.verifyEqual(size(T, 2), 10);
                 tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
-                F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-                [~, ~, k] = unique(F, "rows");
-                tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2);
+                tc.matchingFaces(T);
                 rho = vecnorm(V(:, 1:2), 2, 2);
                 inner = bore(1) + (bore(2) - bore(1))*(V(:, 3)/h + 0.5);
                 tc.verifyGreaterThan(min(rho - inner), -1e-12);
@@ -418,11 +383,7 @@ classdef tShapeMesh < PhxTestCase
                 bore = d{1}/2;
                 s = phx.shape.Tube("InnerDiameter", d{1}, "WallThickness", t, "Height", h, "ElementResolution", [1 24 6]);
                 [V, F] = s.generateSurfaceMesh;
-                E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
-                [~, ~, k] = unique(E, "rows");
-                tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
-                tc.verifyEqual(unique(F(:))', 1:size(V, 1));
-                enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+                enclosed = tc.closedSurface(V, F);
                 outer = bore + t;
                 wall = pi*h/3*((outer(1)^2 + outer(1)*outer(2) + outer(2)^2) - (bore(1)^2 + bore(1)*bore(2) + bore(2)^2));
                 tc.verifyEqual(enclosed, wall, "RelTol", 0.05, "Wound outwards, close to the wall.");
@@ -445,9 +406,7 @@ classdef tShapeMesh < PhxTestCase
                 [V, T] = s.generateVolumetricMesh;
                 tc.verifyEqual(size(T, 2), 10);
                 tc.verifyGreaterThan(min(tc.volumes(V, T)), 0, p.name);
-                F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-                [~, ~, k] = unique(F, "rows");
-                tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2, p.name);
+                tc.matchingFaces(T, p.name);
                 tc.verifyEqual(unique(T(:))', 1:size(V, 1));
                 rz = [vecnorm(V(:, 1:2), 2, 2) V(:, 3)];
                 corners = unique(T(:, 1:4));
@@ -529,11 +488,7 @@ classdef tShapeMesh < PhxTestCase
             for p = tc.revolutionProfiles
                 s = phx.shape.Revolution("Profile", p.profile, "ElementResolution", p.resolution*2);
                 [V, F] = s.generateSurfaceMesh;
-                E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
-                [~, ~, k] = unique(E, "rows");
-                tc.verifyEqual(unique(accumarray(k, 1))', 2, p.name + ": a closed surface.");
-                tc.verifyEqual(unique(F(:))', 1:size(V, 1));
-                enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+                enclosed = tc.closedSurface(V, F, p.name + ": ");
                 tc.verifyEqual(enclosed, p.volume, "RelTol", 0.03, p.name + ": wound outwards, close to the solid.");
                 section = p.solid(:, [2 1]);
                 rz = [vecnorm(V(:, 1:2), 2, 2) V(:, 3)];
@@ -580,9 +535,7 @@ classdef tShapeMesh < PhxTestCase
                 [V, T] = s.generateVolumetricMesh;
                 tc.verifyEqual(size(T, 2), 10);
                 tc.verifyGreaterThan(min(tc.volumes(V, T)), 0, cases{c, 1});
-                F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-                [~, ~, k] = unique(F, "rows");
-                tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2, cases{c, 1});
+                tc.matchingFaces(T, cases{c, 1});
                 tc.verifyEqual(unique(T(:))', 1:size(V, 1));
                 volume = cases{c, 4};
                 if isnan(volume)
@@ -657,9 +610,7 @@ classdef tShapeMesh < PhxTestCase
                 [V, T] = phx.shape.Extrusion("Spine", [0 0 0; 0 0 1], "Profile", square, ...
                     "Scale", c{1}).generateVolumetricMesh;
                 tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
-                F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-                [~, ~, k] = unique(F, "rows");
-                tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2);
+                tc.matchingFaces(T);
                 % Less only the slivers flattened at the collapsed end
                 tc.verifyEqual(sum(phx.internal.Geometry.tetrahedraVolumes(V, T)), c{2}, "RelTol", 1e-3);
             end
@@ -680,11 +631,7 @@ classdef tShapeMesh < PhxTestCase
             for spine = {[0 0 0; 0 0 1], [0 0 0; 0.5 0 0; 0.5 0.5 0]}
                 s = phx.shape.Extrusion("Spine", spine{1}, "Profile", square);
                 [V, F] = s.generateSurfaceMesh;
-                E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
-                [edges, ~, k] = unique(E, "rows");
-                tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
-                tc.verifyEqual(unique(F(:))', 1:size(V, 1));
-                enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+                [enclosed, edges] = tc.closedSurface(V, F);
                 tc.verifyEqual(enclosed, s.computeVolume, "RelTol", 1e-9, "Wound outwards.");
                 L = vecnorm(V(edges(:, 1), :) - V(edges(:, 2), :), 2, 2);
                 tc.verifyLessThan(max(L), 0.05*sqrt(5) + 1e-9, "Cells about 0.05 long.");
@@ -708,9 +655,7 @@ classdef tShapeMesh < PhxTestCase
             [V, T] = s.generateVolumetricMesh;
             tc.verifyEqual(size(T, 2), 10);
             tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
-            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-            [~, ~, k] = unique(F, "rows");
-            tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2);
+            tc.matchingFaces(T);
             tc.verifyEqual(unique(T(:))', 1:size(V, 1));
             tc.verifyLessThanOrEqual(max(vecnorm(V(unique(T(:, 1:4)), :), 2, 2)), 0.5 + 1e-12, "No corner outside.");
             tc.verifyFalse(tc.folded(V, T), "No tetrahedron folded by its middles.");
@@ -752,9 +697,7 @@ classdef tShapeMesh < PhxTestCase
             Fs = Fs(mod(1:size(Fs, 1), 50) ~= 0, :);
             [V, T] = phx.shape.Mesh("Vertices", 0.5*Vs, "Faces", Fs, "ElementResolution", 8).generateVolumetricMesh;
             tc.verifyGreaterThan(min(tc.volumes(V, T)), 0);
-            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
-            [~, ~, k] = unique(F, "rows");
-            tc.verifyLessThanOrEqual(max(accumarray(k, 1)), 2);
+            tc.matchingFaces(T);
             tc.verifyEqual(sum(phx.internal.Geometry.tetrahedraVolumes(V, T)), tc.sphereMesh().computeVolume, "RelTol", 0.01);
         end
 
@@ -789,11 +732,7 @@ classdef tShapeMesh < PhxTestCase
             % to the volume
             s = tc.sphereMesh("ElementResolution", 8);
             [V, F] = s.generateSurfaceMesh;
-            E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
-            [~, ~, k] = unique(E, "rows");
-            tc.verifyEqual(unique(accumarray(k, 1))', 2, "A closed surface.");
-            tc.verifyEqual(unique(F(:))', 1:size(V, 1));
-            enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+            enclosed = tc.closedSurface(V, F);
             tc.verifyEqual(enclosed, s.computeVolume, "RelTol", 0.03, "Wound outwards.");
         end
 
@@ -802,6 +741,42 @@ classdef tShapeMesh < PhxTestCase
             s = phx.shape.Rock();
             tc.verifyError(@() s.generateVolumetricMesh, "phx:Shape:noVolumetricMesh");
             tc.verifyError(@() s.generateSurfaceMesh, "phx:Shape:noSurfaceMesh");
+        end
+    end
+
+    methods (Access = private)
+        function [enclosed, edges] = closedSurface(tc, V, F, label)
+            % Verify that a surface mesh is closed - every edge shared by
+            % two triangles - and uses every vertex; return the signed
+            % volume it encloses (positive when wound outwards) and its
+            % edges. label prefixes the diagnostics.
+            arguments
+                tc
+                V
+                F
+                label (1, 1) string = ""
+            end
+            E = sort([F(:, [1 2]); F(:, [2 3]); F(:, [3 1])], 2);
+            [edges, ~, k] = unique(E, "rows");
+            tc.verifyEqual(unique(accumarray(k, 1))', 2, label + "A closed surface.");
+            tc.verifyEqual(unique(F(:))', 1:size(V, 1), label + "Every vertex used.");
+            enclosed = sum(dot(V(F(:, 1), :), cross(V(F(:, 2), :), V(F(:, 3), :), 2), 2))/6;
+        end
+
+        function [faces, uses] = matchingFaces(tc, T, label)
+            % Verify that the faces of the tetrahedra T match: none is shared
+            % by more than two of them. Return the distinct faces (sorted
+            % vertex triples) and how many tetrahedra use each, 1 on the
+            % boundary. label is the diagnostic.
+            arguments
+                tc
+                T
+                label (1, 1) string = ""
+            end
+            F = sort([T(:, [1 2 3]); T(:, [1 2 4]); T(:, [1 3 4]); T(:, [2 3 4])], 2);
+            [faces, ~, k] = unique(F, "rows");
+            uses = accumarray(k, 1);
+            tc.verifyLessThanOrEqual(max(uses), 2, label);
         end
     end
 

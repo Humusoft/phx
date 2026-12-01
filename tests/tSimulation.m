@@ -1,9 +1,10 @@
 classdef tSimulation < PhxTestCase
 %tSimulation Integration tests that exercise the physics engine (MEX).
 %
-%   These verify end-to-end behavior: a body really falls, a static body
-%   really stays put, and repeated runs are bit-for-bit reproducible (the
-%   determinism guarantee demonstrated by phxex_determinism). The bodies are
+%   These verify end-to-end behavior: gravity reaches the engine, a static
+%   body really stays put, and runs of a contact scene are bit-for-bit
+%   reproducible whichever way it is drawn (the determinism guarantee
+%   demonstrated by phxex_determinism). The bodies are
 %   built headless ([] axes), so only the engine is needed and every test
 %   carries the "Engine" tag; the draw-path independence test, which
 %   compares the three draw paths against each other, and the adaptive
@@ -28,22 +29,6 @@ classdef tSimulation < PhxTestCase
     end
 
     methods (Test, TestTags = {'Engine'})
-        function freeFallMatchesAnalyticDrop(tc)
-            g = 9.81;
-            t = 1.0;
-            z0 = 50;                       % start high, no ground to hit
-            b = tc.spawnBody([0 0 z0]);
-            sim = phx.Simulation(b, "Gravity", [0 0 -g]);
-            tc.addTeardown(@() delete(sim));
-
-            sim.step(t, 1000);
-
-            tc.verifyEqual(sim.Time, t, "AbsTol", 1e-9);
-            tc.verifyEqual(b.Position(3), z0 - 0.5*g*t^2, "RelTol", 0.02);
-            % No lateral drift for a pure vertical drop.
-            tc.verifyEqual(b.Position(1:2), [0 0], "AbsTol", 1e-6);
-        end
-
         function staticBodyDoesNotMove(tc)
             b = tc.spawnBody([1 2 5], "Type", "static");
             sim = phx.Simulation(b);
@@ -52,36 +37,25 @@ classdef tSimulation < PhxTestCase
             tc.verifyEqual(b.Position, [1 2 5], "AbsTol", 1e-9);
         end
 
-        function timeAccumulatesAcrossSteps(tc)
-            b = tc.spawnBody([0 0 20]);
-            sim = phx.Simulation(b);
-            tc.addTeardown(@() delete(sim));
-            sim.step(0.1, 10);
-            sim.step(0.1, 10);
-            tc.verifyEqual(sim.Time, 0.2, "AbsTol", 1e-9);
-        end
-
-        function gravityChangeAppliesToExistingWorld(tc)
-            % Regression: assigning Gravity after construction must reach
-            % the engine, not just the MATLAB property.
+        function gravityReachesTheEngineAndTimeAccumulates(tc)
+            % Gravity given at construction and assigned during the run
+            % reaches the engine, not just the MATLAB property, and Time
+            % sums the steps. How a body falls is in tEngineProtocol.
             g = 9.81;
             b = tc.spawnBody([0 0 50]);
-            sim = phx.Simulation(b);
+            sim = phx.Simulation(b, "Gravity", [0 0 -g]);
             tc.addTeardown(@() delete(sim));
+
+            sim.step(0.5, 100);
+            v = b.LinearVelocity;
+            tc.verifyEqual(v(3), -g*0.5, "RelTol", 0.02);
+            tc.verifyEqual(v(1:2), [0 0], "AbsTol", 1e-9);
 
             sim.Gravity = [0 0 0];
             sim.step(0.5, 100);
-            tc.verifyEqual(b.LinearVelocity, [0 0 0], "AbsTol", 1e-9);
-
-            sim.Gravity = [0 0 -g];
-            sim.step(0.5, 100);
-            tc.verifyEqual(b.LinearVelocity(3), -g*0.5, "RelTol", 0.02);
-        end
-
-        function simulationIsDeterministic(tc)
-            p1 = tc.runDrop();
-            p2 = tc.runDrop();
-            tc.verifyEqual(p1, p2, "AbsTol", 1e-12);
+            tc.verifyEqual(b.LinearVelocity, v, "AbsTol", 1e-9, ...
+                "The gravity assigned during the run did not reach the engine.");
+            tc.verifyEqual(sim.Time, 1, "AbsTol", 1e-9);
         end
 
         function rollingResistanceAndSpinRadiusReachTheEngine(tc)
@@ -157,32 +131,29 @@ classdef tSimulation < PhxTestCase
             tc.verifyLessThan(r.Penetration, 1e-3);
         end
 
-        function contactDampingSetsTheRebound(tc)
+        function contactDampingReachesTheEngine(tc)
             % A 1 kg ball dropped 0.2 m onto a rigid floor, k 1e5 and the
             % damping ratio 0.3 (c 190 N s/m), rebounds with 0.437 of its
             % impact speed, the exact Kelvin-Voigt impact (the step a
-            % fortieth of the contact time); undamped, it bounces back up
+            % fortieth of the contact time). The impact law itself, with
+            % and without damping, is in tEngineProtocol.
             R = 0.1;
             k = 1e5;
-            rebound = zeros(1, 2);
-            for i = 1:2
-                c = [0 2*0.3*sqrt(k)];
-                floor = tc.spawnBody([0 0 -0.5], "Type", "static", "Shape", {"Box", "Size", [4 4 1]});
-                ball = tc.spawnBody([0 0 R + 0.2], "Shape", {"Sphere", "Radius", R}, ...
-                    "Mass", 1, "Inertia", 0.4*R^2*[1 1 1], "ContactStiffness", k, "ContactDamping", c(i));
-                sim = phx.Simulation([floor ball], "Gravity", [0 0 -9.81]);
-                z = nan(1, 2400);
-                for j = 1:numel(z)
-                    sim.step(1/4000, 1, -1);
-                    z(j) = ball.Position(3) - R;
-                end
-                delete(sim);
-                touch = find(z < 0, 1);
-                leave = touch - 1 + find(z(touch:end) >= 0, 1);
-                tc.assertNotEmpty(leave, "The ball did not leave the floor.");
-                rebound(i) = sqrt(max(z(leave:end))/0.2);
+            floor = tc.spawnBody([0 0 -0.5], "Type", "static", "Shape", {"Box", "Size", [4 4 1]});
+            ball = tc.spawnBody([0 0 R + 0.2], "Shape", {"Sphere", "Radius", R}, ...
+                "Mass", 1, "Inertia", 0.4*R^2*[1 1 1], "ContactStiffness", k, ...
+                "ContactDamping", 2*0.3*sqrt(k));
+            sim = phx.Simulation([floor ball], "Gravity", [0 0 -9.81]);
+            tc.addTeardown(@() delete(sim));
+            z = nan(1, 2400);
+            for j = 1:numel(z)
+                sim.step(1/4000, 1, -1);
+                z(j) = ball.Position(3) - R;
             end
-            tc.verifyEqual(rebound, [1 0.437], "RelTol", 0.03);
+            touch = find(z < 0, 1);
+            leave = touch - 1 + find(z(touch:end) >= 0, 1);
+            tc.assertNotEmpty(leave, "The ball did not leave the floor.");
+            tc.verifyEqual(sqrt(max(z(leave:end))/0.2), 0.437, "RelTol", 0.03);
         end
 
         function fastTurnWarnsAboveHalfARadianPerStep(tc)
@@ -284,14 +255,6 @@ classdef tSimulation < PhxTestCase
             delete(sim);
         end
 
-        function p = runDrop(tc)
-            b = tc.spawnBody([0.1 0.2 8], "AngularVelocity", [1 2 3]);
-            sim = phx.Simulation(b);
-            sim.step(0.5, 500);
-            p = b.Transform;
-            delete(sim);
-            delete(b);
-        end
     end
 
 end

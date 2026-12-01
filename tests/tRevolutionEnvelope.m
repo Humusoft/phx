@@ -14,9 +14,11 @@ classdef tRevolutionEnvelope < PhxTestCase
 %       equivalent phx.shape.Cylinder, for every modeling axis,
 %     * the cylinder rests at half the axial reach of its profile and is
 %       solid: a hole in the profile is not a hole in it,
-%     * the cones are round however the body is turned about its axis and
-%       follow the profile into a waist,
+%     * the cones follow the profile into a waist,
 %     * the cones refuse a profile that turns back.
+%
+%   That the revolved envelope is round at any azimuth is the engine's
+%   contract (tEngineProtocol, revolutionIsTheRevolvedProfile).
 %
 %   See also phx.shape.Revolution, phx.shape.Cylinder
 
@@ -43,32 +45,19 @@ classdef tRevolutionEnvelope < PhxTestCase
             % the contact and a wrong radius or axis cannot pass unnoticed.
             % The closed rectangle runs back along the axis, which the cones
             % drop as enclosing nothing.
-            for envelope = ["cylinder", "cones"]
-                for axis = ["z", "x", "y"]
-                    h = tc.Height;
-                    r = tc.Radius;
-                    rect = [-h/2 0; h/2 0; h/2 r; -h/2 r; -h/2 0];
+            h = tc.Height;
+            r = tc.Radius;
+            rect = [-h/2 0; h/2 0; h/2 r; -h/2 r; -h/2 0];
+            for axis = ["z", "x", "y"]
+                primitive = tc.tiltedDrop(phx.Body([], "Mass", 5, ...
+                    "Inertia", [0.03 0.03 0.06], "Shape", {"Cylinder", ...
+                    "Radius", r, "Height", h, "Axis", axis}), axis);
+                for envelope = ["cylinder", "cones"]
                     revolved = tc.tiltedDrop(tc.revolutionBody(rect, axis, envelope), axis);
-                    primitive = tc.tiltedDrop(phx.Body([], "Mass", 5, ...
-                        "Inertia", [0.03 0.03 0.06], "Shape", {"Cylinder", ...
-                        "Radius", r, "Height", h, "Axis", axis}), axis);
                     tc.verifyEqual(revolved, primitive, "AbsTol", 1e-9, ...
                         "Envelope " + envelope + " differs from phx.shape.Cylinder for Axis " + axis + ".");
                 end
             end
-        end
-
-        function conesAreRoundAboutTheAxis(tc)
-            % An hourglass lying on its two ends, turned about its axis by
-            % half a facet of its 24-sided drawing, rests at its end radius:
-            % the cones are round where a hull of the drawing would hold it
-            % lower by 1 - cos(7.5 deg) of the radius (0.9 mm here).
-            body = tc.revolutionBody(tc.hourglassProfile, "x", "cones");
-            body.Position = [0 0 0.11];
-            R = makehgtform("xrotate", deg2rad(7.5));
-            body.Orientation = R(1:3, 1:3);
-            z = tc.settle(body, phx.Body.empty);
-            tc.verifyEqual(z, 0.1, "AbsTol", 1e-4, "The cones are not round about the axis.");
         end
 
         function conesFollowTheWaist(tc)
@@ -99,20 +88,11 @@ classdef tRevolutionEnvelope < PhxTestCase
             tc.verifyError(@() phx.Simulation(body), "phx:Revolution:profileNotMonotonic");
         end
 
-        function restsAtHalfTheProfileExtent(tc)
-            % Dropped flat, the body must be held up at half of the axial
-            % reach of its profile, not at its radius.
-            body = tc.revolutionBody(tc.ringProfile, "z");
-            body.Position = [0 0 3*tc.Height];
-            z = tc.settle(body, phx.Body.empty);
-            tc.verifyEqual(z, tc.Height/2, "AbsTol", 1e-3, ...
-                "Resting height does not match the axial extent of the profile.");
-        end
-
         function envelopeHasNoHole(tc)
             % The profile is an annulus, but the envelope is a full cylinder:
             % lowered onto a peg that fits through the hole, the body has to
-            % come to rest on top of the peg instead of swallowing it.
+            % come to rest on top of the peg instead of swallowing it, held
+            % at half the axial reach of its profile above it.
             pegTop = 0.1;
             peg = phx.Body([], "Type", "static", "Position", [0 0 pegTop/2], ...
                 "Shape", {"Cylinder", "Height", pegTop, ...

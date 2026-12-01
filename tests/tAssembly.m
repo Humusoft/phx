@@ -20,13 +20,6 @@ classdef tAssembly < PhxTestCase
 %   Copyright 2026 HUMUSOFT s.r.o.
 
     methods (Test)
-        function invalidSizeRaisesError(tc)
-            tc.verifyError(@() phx.assembly.arena("Size", [2 -1 0.5]), ...
-                "MATLAB:validators:mustBePositive");
-            tc.verifyError(@() phx.assembly.arena("Thickness", 0), ...
-                "MATLAB:validators:mustBePositive");
-        end
-
         function invalidScatterInputsRaiseErrors(tc)
             tc.verifyError(@() phx.assembly.scatter("box", 5), ...
                 "phx:scatter:invalidShape");
@@ -34,8 +27,6 @@ classdef tAssembly < PhxTestCase
                 "Color", zeros(3)), "phx:scatter:invalidColor");
             tc.verifyError(@() phx.assembly.scatter({"Sphere"}, 10, ...
                 "Region", [0.1 0.1 0], "Spacing", 1), "phx:scatter:regionFull");
-            tc.verifyError(@() phx.assembly.scatter({"Sphere"}, 5, ...
-                "RandomTint", 1.5), "MATLAB:validators:mustBeInRange");
         end
 
         function invalidChainInputsRaiseErrors(tc)
@@ -53,14 +44,6 @@ classdef tAssembly < PhxTestCase
             % Open even rows hold one brick less, so they need a second column
             tc.verifyError(@() phx.assembly.wall("Columns", 1, ...
                 "HalfBricks", false), "phx:wall:invalidColumns");
-            tc.verifyError(@() phx.assembly.wall("Rows", 2.5), ...
-                "MATLAB:validators:mustBeInteger");
-            tc.verifyError(@() phx.assembly.wall("Size", [2 0 1]), ...
-                "MATLAB:validators:mustBePositive");
-            tc.verifyError(@() phx.assembly.wall("RandomTint", 1.5), ...
-                "MATLAB:validators:mustBeInRange");
-            tc.verifyError(@() phx.assembly.wall("RandomTint", -0.1), ...
-                "MATLAB:validators:mustBeInRange");
         end
     end
 

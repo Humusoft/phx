@@ -62,6 +62,40 @@ classdef PhxTestCase < matlab.unittest.TestCase
             end
         end
 
+        function verifyShellAlpha(tc, makeShape)
+            % A shell drawn with Alpha a is crossed by a line of sight at two
+            % faces, so each takes 1 - sqrt(1 - a), in the patch drawing and
+            % in the world primitive of the Viewer; the shape keeps the
+            % Alpha given, and an opaque shell stays truecolor. makeShape
+            % makes the shell from name-value pairs.
+            a = 0.5;
+            face = 1 - sqrt(1 - a);
+            ax = tc.prepareAxes;
+            b = phx.Body(ax, "Type", "static", "Shape", makeShape("Alpha", a));
+            tc.verifyEqual(tc.shapePrimitive(b).FaceAlpha, face, "AbsTol", 1e-12, "Patch drawing");
+            tc.verifyEqual(tc.bodyShape(b).Alpha, a);
+
+            setappdata(ax, "phxAxes", true);   % the world-primitive path of the Viewer
+            b = phx.Body(ax, "Type", "static", "Shape", makeShape("Alpha", a));
+            p = tc.shapePrimitive(b);
+            tc.verifyEqual(string(p.ColorType), "truecoloralpha");
+            tc.verifyEqual(double(p.ColorData(4)), round(255*face), "World-primitive drawing");
+            b = phx.Body(ax, "Type", "static", "Shape", makeShape());
+            tc.verifyEqual(string(tc.shapePrimitive(b).ColorType), "truecolor", ...
+                "An opaque shell stays truecolor.");
+        end
+
+        function p = shapePrimitive(~, body)
+            % The primitive the shape of a body drew.
+            p = [];
+            for ch = body.Graphics.Children'
+                if ~isempty(getappdata(ch, "phxShape"))
+                    p = ch;
+                    return
+                end
+            end
+        end
+
         function verifyAnchorsCoincide(tc, joints, tol, point)
             % Both world-space anchor points of every given joint coincide
             % (and optionally sit at the given point). Accepts a single
@@ -127,6 +161,21 @@ classdef PhxTestCase < matlab.unittest.TestCase
             end
             lines(end + 1) = "endsolid";
             file = tc.writeTextFile(name, strjoin(lines, newline));
+        end
+
+        function f = kernelFallback(tc, name)
+            % A handle to the .m fallback of the per-step kernel
+            % phx.internal.<name>, copied into the temporary folder of the
+            % test, where no MEX shadows it. Assumed away where the platform
+            % has no MEX build, as the regular call is the fallback there.
+            source = fullfile(fileparts(which("phx.Simulation")), "+internal", name + ".m");
+            tc.assumeTrue(isfile(source), "No .m fallback of " + name + ".");
+            tc.assumeFalse(endsWith(which("phx.internal." + name), ".m"), ...
+                "No MEX build of " + name + " on this platform: the regular call is the fallback.");
+            copyfile(source, tc.tempFolder);
+            old = addpath(tc.tempFolder);
+            tc.addTeardown(@() path(old));
+            f = str2func(name);
         end
 
         function verifyCubicLattice(tc, P, d, diagnostic)

@@ -1,12 +1,19 @@
 classdef tFieldForces < PhxTestCase
-%tFieldForces Pairwise forces of the monopole and dipole field kernels.
+%tFieldForces Pairwise forces of phx.Monopole and phx.Dipole.
 %
 %   phx.Monopole and phx.Dipole compute their per-step forces in
 %   phx.internal.computeMonopoleForces and phx.internal.computeDipoleForces
-%   (MEX builds, with .m fallbacks). These tests check the kernels against
+%   (MEX builds, with .m fallbacks). The kernel tests check them against
 %   hand-computed values and against an independent sum over all ordered
-%   pairs; the kernels visit each pair once and use Newton's third law.
-%   No engine and no graphics are needed.
+%   pairs of charges of either sign; the kernels visit each pair once and
+%   use Newton's third law, which the pair sum would expose if they broke it.
+%   The .m fallbacks, which a MEX build shadows, give the MEX results. The
+%   kernel tests need no engine and no graphics.
+%
+%   The object tests check what the classes add: the charges and dipole
+%   axes expanded from one value, the potential Energy, and, in one engine
+%   step, the forces reaching the bodies - a dipole's at its poles, set out
+%   along Axis in the body frame, so that they turn the body too.
 %
 %   See also phx.Monopole, phx.Dipole
 
@@ -18,11 +25,6 @@ classdef tFieldForces < PhxTestCase
             % Attractivity of -1 pushes like charges apart
             F = phx.internal.computeMonopoleForces([0 2; 0 0; 0 0], [3; 5], -1);
             tc.verifyEqual(F, [-15/4 15/4; 0 0; 0 0], "AbsTol", 1e-14);
-        end
-
-        function oppositeChargesAttract(tc)
-            F = phx.internal.computeMonopoleForces([0 2; 0 0; 0 0], [3; -5], -1);
-            tc.verifyEqual(F, [15/4 -15/4; 0 0; 0 0], "AbsTol", 1e-14);
         end
 
         function monopoleForceFallsWithDistanceSquared(tc)
@@ -45,12 +47,6 @@ classdef tFieldForces < PhxTestCase
             F = phx.internal.computeMonopoleForces(pos, q, -1);
             Fref = tFieldForces.pairSum(pos, q, 1:40, -1);
             tc.verifyEqual(F, Fref, "AbsTol", 1e-12*max(abs(Fref), [], "all"));
-        end
-
-        function monopoleForcesSumToZero(tc)
-            [pos, q] = tc.randomConfiguration(40);
-            F = phx.internal.computeMonopoleForces(pos, q, -1);
-            tc.verifyEqual(sum(F, 2), [0; 0; 0], "AbsTol", 1e-12*max(abs(F), [], "all"));
         end
 
         function monopoleSingleAndEmptyGroup(tc)
@@ -86,15 +82,98 @@ classdef tFieldForces < PhxTestCase
             tc.verifyEqual(F, Fref, "AbsTol", 1e-12*max(abs(Fref), [], "all"));
         end
 
-        function dipoleForcesSumToZero(tc)
+        function fallbacksMatchTheMEX(tc)
+            % The .m fallbacks run only where a platform has no MEX build;
+            % here they are run beside the MEX on the same input
             n = 20;
             [pos, q] = tc.randomConfiguration(2*n);
-            F = phx.internal.computeDipoleForces(pos, q(1:n), -1);
-            tc.verifyEqual(sum(F, 2), [0; 0; 0], "AbsTol", 1e-12*max(abs(F), [], "all"));
+            monopole = tc.kernelFallback("computeMonopoleForces");
+            dipole = tc.kernelFallback("computeDipoleForces");
+            F = phx.internal.computeMonopoleForces(pos, q, -1.5);
+            tc.verifyEqual(monopole(pos, q, -1.5), F, "AbsTol", 1e-12*max(abs(F), [], "all"));
+            F = phx.internal.computeDipoleForces(pos, q(1:n), -1.5);
+            tc.verifyEqual(dipole(pos, q(1:n), -1.5), F, "AbsTol", 1e-12*max(abs(F), [], "all"));
+        end
+
+        function chargesAndAxesExpandFromOneValue(tc)
+            % A scalar Charge (or none: 1) is every body's, a single Axis
+            % row too; a count that fits no body is refused and leaves
+            % nothing attached
+            b = [tc.spawnBody([0 0 0]) tc.spawnBody([1 0 0]) tc.spawnBody([2 0 0])];
+            tc.verifyEqual(phx.Monopole(b).Charge, [1; 1; 1]);
+            tc.verifyEqual(phx.Monopole(b, "Charge", 2).Charge, [2; 2; 2]);
+            d = phx.Dipole(b, "Axis", [0 0 0.1]);
+            tc.verifyEqual(d.Axis, repmat([0 0 0.1], 3, 1));
+            n = numel(b(1).Children);
+            tc.verifyError(@() phx.Monopole(b, "Charge", [1 2]), "phx:Monopole:chargeSize");
+            tc.verifyError(@() phx.Dipole(b, "Charge", [1 2]), "phx:Dipole:chargeSize");
+            tc.verifyError(@() phx.Dipole(b, "Axis", [1 0 0; 0 1 0]), "phx:Dipole:axisSize");
+            tc.verifyNumElements(b(1).Children, n, "A failed construction must leave nothing behind.");
+        end
+
+        function energyIsThePairPotential(tc)
+            % -Attractivity*sum(q1*q2/r) over the pairs of bodies, and of
+            % poles of different bodies for dipoles: like charges pushed
+            % apart store a positive energy
+            b = [tc.spawnBody([0 0 0]) tc.spawnBody([2 0 0])];
+            tc.verifyEqual(phx.Monopole(b, "Charge", [3; 5]).Energy, 15/2, "RelTol", 1e-12);
+            % Collinear dipoles of twoCollinearDipoles: + at 0 and 3, - at -1 and 2
+            b = [tc.spawnBody([-0.5 0 0]) tc.spawnBody([2.5 0 0])];
+            d = phx.Dipole(b, "Axis", [0.5 0 0]);
+            expected = 1/3 - 1/2 - 1/4 + 1/3;   % ++, +-, -+, -- across the bodies
+            tc.verifyEqual(d.Energy, expected, "RelTol", 1e-12);
+        end
+    end
+
+    methods (Test, TestTags = {'Engine'})
+        function monopolesPushBothBodies(tc)
+            % Like charges 3 and 5, 2 m apart: 15/4 N on each, apart
+            tc.requireEngine;
+            b = [tc.spawnBody([0 0 0], "Mass", 1) tc.spawnBody([2 0 0], "Mass", 1)];
+            tc.addTeardown(@() delete(b));
+            phx.Monopole(b, "Charge", [3; 5]);
+            [F, ~] = tc.loadsOfOneStep(b);
+            tc.verifyEqual(F, [-15/4 0 0; 15/4 0 0], "AbsTol", 1e-4);
+        end
+
+        function dipoleForcesActAtThePoles(tc)
+            % A body turned a quarter about z, its Axis along its x and so
+            % along world y, and a second one off along x: each takes the
+            % sum of the forces on its poles and their moments about its
+            % centre, the poles set out along Axis turned with the body
+            tc.requireEngine;
+            b = [tc.spawnBody([0 0 0], "Mass", 1, "Inertia", [1 1 1], "EulerAngles", [0 0 pi/2]), ...
+                tc.spawnBody([1 0.2 0], "Mass", 1, "Inertia", [1 1 1])];
+            tc.addTeardown(@() delete(b));
+            q = [5; 4];
+            phx.Dipole(b, "Charge", q, "Axis", [0.2 0 0; 0 0.1 0]);
+            d = [0 0.2 0; 0 0.1 0];           % the pole offsets in world axes
+            centres = [0 0 0; 1 0.2 0];
+            Fp = phx.internal.computeDipoleForces([centres + d; centres - d]', q, -1);
+            Fe = Fp(:, 1:2)' + Fp(:, 3:4)';
+            Te = cross(d, Fp(:, 1:2)', 2) + cross(-d, Fp(:, 3:4)', 2);
+            [F, T] = tc.loadsOfOneStep(b);
+            tol = 1e-4*max(abs([Fe Te]), [], "all");
+            tc.verifyEqual(F, Fe, "AbsTol", tol, "Forces");
+            tc.verifyEqual(T, Te, "AbsTol", tol, "Torques");
+            tc.assertGreaterThan(max(abs(Te), [], "all"), 0.1, "Premise: the poles turn the bodies.");
         end
     end
 
     methods (Access = private)
+        function [F, T] = loadsOfOneStep(tc, bodies)
+            % The force (rows per body) and the torque that turned the
+            % bodies of unit mass and inertia in one step of 1 ms without
+            % gravity, read off their velocities (float in the engine, so
+            % good to about 1e-5 of the load)
+            dt = 0.001;
+            sim = phx.Simulation(bodies, "Gravity", [0 0 0]);
+            tc.addTeardown(@() delete(sim));
+            sim.step(dt, 1, -1);
+            F = vertcat(bodies.LinearVelocity)/dt;
+            T = vertcat(bodies.AngularVelocity)/dt;
+        end
+
         function [pos, q] = randomConfiguration(tc, n)
             % Reproducible scatter with no two points closer than 0.1
             s = RandStream("twister", "Seed", n);

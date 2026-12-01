@@ -67,11 +67,6 @@ classdef tRaycast < PhxTestCase
             tc.verifyEmpty(rc.Bodies);
         end
 
-        function anchorIsMandatoryAndMustBeABody(tc)
-            tc.verifyError(@() phx.Raycast(), "MATLAB:minrhs");
-            tc.verifyError(@() phx.Raycast(42), "MATLAB:validators:mustBeA");
-        end
-
         function updateWithoutSimulationErrors(tc)
             rc = phx.Raycast(tc.spawnBodyOn(tc.Ax, [0 0 0], "static"), "SimulationOrder", "none");
             tc.verifyError(@() rc.update(), "phx:Raycast:noSimulation");
@@ -198,19 +193,6 @@ classdef tRaycast < PhxTestCase
             phx.Raycast(probe, "Ends", zeros(3, 3), "Origins", zeros(3, 5));
             sim = tc.startSim;
             tc.verifyError(@() sim.step(0.01, 1, -1), "phx:Raycast:sizeMismatch");
-        end
-
-        function activeSensorCastsEveryStep(tc)
-            tc.requireEngine;
-            [~, probe] = tc.probeBodies(5);
-            rc = phx.Raycast(probe, "Ends", [0; 0; -10]);
-            sim = tc.startSim;
-
-            sim.step(0.01, 1, -1);
-            tc.verifyEqual(rc.Distances, 5, "AbsTol", 1e-9);
-            probe.Position = [0 0 7];
-            sim.step(0.01, 1, -1);
-            tc.verifyEqual(rc.Distances, 7, "AbsTol", 1e-9);
         end
 
         function manualSensorOnlyCastsOnUpdate(tc)

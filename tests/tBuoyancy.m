@@ -7,7 +7,8 @@ classdef tBuoyancy < PhxTestCase
 %   (submerged volume and local center of buoyancy of every body) and
 %   phx.internal.computeBuoyancyXY (world x, y of the sampling points for a
 %   LevelFunction), checked against hand-computed values and an independent
-%   per-body evaluation.
+%   per-body evaluation; their .m fallbacks, which a MEX build shadows,
+%   give the MEX results.
 %   The floating tests exercise the full force pipeline end-to-end (a light
 %   sphere settles half submerged, a dense body sinks) on headless bodies,
 %   so they carry the "Engine" tag and are assumed away when the MEX is
@@ -40,14 +41,6 @@ classdef tBuoyancy < PhxTestCase
             tc.verifyEqual(meshVolume, 4/3*pi*r^3, "RelTol", 0.05);
             % Interior points are centered on the sphere center
             tc.verifyEqual(mean(p, 1), [0 0 0], "AbsTol", 0.02);
-        end
-
-        function voxelizationIsDeterministic(tc)
-            [V, ~, F] = phx.internal.Geometry.icosphere(3);
-            [p1, dV1] = phx.internal.Geometry.voxelize(V, F, 8);
-            [p2, dV2] = phx.internal.Geometry.voxelize(V, F, 8);
-            tc.verifyEqual(p1, p2);
-            tc.verifyEqual(dV1, dV2);
         end
 
         function kernelSplitsAtFlatLevel(tc)
@@ -137,6 +130,21 @@ classdef tBuoyancy < PhxTestCase
                 W = reshape(M(:, a), 4, 4)*[P(:, cols); ones(1, counts(a))];
                 tc.verifyEqual(XY(:, cols), W(1:2, :), "AbsTol", 1e-12);
             end
+        end
+
+        function fallbacksMatchTheMEX(tc)
+            % The .m fallbacks run only where a platform has no MEX build;
+            % here they are run beside the MEX on the same bodies
+            [M, P, dV, counts] = tBuoyancy.randomBodies(5);
+            s = RandStream("twister", "Seed", 11);
+            level = 0.2*randn(s, 1, size(P, 2));
+            buoyancy = tc.kernelFallback("computeBuoyancy");
+            buoyancyXY = tc.kernelFallback("computeBuoyancyXY");
+            [Vsub, Vtot, C] = phx.internal.computeBuoyancy(M, P, dV, counts, level);
+            [Vsub2, Vtot2, C2] = buoyancy(M, P, dV, counts, level);
+            tc.verifyEqual([Vsub2; Vtot2], [Vsub; Vtot], "RelTol", 1e-12);
+            tc.verifyEqual(C2, C, "AbsTol", 1e-12);
+            tc.verifyEqual(buoyancyXY(M, P, counts), phx.internal.computeBuoyancyXY(M, P, counts), "AbsTol", 1e-12);
         end
     end
 

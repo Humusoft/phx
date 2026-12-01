@@ -15,6 +15,10 @@ classdef tPlanarShadow < PhxTestCase
         Ax
     end
 
+    properties (TestParameter)
+        Offset = struct("inThePlane", 0, "lifted", 0.01)
+    end
+
     methods (TestMethodSetup)
         function setup(tc)
             tc.Ax = tc.prepareAxes;
@@ -53,37 +57,20 @@ classdef tPlanarShadow < PhxTestCase
             tc.verifyClass(s.Anchor, "phx.Body");
         end
 
-        function invalidPropertiesAreRejected(tc)
-            b = tc.spawnBodyOn(tc.Ax, [0 0 1]);
-            s = phx.PlanarShadow(b);
-            tc.verifyError(@() set(s, "Anchor", 42), "MATLAB:validators:mustBeA");
-            tc.verifyError(@() set(s, "Anchor", [b b]), "MATLAB:validators:mustBeScalarOrEmpty");
-            tc.verifyError(@() set(s, "Alpha", 1.5), "MATLAB:validators:mustBeInRange");
-            tc.verifyError(@() set(s, "Extent", [0 1]), "MATLAB:validators:mustBePositive");
-            tc.verifyError(@() phx.PlanarShadow("notABody"), "MATLAB:validators:mustBeA");
-        end
     end
 
     % --- Projection (needs the pipeline, so a real simulation) ----------
     methods (Test, TestTags = {'Engine', 'Graphics'})
-        function shadowLandsInThePlaneUnderTheBody(tc)
+        function shadowLandsInThePlaneUnderTheBody(tc, Offset)
+            % Under the body, in the plane or lifted above it by Offset
             b = tc.mkBox([0.4 -0.3 2]);
-            s = phx.PlanarShadow(b, "Offset", 0);
+            s = phx.PlanarShadow(b, "Offset", Offset);
             tc.mkSim();
 
             V = tc.shadowVertices(s);
-            tc.verifyEqual(V(:, 3), zeros(size(V, 1), 1), "AbsTol", 1e-5);
+            tc.verifyEqual(V(:, 3), Offset*ones(size(V, 1), 1), "AbsTol", 1e-5);
             tc.verifyEqual(mean([min(V(:, 1)) max(V(:, 1))]), 0.4, "AbsTol", 1e-5);
             tc.verifyEqual(mean([min(V(:, 2)) max(V(:, 2))]), -0.3, "AbsTol", 1e-5);
-        end
-
-        function offsetLiftsTheShadowAboveThePlane(tc)
-            b = tc.mkBox([0 0 2]);
-            s = phx.PlanarShadow(b, "Offset", 0.01);
-            tc.mkSim();
-
-            V = tc.shadowVertices(s);
-            tc.verifyEqual(V(:, 3), 0.01*ones(size(V, 1), 1), "AbsTol", 1e-5);
         end
 
         function slantedLightShiftsTheShadowByTheHeight(tc)

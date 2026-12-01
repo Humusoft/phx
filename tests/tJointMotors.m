@@ -21,6 +21,10 @@ classdef tJointMotors < PhxTestCase
 %     * AppliedTorque (AppliedForce) is a torque (force) source of its own
 %       that acts together with the motor, not instead of it.
 %
+%   How the engine's motor holds a target against a load is pinned down in
+%   tEngineProtocol; here a reachable target is shown only through the
+%   properties written during a run and the slider holding its speed.
+%
 %   The bodies are headless ([] axes) and the motor is isolated from gravity
 %   wherever the test is about the motor rather than about a load. Mass and
 %   inertia are set explicitly because the analytic expectations need them.
@@ -35,7 +39,7 @@ classdef tJointMotors < PhxTestCase
         Unreachable = 1e4   % a target no real motor can reach, in rad/s or m/s
     end
 
-    methods (Test, TestTags = {'Graphics'})
+    methods (Test)
         function motorIsOffByDefault(tc)
             % A joint built without motor options must not drive anything.
             [base, arm] = tc.pair;
@@ -47,59 +51,28 @@ classdef tJointMotors < PhxTestCase
             tc.verifyEqual(pri.TargetVelocity, 0);
             tc.verifyEqual(pri.MaxForce, 0);
         end
-
-        function negativeLimitIsRejected(tc)
-            % The limit is a magnitude - a negative one has no meaning that
-            % could be given consistently, so it must not be accepted.
-            [base, arm] = tc.pair;
-            rev = phx.RevoluteJoint(base, arm);
-            pri = phx.PrismaticJoint(base, arm);
-
-            tc.verifyError(@() set(rev, "MaxTorque", -1), ?MException);
-            tc.verifyError(@() set(pri, "MaxForce", -1), ?MException);
-            % A negative target is fine - it is a direction.
-            rev.TargetVelocity = -2;
-            tc.verifyEqual(rev.TargetVelocity, -2);
-        end
     end
 
     methods (Test, TestTags = {'Engine'})
-        function revoluteMotorReachesAndHoldsTheTarget(tc)
-            % With torque to spare, the spin settles at TargetVelocity.
-            tc.requireEngine;
-            [~, arm, sim] = tc.spinRig("TargetVelocity", 2, "MaxTorque", 50);
-
-            sim.step(1, 200, -1);
-            tc.verifyEqual(arm.AngularVelocity(3), 2, "RelTol", 0.02);
-
-            sim.step(1, 200, -1);
-            tc.verifyEqual(arm.AngularVelocity(3), 2, "RelTol", 0.02, ...
-                "The motor did not hold the target.");
-        end
-
         function revoluteMotorSaturatesIntoATorqueSource(tc)
             % An unreachable target leaves the motor delivering MaxTorque, so
             % the arm accelerates at MaxTorque/I about the joint axis. The
             % joint sits at the arm's own centre, so I is the plain inertia.
+            % What the motor spends shows up in the joint feedback, with the
+            % action/reaction split - this is what makes a joint the seam an
+            % external actuator model can be attached to.
             tc.requireEngine;
             I = 2;
             T = 4;
-            [~, arm, sim] = tc.spinRig("TargetVelocity", tc.Unreachable, ...
+            [~, arm, sim, joint] = tc.spinRig("TargetVelocity", tc.Unreachable, ...
                 "MaxTorque", T, "Inertia", [1 1 I]);
 
             sim.step(1, 200, -1);
 
             tc.verifyEqual(arm.AngularVelocity(3), T/I, "RelTol", 0.02, ...
                 "The saturated motor did not deliver MaxTorque.");
-        end
-
-        function zeroMaxTorqueIsNoMotorAtAll(tc)
-            tc.requireEngine;
-            [~, arm, sim] = tc.spinRig("TargetVelocity", 5, "MaxTorque", 0);
-
-            sim.step(1, 200, -1);
-
-            tc.verifyEqual(arm.AngularVelocity(3), 0, "AbsTol", 1e-9);
+            tc.verifyEqual(joint.TorqueA(3), -T, "AbsTol", 1e-3);
+            tc.verifyEqual(joint.TorqueB(3), T, "AbsTol", 1e-3);
         end
 
         function zeroTargetIsABrakeThatHoldsUpToItsLimit(tc)
@@ -146,43 +119,23 @@ classdef tJointMotors < PhxTestCase
             tc.verifyEqual(arm.AngularVelocity(3), -1, "RelTol", 0.02);
         end
 
-        function motorEffortIsPartOfTheReactionFeedback(tc)
-            % What the motor spends shows up in the joint feedback, with the
-            % action/reaction split - this is what makes a joint the seam an
-            % external actuator model can be attached to.
-            tc.requireEngine;
-            T = 4;
-            [~, ~, sim, joint] = tc.spinRig("TargetVelocity", tc.Unreachable, ...
-                "MaxTorque", T);
-
-            sim.step(0.5, 100, -1);
-
-            tc.verifyEqual(joint.TorqueA(3), -T, "AbsTol", 1e-3);
-            tc.verifyEqual(joint.TorqueB(3), T, "AbsTol", 1e-3);
-        end
-
-        function appliedTorqueActsTogetherWithTheMotor(tc)
-            % The motor holds its speed against an applied torque it has the
-            % torque for; with the motor switched off the applied torque
-            % alone accelerates the arm at T/I, and it stays until set to 0.
+        function appliedTorqueReachesTheEngine(tc)
+            % AppliedTorque given before the run accelerates the arm at T/I
+            % and is part of the joint feedback; it leaves the motor settings
+            % alone and stays until set to 0. How it acts together with a
+            % running motor is in tEngineProtocol.
             tc.requireEngine;
             I = 2;
             T = -3;
-            [~, arm, sim, joint] = tc.spinRig("TargetVelocity", 2, "MaxTorque", 50, ...
-                "Inertia", [1 1 I]);
+            [~, arm, sim, joint] = tc.spinRig("TargetVelocity", 2, "Inertia", [1 1 I]);
             joint.AppliedTorque = T;
 
-            sim.step(1, 200, -1);
-            tc.verifyEqual(arm.AngularVelocity(3), 2, "RelTol", 0.01, ...
-                "The motor did not hold its speed against the applied torque.");
-            tc.verifyEqual(joint.TargetVelocity, 2, ...
-                "AppliedTorque must not take the motor over.");
-
-            joint.MaxTorque = 0;                  % motor off, the load stays
             sim.step(0.5, 100, -1);
-            tc.verifyEqual(arm.AngularVelocity(3), 2 + T/I*0.5, "AbsTol", 0.01);
+            tc.verifyEqual(arm.AngularVelocity(3), T/I*0.5, "AbsTol", 0.01);
             tc.verifyEqual(joint.TorqueB(3), T, "AbsTol", 1e-3, ...
                 "The applied torque is part of the joint feedback.");
+            tc.verifyEqual(joint.TargetVelocity, 2, ...
+                "AppliedTorque must not take the motor over.");
 
             joint.AppliedTorque = 0;
             w = arm.AngularVelocity(3);
@@ -205,15 +158,6 @@ classdef tJointMotors < PhxTestCase
             joint.MaxForce = 0;
             sim.step(0.5, 100, -1);
             tc.verifyEqual(slider.LinearVelocity(3), 0.5 + F/m*0.5, "AbsTol", 0.01);
-        end
-
-        function prismaticMotorReachesTheTarget(tc)
-            tc.requireEngine;
-            [~, slider, sim] = tc.slideRig("TargetVelocity", 0.5, "MaxForce", 50);
-
-            sim.step(1, 200, -1);
-
-            tc.verifyEqual(slider.LinearVelocity(3), 0.5, "RelTol", 0.02);
         end
 
         function prismaticMotorSaturatesIntoAForceSource(tc)

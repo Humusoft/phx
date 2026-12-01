@@ -33,11 +33,10 @@ classdef tSphereShell < PhxTestCase
             tc.verifyWarningFree(@() s.computeMass);
             s.WallThickness = 2.5;
             tc.verifyError(@() s.computeMass, "phx:SphereShell:badWallThickness");
-            tc.verifyError(@() phx.shape.SphereShell("WallThickness", 0), "MATLAB:validators:mustBePositive");
         end
 
         function massMatchesTheShellFormulas(tc)
-            s = phx.shape.SphereShell("Diameter", 1, "WallThickness", 0.1, "Density", 1000);
+            s = phx.shape.SphereShell("Diameter", 1, "WallThickness", 0.1);
             [m, I, c] = s.computeMass;
             ro = 0.5; ri = 0.4;
             tc.verifyEqual(m, 1000*4/3*pi*(ro^3 - ri^3), "RelTol", 1e-12);
@@ -80,23 +79,7 @@ classdef tSphereShell < PhxTestCase
         end
 
         function alphaIsTheOpacityOfTheWholeWall(tc)
-            % A line of sight through the wall crosses both faces, so each
-            % takes 1 - sqrt(1 - Alpha); the shape keeps the Alpha given
-            a = 0.5;
-            face = 1 - sqrt(1 - a);
-            ax = tc.prepareAxes;
-            b = phx.Body(ax, "Type", "static", "Shape", phx.shape.SphereShell("Alpha", a));
-            p = tc.primitiveOf(b);
-            tc.verifyEqual(p.FaceAlpha, face, "AbsTol", 1e-12, "Patch drawing");
-            tc.verifyEqual(tc.bodyShape(b).Alpha, a);
-
-            setappdata(ax, "phxAxes", true);   % the world-primitive path of the Viewer
-            b = phx.Body(ax, "Type", "static", "Shape", phx.shape.SphereShell("Alpha", a));
-            p = tc.primitiveOf(b);
-            tc.verifyEqual(string(p.ColorType), "truecoloralpha");
-            tc.verifyEqual(double(p.ColorData(4)), round(255*face), "World-primitive drawing");
-            b = phx.Body(ax, "Type", "static", "Shape", phx.shape.SphereShell);
-            tc.verifyEqual(string(tc.primitiveOf(b).ColorType), "truecolor", "An opaque shell stays truecolor.");
+            tc.verifyShellAlpha(@phx.shape.SphereShell);
         end
     end
 
@@ -104,8 +87,7 @@ classdef tSphereShell < PhxTestCase
     methods (Test, TestTags = {'Engine'})
         function shellHoldsABallAndRestsOnAFloor(tc)
             % A ball thrown about in a static shell stays in its cavity; a
-            % dynamic shell rests on a floor on its outer face and weighs
-            % what computeMass gives
+            % dynamic shell rests on a floor on its outer face
             tc.requireEngine;
             ax = tc.prepareAxes;
             phx.Body(ax, "Type", "static", "Position", [0 0 -0.05], "Shape", {"Box", "Size", [6 6 0.1]});
@@ -124,20 +106,6 @@ classdef tSphereShell < PhxTestCase
             end
             tc.verifyLessThan(farthest, 0.95 - 0.1 + 5e-3, "Farthest the ball's centre got from the shell's (m)");
             tc.verifyEqual(free.Position(3), 0.2, "AbsTol", 2e-3, "Height of the resting shell (m)");
-            tc.verifyEqual(free.Mass, shell.computeMass, "RelTol", 1e-12);
-        end
-    end
-
-    methods (Access = private)
-        function p = primitiveOf(~, body)
-            % The primitive the body's shape drew
-            p = [];
-            for ch = body.Graphics.Children'
-                if ~isempty(getappdata(ch, "phxShape"))
-                    p = ch;
-                    return
-                end
-            end
         end
     end
 

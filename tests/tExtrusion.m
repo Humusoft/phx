@@ -1,16 +1,16 @@
 classdef tExtrusion < PhxTestCase
 %tExtrusion Mesh-generation tests for phx.internal.Geometry.extrusion.
 %
-%   The swept-profile generator orients each cross-section with a
-%   rotation-minimizing (parallel-transport) frame, so the profile plane
-%   stays perpendicular to the spine and the section does not roll or tilt
-%   between points. These tests pin down the properties that broke under the
-%   old zero-roll yaw-pitch frame, which distorted (and was singular for) any
+%   The swept-profile generator builds the frame of each cross-section from
+%   the spine tangent and a fixed world up-reference (+Z, +X where the
+%   tangent runs along Z; Geometry.spineFrames), so the profile plane stays
+%   perpendicular to the spine and a non-circular profile does not roll
+%   along it. These tests pin down the properties that broke under the
+%   yaw-pitch frame before PHX 1.0.6, which distorted (and was singular for) any
 %   spine segment with a world-Z component:
 %
-%     * a swept solid is congruent under rotation of the spine about the
-%       sweep axis (the root-cause proof: a +Z jog must not differ from the
-%       same jog rotated into +Y);
+%     * a cross-section stays perpendicular to a spine with a world-Z
+%       component;
 %     * a spine running along world +Z is finite and consistent (no atan2
 %       singularity at the poles);
 %     * a straight spine along X keeps a non-circular profile's orientation

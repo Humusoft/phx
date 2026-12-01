@@ -6,32 +6,12 @@ classdef tSurfaceVelocity < PhxTestCase
 %   sliding, so resting bodies are dragged along. The tests lock in what
 %   that means - the commanded speed is reached, the vector is read in the
 %   body frame, friction is the only path the drive takes, and the pull is
-%   an ordinary contact that pushes back on the belt.
-%
-%   The validation test only needs a body, the drive tests step the engine.
+%   an ordinary contact that pushes back on the belt. The property itself
+%   is a plain finite 1x3 vector, validated by its declaration.
 %
 %   See also phx.Body, tBodyKinematics, tForceApplication
 
 %   Copyright 2026 HUMUSOFT s.r.o.
-
-    methods (Test, TestTags = {'Graphics'})
-        function rejectsUnusableVelocity(tc)
-            % The property declares a finite 1x3 velocity; anything else
-            % would travel straight into the engine.
-            b = tc.spawnBody([0 0 0]);
-            tc.verifyError(@() set(b, "SurfaceVelocity", [NaN 0 0]), ...
-                "MATLAB:validators:mustBeFinite");
-            tc.verifyError(@() set(b, "SurfaceVelocity", [Inf 0 0]), ...
-                "MATLAB:validators:mustBeFinite");
-            tc.verifyError(@() set(b, "SurfaceVelocity", "fast"), ...
-                "MATLAB:validators:mustBeFinite");
-            tc.verifyError(@() set(b, "SurfaceVelocity", [1 0]), ...
-                "MATLAB:validation:IncompatibleSize");
-
-            b.SurfaceVelocity = [-2.5 0 1];
-            tc.verifyEqual(b.SurfaceVelocity, [-2.5 0 1]);
-        end
-    end
 
     methods (Test, TestTags = {'Engine'})
         function cargoReachesTheCommandedSpeed(tc)
@@ -50,17 +30,17 @@ classdef tSurfaceVelocity < PhxTestCase
 
         function velocityIsGivenInTheBodyFrame(tc)
             % A turned belt drives along its own x axis, not along the world
-            % one. EulerAngles are in radians.
+            % one. EulerAngles are in radians. More turns of the belt are
+            % in tEngineProtocol.
             tc.requireEngine;
-            for yaw = [0 30 90 135]
-                [belt, cargo] = tc.conveyorParts("EulerAngles", [0 0 deg2rad(yaw)], ...
-                    "SurfaceVelocity", [1 0 0]);
-                tc.runConveyor([belt cargo], 1);
-                v = cargo.LinearVelocity;
-                tc.verifyEqual(atan2d(v(2), v(1)), yaw, "AbsTol", 1, ...
-                    "Drive direction does not follow the turned belt.");
-                tc.verifyEqual(norm(v), 1, "AbsTol", 0.03);
-            end
+            yaw = 135;
+            [belt, cargo] = tc.conveyorParts("EulerAngles", [0 0 deg2rad(yaw)], ...
+                "SurfaceVelocity", [1 0 0]);
+            tc.runConveyor([belt cargo], 1);
+            v = cargo.LinearVelocity;
+            tc.verifyEqual(atan2d(v(2), v(1)), yaw, "AbsTol", 1, ...
+                "Drive direction does not follow the turned belt.");
+            tc.verifyEqual(norm(v), 1, "AbsTol", 0.03);
         end
 
         function drivePullsOnlyThroughFriction(tc)

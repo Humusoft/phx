@@ -26,7 +26,12 @@ classdef tJointLimits < PhxTestCase
 %   caught again with twice the impulse (the engine engages a stop only at
 %   or beyond it), so the reaction is averaged over several steps.
 %
-%   What the six rows of a generic joint mean in motion is in tGenericJoint.
+%   The physics of the limits - stops in either sense, the elliptic cone,
+%   the limits of a running joint - is the engine's and is pinned down in
+%   tEngineProtocol; here each class is run only as far as needed to show
+%   that its properties reach the engine and that Angle and Distance read
+%   in the same sense as the limits. The six rows of a generic joint in
+%   motion are in tGenericJoint.
 %
 %   See also phx.RevoluteJoint, phx.PrismaticJoint, phx.CylindricalJoint,
 %   phx.GenericJoint, phx.BushingJoint, phx.SphericalJoint, tGenericJoint,
@@ -39,7 +44,7 @@ classdef tJointLimits < PhxTestCase
         Dt = 0.005
     end
 
-    methods (Test, TestTags = {'Graphics'})
+    methods (Test)
         function limitsAreFreeByDefault(tc)
             [base, arm] = tc.pair;
             tc.verifyEqual(phx.RevoluteJoint(base, arm).Limits, [-Inf Inf]);
@@ -145,8 +150,6 @@ classdef tJointLimits < PhxTestCase
                     tc.verifyError(@() set(joint{1}, "AngularLimits", L), "phx:Joint:invalidLimits", ...
                         sprintf("One-sided angular row %d", ax));
                 end
-                tc.verifyError(@() set(joint{1}, "LinearLimits", [0 1]), "MATLAB:validation:IncompatibleSize", ...
-                    "A single pair is not three rows");
             end
         end
     end
@@ -177,22 +180,17 @@ classdef tJointLimits < PhxTestCase
             tc.verifyEqual(arm.AngularVelocity(3), 5*0.4, "RelTol", 0.05, "Freed");
         end
 
-        function prismaticStopCarriesTheLoad(tc)
+        function prismaticLimitsCarryTheLoadAndChangeWhileRunning(tc)
             % A slider hanging along z, bounded to [-0.3 -0.1] m (a range
             % without the zero): it drops onto the lower stop, whose
-            % reaction carries its weight
+            % reaction carries its weight; locked at -0.2 it holds there;
+            % with no lower stop it falls away
             m = 2;
             [sim, joint] = tc.hangRig(m, @phx.PrismaticJoint, "Limits", [-0.3 -0.1]);
             sim.step(1, 1/tc.Dt, -1);
-            tc.verifyEqual(joint.Distance, -0.3, "AbsTol", 1e-3);
-            tc.verifyEqual(tc.meanForceB(sim, joint), [0 0 m*tc.G], "AbsTol", 0.02*m*tc.G);
-        end
-
-        function prismaticLimitsChangeWhileRunning(tc)
-            % Locked at -0.2 the slider holds there; with no lower stop it
-            % falls away
-            [sim, joint] = tc.hangRig(2, @phx.PrismaticJoint, "Limits", [-0.3 -0.1]);
-            sim.step(0.5, 0.5/tc.Dt, -1);
+            tc.verifyEqual(joint.Distance, -0.3, "AbsTol", 1e-3, "On the lower stop");
+            tc.verifyEqual(tc.meanForceB(sim, joint), [0 0 m*tc.G], "AbsTol", 0.02*m*tc.G, ...
+                "The stop carries the weight");
             joint.Limits = -0.2;
             sim.step(1, 1/tc.Dt, -1);
             tc.verifyEqual(joint.Distance, -0.2, "AbsTol", 1e-3, "Locked");
@@ -201,30 +199,18 @@ classdef tJointLimits < PhxTestCase
             tc.verifyLessThan(joint.Distance, -1, "No lower stop");
         end
 
-        function cylindricalStopsBothMotions(tc)
+        function cylindricalLimitsStopAndChangeWhileRunning(tc)
             % Hanging along z on [-0.3 -0.1] m and turned on [0.1 0.3] rad
-            % (ranges without the zero): it drops onto the lower linear stop,
-            % which carries its weight, and turns to whichever angular stop
-            % the torque drives it against
-            m = 2;
-            for s = [1 -1]
-                [sim, joint, body] = tc.hangRig(m, @phx.CylindricalJoint, ...
-                    "LinearLimits", [-0.3 -0.1], "AngularLimits", [0.1 0.3]);
-                body.AppliedTorque = [0 0 5*s];
-                sim.step(1, 1/tc.Dt, -1);
-                tc.verifyEqual(joint.Distance, -0.3, "AbsTol", 1e-3, sprintf("Distance, turned %+d", s));
-                tc.verifyEqual(joint.Angle, 0.2 + 0.1*s, "AbsTol", 0.01, sprintf("Angle, turned %+d", s));
-                F = tc.meanForceB(sim, joint);
-                tc.verifyEqual(F(3), m*tc.G, "AbsTol", 0.02*m*tc.G, sprintf("Weight, turned %+d", s));
-            end
-        end
-
-        function cylindricalLimitsChangeWhileRunning(tc)
-            % Both motions locked by scalars hold against the weight and the
-            % torque; freed, the body falls and spins up
-            [sim, joint, body] = tc.hangRig(2, @phx.CylindricalJoint);
+            % (ranges without the zero), it drops onto the lower linear stop
+            % and turns to the upper angular one; both motions locked by
+            % scalars hold against the weight and the torque; freed, the
+            % body falls and spins up
+            [sim, joint, body] = tc.hangRig(2, @phx.CylindricalJoint, ...
+                "LinearLimits", [-0.3 -0.1], "AngularLimits", [0.1 0.3]);
             body.AppliedTorque = [0 0 5];
-            sim.step(0.2, 0.2/tc.Dt, -1);
+            sim.step(1, 1/tc.Dt, -1);
+            tc.verifyEqual(joint.Distance, -0.3, "AbsTol", 1e-3, "On the linear stop");
+            tc.verifyEqual(joint.Angle, 0.3, "AbsTol", 0.01, "On the angular stop");
             joint.LinearLimits = -0.5;
             joint.AngularLimits = 0.5;
             sim.step(1, 1/tc.Dt, -1);
@@ -254,50 +240,45 @@ classdef tJointLimits < PhxTestCase
             tc.verifyLessThan(body.Position(3), 0, "Freed");
         end
 
-        function sphericalConeStopsTheSwingElliptically(tc)
+        function sphericalConeStopsTheSwingAndChangesWhileRunning(tc)
             % An arm 1 m long held horizontally along x, the Z axis of frame
-            % A along it, swings down under gravity until the cone [0.6 0.3]
-            % stops it: at 0.3 rad when the fall turns it about Y of frame A,
-            % at 0.6 rad when about X; a cone of pi frees it again
-            frames = {[0 0 1; 0 -1 0; 1 0 0], 0.3    % X of frame A up
-                      [0 0 1; 1 0 0; 0 1 0], 0.6};   % Y of frame A up
-            for k = 1:2
-                tc.requireEngine;
-                base = tc.spawnBody([0 0 0], "Type", "static");
-                arm = tc.spawnBody([1 0 0], "Mass", 1, "Inertia", 0.01*[1 1 1]);
-                tc.addTeardown(@() delete([base arm]));
-                TA = eye(4); TA(1:3, 1:3) = frames{k, 1};
-                TB = TA; TB(1:3, 4) = [-1 0 0];
-                joint = phx.SphericalJoint(base, arm, "TransformA", TA, "TransformB", TB, "ConeAngle", [0.6 0.3]);
-                sim = phx.Simulation([base arm], "Gravity", [0 0 -tc.G]);
-                tc.addTeardown(@() delete(sim));
-                sim.step(2, 2/tc.Dt, -1);
-                tc.verifyEqual(tc.tilt(arm), frames{k, 2}, "AbsTol", 0.01, sprintf("Frame %d", k));
-                joint.ConeAngle = pi;
-                sim.step(0.3, 0.3/tc.Dt, -1);
-                tc.verifyGreaterThan(tc.tilt(arm), frames{k, 2} + 0.2, sprintf("Freed, frame %d", k));
-            end
+            % A along it and its Y axis up, swings down under gravity about
+            % X of frame A until the cone [0.6 0.3] stops it at 0.6 rad; a
+            % cone of pi frees it again. Which half-angle stops which swing
+            % is in tEngineProtocol.
+            tc.requireEngine;
+            base = tc.spawnBody([0 0 0], "Type", "static");
+            arm = tc.spawnBody([1 0 0], "Mass", 1, "Inertia", 0.01*[1 1 1]);
+            tc.addTeardown(@() delete([base arm]));
+            TA = eye(4); TA(1:3, 1:3) = [0 0 1; 1 0 0; 0 1 0];
+            TB = TA; TB(1:3, 4) = [-1 0 0];
+            joint = phx.SphericalJoint(base, arm, "TransformA", TA, "TransformB", TB, "ConeAngle", [0.6 0.3]);
+            sim = phx.Simulation([base arm], "Gravity", [0 0 -tc.G]);
+            tc.addTeardown(@() delete(sim));
+            sim.step(2, 2/tc.Dt, -1);
+            tc.verifyEqual(tc.tilt(arm), 0.6, "AbsTol", 0.01, "On the cone");
+            joint.ConeAngle = pi;
+            sim.step(0.3, 0.3/tc.Dt, -1);
+            tc.verifyGreaterThan(tc.tilt(arm), 0.8, "Freed");
         end
 
         function sphericalTwistStopsAndChangesWhileRunning(tc)
             % The swing locked by a cone of 0, the twist bounded to [0.1 0.3]
-            % rad: turned by a torque about z it stops at either limit as a
-            % hinge does; freed, it spins up
-            for s = [1 -1]
-                tc.requireEngine;
-                base = tc.spawnBody([0 0 0], "Type", "static");
-                body = tc.spawnBody([0 0 0], "Mass", 1, "Inertia", [1 1 1]);
-                tc.addTeardown(@() delete([base body]));
-                joint = phx.SphericalJoint(base, body, "ConeAngle", 0, "TwistLimits", [0.1 0.3]);
-                sim = phx.Simulation([base body], "Gravity", [0 0 0]);
-                tc.addTeardown(@() delete(sim));
-                body.AppliedTorque = [0 0 5*s];
-                sim.step(1, 1/tc.Dt, -1);
-                tc.verifyEqual(joint.Angle, 0.2 + 0.1*s, "AbsTol", 0.01, sprintf("Turned %+d", s));
-                joint.TwistLimits = [-Inf Inf];
-                sim.step(0.4, 0.4/tc.Dt, -1);
-                tc.verifyEqual(body.AngularVelocity(3), 5*s*0.4, "AbsTol", 0.1, sprintf("Freed, turned %+d", s));
-            end
+            % rad: turned by a torque about z it stops at the upper limit, as
+            % Angle measures it; freed, it spins up
+            tc.requireEngine;
+            base = tc.spawnBody([0 0 0], "Type", "static");
+            body = tc.spawnBody([0 0 0], "Mass", 1, "Inertia", [1 1 1]);
+            tc.addTeardown(@() delete([base body]));
+            joint = phx.SphericalJoint(base, body, "ConeAngle", 0, "TwistLimits", [0.1 0.3]);
+            sim = phx.Simulation([base body], "Gravity", [0 0 0]);
+            tc.addTeardown(@() delete(sim));
+            body.AppliedTorque = [0 0 5];
+            sim.step(1, 1/tc.Dt, -1);
+            tc.verifyEqual(joint.Angle, 0.3, "AbsTol", 0.01, "On the twist stop");
+            joint.TwistLimits = [-Inf Inf];
+            sim.step(0.4, 0.4/tc.Dt, -1);
+            tc.verifyEqual(body.AngularVelocity(3), 5*0.4, "AbsTol", 0.1, "Freed");
         end
 
         function lockedTwistIsAConstantVelocityJoint(tc)

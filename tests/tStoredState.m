@@ -10,15 +10,15 @@ classdef tStoredState < PhxTestCase
 %   simulation is deleted and when it is added to a new one.
 %
 %   The API tests need no engine - the properties fall back to their
-%   MATLAB-side values while a body has no engine handle - but a body owns
-%   an hgtransform, so they carry the "Graphics" tag. The transfer tests
+%   MATLAB-side values while a body has no engine handle - and run on
+%   headless bodies, so they need no graphics either. The transfer tests
 %   run a real world and carry "Engine".
 %
 %   See also phx.Body.storeState, phx.Body.restoreState, phx.Body.clearStates
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
-    methods (Test, TestTags = {'Graphics'})
+    methods (Test)
         function storeRestoreRoundTripsPoseAndVelocity(tc)
             % All four pieces of the kinematic state come back.
             b = tc.spawnBody([1 2 3]);
@@ -189,29 +189,12 @@ classdef tStoredState < PhxTestCase
                 "A fall split across two simulations diverged from one run.");
         end
 
-        function restoreStateMidRunWritesThroughToTheEngine(tc)
-            % Restoring while the world is alive must not only refresh the
-            % MATLAB-side values: the engine has to see them too.
-            tc.requireEngine;
-            b = tc.spawnBody([0 0 50]);
-            b.LinearVelocity = [3 0 0];
-            sim = phx.Simulation(b, "Gravity", [0 0 -9.81]);
-            tc.addTeardown(@() delete(sim));
-            b.storeState("launch");
-
-            sim.step(0.5, 50, -1);
-            tc.verifyLessThan(b.Position(3), 50);
-
-            b.restoreState("launch");
-
-            tc.verifyEqual(b.Position, [0 0 50], "AbsTol", 1e-9);
-            tc.verifyEqual(b.LinearVelocity, [3 0 0], "AbsTol", 1e-9);
-        end
-
-        function restoreStateReplaysTheSameTrajectory(tc)
-            % Pose plus velocity fully determine what a free body does next,
-            % so a restored run reproduces the first one (the determinism
-            % guarantee tSimulation locks in for whole worlds).
+        function restoreStateMidRunReplaysTheSameTrajectory(tc)
+            % Restoring while the world is alive reaches the engine, not
+            % only the MATLAB-side values, and as pose plus velocity fully
+            % determine what a free body does next, a restored run
+            % reproduces the first one (the determinism guarantee
+            % tSimulation locks in for whole worlds).
             tc.requireEngine;
             b = tc.spawnBody([0 0 50]);
             b.LinearVelocity = [2 -1 0];
@@ -224,6 +207,8 @@ classdef tStoredState < PhxTestCase
             first = b.Transform;
 
             b.restoreState("launch");
+            tc.verifyEqual(b.Position, [0 0 50], "AbsTol", 1e-9);
+            tc.verifyEqual(b.LinearVelocity, [2 -1 0], "AbsTol", 1e-9);
             sim.step(0.5, 50, -1);
 
             tc.verifyEqual(b.Transform, first, "AbsTol", 1e-12);

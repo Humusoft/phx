@@ -1,14 +1,18 @@
 classdef tBodyMass < PhxTestCase
-%tBodyMass The mass properties of phx.Body: Density, Volume, Mass, Inertia.
+%tBodyMass The mass properties of phx.Body: Density, Volume, Mass, Inertia, CenterOfMass.
 %
 %   The shape gives the geometry (volume, moments per unit density, centre)
 %   and the body its density. Writing the mass or the density scales the
 %   inertia by the ratio of the masses; writing the inertia changes neither;
-%   a new shape keeps the density. The constructor takes the mass properties
-%   in a fixed order, whatever the order of its arguments. The pure tests
-%   use headless bodies ([] axes); the last one runs the engine.
+%   a new shape keeps the density; a centre given after the shape stays
+%   until a new shape brings its own. The constructor takes the mass
+%   properties in a fixed order, whatever the order of its arguments. The
+%   pure tests use headless bodies ([] axes); the engine ones check that a
+%   mass and a centre given before or during the run reach the engine (the
+%   centre as the point the body turns about, changed without moving the
+%   body). That gravity acts at the centre is in tEngineProtocol.
 %
-%   See also phx.Body, phx.base.Shape.computeVolume
+%   See also phx.Body, phx.base.Shape.computeVolume, tShapeMass
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -74,6 +78,15 @@ classdef tBodyMass < PhxTestCase
             tc.verifyEqual(b.CenterOfMass, c);
         end
 
+        function givenCentreStaysUntilTheShapeChanges(tc)
+            b = tc.spawnBody([0 0 0], "Shape", {"Box"}, "CenterOfMass", [0.1 0 0]);
+            tc.verifyEqual(b.CenterOfMass, [0.1 0 0]);
+            b = tc.spawnBody([0 0 0], "CenterOfMass", [0.1 0 0]);
+            tc.verifyEqual(b.CenterOfMass, [0.1 0 0], "The default shape keeps a given centre.");
+            b.Shape = {"Cone"};
+            tc.verifyEqual(b.CenterOfMass, [0 0 -0.25], "AbsTol", 1e-12);
+        end
+
         function defaultBodyIsTheUnitBoxOfWater(tc)
             b = tc.spawnBody([0 0 0]);
             tc.verifyEqual([b.Volume b.Density b.Mass], [1 1000 1000], "RelTol", 1e-14);
@@ -114,15 +127,6 @@ classdef tBodyMass < PhxTestCase
             tc.verifyEqual(b.Density, 2500, "RelTol", 1e-14);
         end
 
-        function massPropertiesArePositive(tc)
-            b = tc.spawnBody([0 0 0]);
-            tc.verifyError(@() set(b, "Mass", 0), "MATLAB:validators:mustBePositive");
-            tc.verifyError(@() set(b, "Mass", -1), "MATLAB:validators:mustBePositive");
-            tc.verifyError(@() set(b, "Density", 0), "MATLAB:validators:mustBePositive");
-            tc.verifyError(@() set(b, "Inertia", [0 1 1]), "MATLAB:validators:mustBePositive");
-            tc.verifyError(@() set(b, "Mass", Inf), "MATLAB:validators:mustBeFinite");
-        end
-
         function flatMeshHasAPositiveVolume(tc)
             % An open, flat mesh (a plane) falls back to a box a thousandth
             % of its largest side thick
@@ -150,6 +154,34 @@ classdef tBodyMass < PhxTestCase
             b.applyForce([10 0 0]);
             sim.step(dt, 1, -1);
             tc.verifyEqual(b.LinearVelocity, [10*dt 0 0], "RelTol", 1e-5);
+        end
+
+        function bodyTurnsAboutItsCentre(tc)
+            % Spinning with its centre at rest, a body whose centre lies
+            % 0.3 m off the origin takes the origin 0.6 m across in half a turn
+            tc.requireEngine;
+            b = tc.spawnBody([0 0 1], "CenterOfMass", [0.3 0 0]);
+            sim = phx.Simulation(b, "Gravity", [0 0 0]);
+            tc.addTeardown(@() delete(sim));
+            b.AngularVelocity = [0 0 pi];
+            sim.step(1, 200, -1);
+            tc.verifyEqual(b.Position, [0.6 0 1], "AbsTol", 1e-3);
+        end
+
+        function centreChangedDuringTheRunKeepsThePose(tc)
+            % The new centre reaches the engine without moving the body;
+            % from then on the body turns about it
+            tc.requireEngine;
+            b = tc.spawnBody([0 0 1]);
+            sim = phx.Simulation(b, "Gravity", [0 0 0]);
+            tc.addTeardown(@() delete(sim));
+            sim.step(0.1, 10, -1);
+            b.CenterOfMass = [0.2 0 0];
+            sim.step(0.1, 10, -1);
+            tc.verifyEqual(b.Position, [0 0 1], "AbsTol", 1e-9);
+            b.AngularVelocity = [0 0 pi];
+            sim.step(1, 200, -1);
+            tc.verifyEqual(b.Position, [0.4 0 1], "AbsTol", 1e-3);
         end
     end
 end

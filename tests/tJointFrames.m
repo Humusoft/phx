@@ -6,24 +6,26 @@ classdef tJointFrames < PhxTestCase
 %   free. These tests pin down the two halves of that documented rule, which
 %   is what tells a user how to choose PointA/PointB:
 %     * a mismatch in a FREE direction is inert - it only shifts the zero of
-%       that degree of freedom. On a prismatic joint an offset along the
-%       sliding axis therefore changes nothing observable.
+%       that degree of freedom. On a prismatic or cylindrical joint an offset
+%       along the sliding axis therefore changes nothing observable, and on a
+%       cylindrical joint neither does a roll about it.
 %     * a mismatch in a CONSTRAINED direction is not an error - the solver
 %       pulls the bodies together over the following steps (gradually, not
 %       as a teleport in the first substep).
 %
 %   The axis convention is pinned down here as well: the free axis of a joint
-%   is the Z axis of its joint frames, which the engine expects on a different
-%   axis for a slider than for a hinge, so a regression in that remapping would
-%   silently send every prismatic joint sliding sideways. The property-level
-%   round trip of AxisA/AxisB lives in tJointContract.
+%   is the Z axis of its joint frames, so AxisA/AxisB turn the slide. The
+%   property-level round trip of AxisA/AxisB lives in tJointContract; that a
+%   slider is held in every direction but its axis, and the two free degrees
+%   of freedom of a cylindrical joint, are in tEngineProtocol.
 %
 %   All bodies are created without graphics ([] axes), so only the engine is
 %   needed. The scene is a static column with a platform sliding along it on
-%   a vertical prismatic joint (sliding axis = local Z of the joint frames,
-%   which is world Z for the untouched default frames).
+%   a vertical prismatic or cylindrical joint (sliding axis = local Z of the
+%   joint frames, which is world Z for the untouched default frames).
 %
-%   See also phx.base.Joint, phx.PrismaticJoint, phx.FixedJoint, tJointContract
+%   See also phx.base.Joint, phx.PrismaticJoint, phx.CylindricalJoint,
+%   phx.FixedJoint, tJointContract
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -31,7 +33,13 @@ classdef tJointFrames < PhxTestCase
         Dt = 0.005          % substep size
         ZColumn = 1.5       % centre height of the static column
         ZStart = 0.5        % initial height of the platform
-        Skew = 0.4          % frame mismatch used by the pull tests
+        Skew = 0.4          % frame mismatch used by the pull test
+    end
+
+    properties (TestParameter)
+        % The joints with a free translation along their axis
+        SlideJoint = struct("prismatic", @phx.PrismaticJoint, ...
+            "cylindrical", @phx.CylindricalJoint)
     end
 
     methods (TestClassSetup)
@@ -41,58 +49,40 @@ classdef tJointFrames < PhxTestCase
     end
 
     methods (Test, TestTags = {'Engine'})
-        function freeAxisOffsetIsInert(tc)
+        function freeAxisOffsetIsInert(tc, SlideJoint)
             % An offset ALONG the sliding axis only shifts the zero of the
             % free translation: a consistent PointA and a plain [0 0 0] must
-            % put the platform in exactly the same place.
-            consistent = tc.slide([0 0 tc.ZStart - tc.ZColumn], 1);
-            zeroed     = tc.slide([0 0 0], 1);
+            % put the platform in exactly the same place. The axis is free
+            % indeed: the platform falls freely from ZStart.
+            consistent = tc.slide(SlideJoint, [0 0 tc.ZStart - tc.ZColumn]);
+            zeroed     = tc.slide(SlideJoint, [0 0 0]);
             tc.verifyEqual(zeroed, consistent, "AbsTol", 1e-6);
+            tc.verifyEqual(consistent(3), tc.ZStart - 0.5*9.81*1^2, "AbsTol", 0.05, ...
+                "The platform does not fall freely along the sliding axis.");
+            tc.verifyEqual(consistent(1:2), [0 0], "AbsTol", 1e-6);
         end
 
-        function freeAxisIsActuallyFree(tc)
-            % Sanity check for the test above: the platform is not held at
-            % all along the sliding axis, it falls freely from ZStart.
-            p = tc.slide([0 0 tc.ZStart - tc.ZColumn], 1);
-            expected = tc.ZStart - 0.5*9.81*1^2;
-            tc.verifyEqual(p(3), expected, "AbsTol", 0.05);
-            tc.verifyEqual(p(1:2), [0 0], "AbsTol", 1e-6);
-        end
-
-        function constrainedOffsetPullsBodyOver(tc)
+        function constrainedOffsetIsPulledOverGradually(tc, SlideJoint)
             % An offset PERPENDICULAR to the sliding axis is enforced: the
-            % platform ends up displaced by that offset in y.
-            p = tc.slide([0 tc.Skew tc.ZStart - tc.ZColumn], 1);
-            tc.verifyEqual(p(2), tc.Skew, "AbsTol", 0.02);
-        end
-
-        function constrainedOffsetIsPulledGradually(tc)
-            % The recovery is a pull over several steps, not a teleport in
-            % the first substep - a scene built with inconsistent frames
-            % drifts into place rather than exploding. (Each position
-            % iteration takes a fifth of the error: 4 iterations close 59 %
-            % of it in a step.)
-            p = tc.slide([0 tc.Skew tc.ZStart - tc.ZColumn], tc.Dt);
-            tc.verifyGreaterThan(p(2), 0);
-            tc.verifyLessThan(p(2), 0.75*tc.Skew);
-        end
-
-        function perpendicularDirectionStaysConstrained(tc)
-            % With consistent frames the platform cannot be pushed off the
-            % sliding axis: a sideways world force moves it nowhere in y.
-            [column, platform] = tc.buildSlide([0 0 tc.ZStart - tc.ZColumn]);
-            sim = phx.Simulation([column platform]);
-            for k = 1:200
-                platform.applyForce([0 500 0], [0 0 0], false, true);
-                sim.step(tc.Dt, 1, -1);
-            end
-            p = platform.Position;
+            % platform ends up displaced by that offset in y. The recovery
+            % is a pull over several steps, not a teleport in the first
+            % substep - a scene built with inconsistent frames drifts into
+            % place rather than exploding.
+            [column, platform] = tc.buildSlide(SlideJoint, [0 tc.Skew tc.ZStart - tc.ZColumn]);
             tc.addTeardown(@() delete([column platform]));
-            delete(sim);
-            tc.verifyEqual(p(2), 0, "AbsTol", 1e-3);
+            sim = phx.Simulation([column platform]);
+            tc.addTeardown(@() delete(sim));
+
+            sim.step(tc.Dt, 1, -1);
+            tc.verifyGreaterThan(platform.Position(2), 0);
+            tc.verifyLessThan(platform.Position(2), 0.75*tc.Skew, ...
+                "The offset was closed in a single substep.");
+
+            sim.step(1 - tc.Dt, round(1/tc.Dt) - 1, -1);
+            tc.verifyEqual(platform.Position(2), tc.Skew, "AbsTol", 0.02);
         end
 
-        function slidingAxisFollowsAxisAAndAxisB(tc)
+        function slidingAxisFollowsAxisAAndAxisB(tc, SlideJoint)
             % Convention regression: setting the joint axis to world X must
             % turn the vertical slide into a horizontal one - the platform is
             % then held against gravity and travels along x under a push.
@@ -102,7 +92,7 @@ classdef tJointFrames < PhxTestCase
                 "Shape", {"Box", "Size", [0.4 0.4 0.4]}, "Density", 200);
             tc.addTeardown(@() delete([column platform]));
 
-            phx.PrismaticJoint(column, platform, "AxisA", [1 0 0], "AxisB", [1 0 0]);
+            SlideJoint(column, platform, "AxisA", [1 0 0], "AxisB", [1 0 0]);
 
             % A gentle push, and only a short travel - a platform driven far
             % from the anchor measures the softness of the solver rather than
@@ -121,6 +111,25 @@ classdef tJointFrames < PhxTestCase
             % bound still tells "held by the joint" from "sliding downwards".
             tc.verifyEqual(p(2:3), [0 0], "AbsTol", 0.02, ...
                 "Gravity must be carried by the joint, not leak into a slide.");
+        end
+
+        function cylindricalRollIsNotTwistedIntoLine(tc)
+            % The rotation about the axis of a cylindrical joint is free, so
+            % a frame rolled about it only shifts the zero of that rotation -
+            % unlike a prismatic joint, which would twist the body by the
+            % mismatch
+            cube = {"Shape", {"Box", "Size", [0.2 0.2 0.2]}};
+            a = phx.Body([], "Type", "static", cube{:});
+            b = phx.Body([], cube{:});
+            tc.addTeardown(@() delete([a b]));
+            phx.CylindricalJoint(a, b, "EulerAnglesB", [0 0 0.7]);
+            sim = phx.Simulation([a b], "Gravity", [0 0 0]);
+            tc.addTeardown(@() delete(sim));
+
+            sim.step(1, 1/tc.Dt, -1);
+
+            tc.verifyEqual(b.EulerAngles, [0 0 0], "AbsTol", 1e-6);
+            tc.verifyEqual(b.Position, [0 0 0], "AbsTol", 1e-6);
         end
 
         function fixedJointLeavesNoFreeDirection(tc)
@@ -145,26 +154,25 @@ classdef tJointFrames < PhxTestCase
     end
 
     methods (Access = private)
-        function p = slide(tc, pointA, duration)
-            % Build the slide with the given PointA, run it, return the
-            % platform position.
-            [column, platform] = tc.buildSlide(pointA);
+        function p = slide(tc, makeJoint, pointA)
+            % Build the slide with the given joint and PointA, run it for
+            % 1 s, return the platform position.
+            [column, platform] = tc.buildSlide(makeJoint, pointA);
             sim = phx.Simulation([column platform]);
-            sim.step(duration, round(duration/tc.Dt), -1);
+            sim.step(1, round(1/tc.Dt), -1);
             p = platform.Position;
             delete(sim);
             delete([column platform]);
         end
 
-        function [column, platform] = buildSlide(tc, pointA)
+        function [column, platform] = buildSlide(tc, makeJoint, pointA)
             column = phx.Body([], "Type", "static", "Position", [0 0 tc.ZColumn], ...
                 "Shape", {"Box", "Size", [0.25 0.25 3]});
             platform = phx.Body([], "Position", [0 0 tc.ZStart], ...
                 "Shape", {"Box", "Size", [1.1 1.1 0.1]}, "Density", 200);
 
             % Sliding axis = local Z of both joint frames, i.e. the default.
-            phx.PrismaticJoint(column, platform, ...
-                "PointA", pointA, "PointB", [0 0 0]);
+            makeJoint(column, platform, "PointA", pointA, "PointB", [0 0 0]);
         end
     end
 

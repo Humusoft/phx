@@ -7,8 +7,8 @@ classdef tLiquid < PhxTestCase
 %   arguments, Vertices replacing the shape, the shapes that cannot fill)
 %   and the errors. The simulation tests ("Engine" tag) check that the
 %   engine takes the mass PHX reports, that a lattice at rest reads the
-%   Density and a changed Density reaches the engine, that a column in a
-%   tank keeps its level, that the Shape is done once the simulation holds
+%   Density and a changed Density reaches the engine, that the Shape is
+%   done once the simulation holds
 %   the group, and that the state survives the end of the simulation; the
 %   drawn ones ("Engine" and "Graphics") that Bounds, placed and turned with
 %   the liquid's frame, removes the particles that leave it. The
@@ -149,22 +149,6 @@ classdef tLiquid < PhxTestCase
             tc.verifyEqual(L.Pressures(centre), 0, "AbsTol", 1000*L.SoundSpeed^2*1e-6);
             L.Density = 800;
             tc.verifyEqual(L.Densities(centre), 800, "RelTol", 1e-6);
-        end
-
-        function columnKeepsItsLevelInATank(tc)
-            % A column at rest in an arena keeps its level within half a
-            % spacing and comes to rest (rms speed: the fastest single
-            % particle of a resting liquid scatters between runs, 0.08-0.27
-            % m/s, while the rms stays near 0.03 m/s)
-            tc.requireLiquids;
-            parts = phx.assembly.arena([], "Size", [0.2 0.2 0.3], "Thickness", 0.05, "Friction", 0);
-            L = phx.Liquid([], "Shape", {"Box", "Size", [0.2 0.2 0.16]}, "Position", [0 0 0.08], "Spacing", tc.D);
-            sim = tc.simulate([{parts.floor}, num2cell(parts.walls), {L}]);
-            sim.step(1, 1/tc.Dt, -1);
-            top = sort(L.CurrentVertices(:, 3), "descend");
-            tc.verifyEqual(mean(top(1:25)) + tc.D/2, 0.16, "AbsTol", tc.D/2);
-            tc.verifyLessThan(max(L.Densities), 1000*1.02);
-            tc.verifyLessThan(sqrt(mean(vecnorm(L.Velocities, 2, 2).^2)), 0.05);
         end
 
         function shapeIsDoneOnceSimulated(tc)

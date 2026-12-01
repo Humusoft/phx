@@ -15,6 +15,13 @@ classdef tLogger < PhxTestCase
         Dt = 1/200      % simulation step of the regular runs
     end
 
+    properties (TestParameter)
+        % Recording frequency (multiples of the step rate), rows logged in
+        % 300 steps, steps between two rows
+        Rate = struct("atStepRate", [1 300 1], "halfStepRate", [0.5 150 2], ...
+            "aboveStepRate", [5 300 1])
+    end
+
     methods (TestClassSetup)
         function engineIsPresent(tc)
             tc.requireEngine;
@@ -22,23 +29,15 @@ classdef tLogger < PhxTestCase
     end
 
     methods (Test, TestTags = {'Engine'})
-        function oneRowPerStepAtStepRate(tc)
+        function regularStepsAreSampledEvenly(tc, Rate)
+            % 300 steps logged at the step rate give one row per step, at
+            % half of it every other step, and above it again every step.
             % The step time and the sample time are separate float sums;
             % they must not have to match bit for bit
-            lg = tc.logSubsteps(1/tc.Dt);
-            tc.verifyNumElements(lg.Time, 300);
-            tc.verifyEqual(diff(lg.Time), repmat(tc.Dt, 299, 1), "AbsTol", 1e-9);
-        end
-
-        function divisorFrequencyIsEvenlySpaced(tc)
-            lg = tc.logSubsteps(1/(2*tc.Dt));
-            tc.verifyNumElements(lg.Time, 150);
-            tc.verifyEqual(diff(lg.Time), repmat(2*tc.Dt, 149, 1), "AbsTol", 1e-9);
-        end
-
-        function frequencyAboveStepRateLogsEveryStep(tc)
-            lg = tc.logSubsteps(5/tc.Dt);
-            tc.verifyNumElements(lg.Time, 300);
+            [frequency, rows, every] = deal(Rate(1), Rate(2), Rate(3));
+            lg = tc.logSubsteps(frequency/tc.Dt);
+            tc.verifyNumElements(lg.Time, rows);
+            tc.verifyEqual(diff(lg.Time), repmat(every*tc.Dt, rows - 1, 1), "AbsTol", 1e-9);
         end
 
         function longStepLeavesNoBacklog(tc)

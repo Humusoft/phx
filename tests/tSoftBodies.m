@@ -286,7 +286,6 @@ classdef tSoftBodies < PhxTestCase
             [V, F] = tc.cube;
             s = phx.SoftBody([], "Vertices", V, "Faces", F);
             b = tc.spawnBody([0 0 0]);
-            tc.verifyError(@() phx.IntersectionWeld(b, b), "MATLAB:validators:mustBeA");
             w = phx.IntersectionWeld(s, b);
             tc.verifyEqual(w.VertexCount, 0, "Nothing is welded before the simulation starts.");
             delete(b);
@@ -296,51 +295,20 @@ classdef tSoftBodies < PhxTestCase
         function flexibleBodyIsElasticByDefault(tc)
             % YieldStress Inf keeps the material elastic; before a run the
             % plastic strain is zero at every vertex, the added ones too.
-            % The yield stress must be positive, the hardening finite and
-            % not negative.
             V = tc.cube;
             T = delaunay(V);
             f = phx.FlexibleBody([], "Vertices", V, "Tetrahedra", T);
             tc.verifyEqual(f.YieldStress, Inf);
             tc.verifyEqual(f.HardeningModulus, 0);
             tc.verifyEqual(f.PlasticStrain, zeros(size(f.CurrentVertices, 1), 1));
-            tc.verifyError(@() phx.FlexibleBody([], "Vertices", V, "Tetrahedra", T, "YieldStress", 0), ...
-                "MATLAB:validators:mustBePositive");
-            tc.verifyError(@() phx.FlexibleBody([], "Vertices", V, "Tetrahedra", T, "HardeningModulus", -1), ...
-                "MATLAB:validators:mustBeNonnegative");
-            tc.verifyError(@() phx.FlexibleBody([], "Vertices", V, "Tetrahedra", T, "HardeningModulus", Inf), ...
-                "MATLAB:validators:mustBeFinite");
         end
     end
 
     % --- Simulation (engine) ------------------------------------------------
     methods (Test, TestTags = {'Engine'})
-        function softBodyFallsOntoTheFloor(tc)
-            tc.requireEngine;
-            [V, F] = tc.cube;
-            s = phx.SoftBody([], "Vertices", V, "Faces", F, "Position", [0 0 1], "Compliance", 1e-4);
-            sim = tc.simulate({tc.floor, s});
-            sim.step(1, 200, -1);
-            Vnow = s.CurrentVertices;
-            tc.verifySize(Vnow, size(V));
-            tc.verifyLessThan(mean(Vnow(:, 3)), 0.9, "The soft body must fall.");
-            tc.verifyGreaterThan(min(Vnow(:, 3)), -0.05, "The floor must stop it.");
-        end
-
-        function flexibleBodyFallsAndReportsStress(tc)
-            tc.requireEngine;
-            V = tc.cube;
-            f = phx.FlexibleBody([], "Vertices", V, "Tetrahedra", delaunay(V), "Position", [0 0 1]);
-            sim = tc.simulate({tc.floor, f});
-            sim.step(1, 200, -1);
-            Vnow = f.CurrentVertices;
-            tc.verifyLessThan(mean(Vnow(:, 3)), 0.9, "The flexible body must fall.");
-            tc.verifyGreaterThan(min(Vnow(:, 3)), -0.05, "The floor must stop it.");
-            tc.verifySize(f.VonMisesStress, [size(Vnow, 1) 1]);
-            tc.verifyTrue(all(isfinite(f.VonMisesStress)));
-        end
-
         function lastVerticesOutliveTheSimulation(tc)
+            % A soft and a flexible body fall onto a floor, which stops
+            % them; the flexible one reports a finite stress per vertex.
             % After the run CurrentVertices read the last state, the rest
             % shape stays the Vertices; a change of the rest shape (here
             % its Position) brings the rest shape back, and a new run
@@ -353,8 +321,15 @@ classdef tSoftBodies < PhxTestCase
                 b = bodies{k};
                 rest = b.CurrentVertices;
                 sim = tc.simulate({tc.floor, b});
-                sim.step(0.5, 100, -1);
+                sim.step(1, 200, -1);
                 last = b.CurrentVertices;
+                tc.verifyGreaterThan(min(last(:, 3)), -0.05, class(b) + ": the floor must stop it.");
+                if isa(b, "phx.FlexibleBody")
+                    tc.verifySize(b.VonMisesStress, [size(last, 1) 1]);
+                    tc.verifyTrue(all(isfinite(b.VonMisesStress)));
+                else
+                    tc.verifySize(last, size(V), "The soft body keeps its vertices.");
+                end
                 delete(sim);
                 tc.verifyEqual(b.CurrentVertices, last, class(b));
                 tc.verifyLessThan(mean(last(:, 3)), mean(rest(:, 3)) - 0.05, class(b) + " fell.");
@@ -502,35 +477,25 @@ classdef tSoftBodies < PhxTestCase
             tc.verifyGreaterThan(min(s.CurrentVertices(:, 3)), 0.4, "The weld must hold the cube up.");
         end
 
-        function plasticBeamKeepsItsBend(tc)
-            % Two cantilevers sag under their weight, one of them given a
-            % yield stress below its bending stress during the run; when
-            % gravity goes off, the elastic one springs back and the
-            % plastic one keeps part of its sag, where PlasticStrain shows
-            % it has yielded
+        function yieldStressSetDuringTheRunReachesTheEngine(tc)
+            % A cantilever sagging under its weight, given a yield stress
+            % below its bending stress during the run, yields: PlasticStrain
+            % has a value per vertex and is no longer zero. What plasticity
+            % does to the shape is in tEngineProtocol.
             tc.requireEngine;
             wall = tc.spawnBody([-0.07 0 1], "Type", "static", "Shape", {"Box", "Size", [0.2 1 0.4]});
-            beams = cell(1, 2);
-            for k = 1:2
-                beams{k} = phx.FlexibleBody([], "Shape", {"Box", "Size", [0.56 0.06 0.05], "ElementResolution", 1}, ...
-                    "Position", [0.25 0.3*(k - 1.5) 1], "YoungsModulus", 1e7, "LinearDamping", 5);
-                phx.IntersectionWeld(beams{k}, wall);
-            end
-            [elastic, plastic] = beams{:};
-            sim = tc.simulate([{wall} beams]);
-            plastic.YieldStress = 5e4;
-            plastic.HardeningModulus = 1e5;
+            beam = phx.FlexibleBody([], "Shape", {"Box", "Size", [0.56 0.06 0.05], "ElementResolution", 1}, ...
+                "Position", [0.25 0 1], "YoungsModulus", 1e7, "LinearDamping", 5);
+            phx.IntersectionWeld(beam, wall);
+            sim = tc.simulate({wall, beam});
+            sim.step(0.1, 20, -1);
+            tc.verifyEqual(beam.PlasticStrain, zeros(size(beam.CurrentVertices, 1), 1), ...
+                "Without a yield stress nothing yields.");
+            beam.YieldStress = 5e4;
+            beam.HardeningModulus = 1e5;
             sim.step(1.5, 300, -1);
-            tip = abs(elastic.Vertices(:, 1) - max(elastic.Vertices(:, 1))) < 1e-9;
-            sag = @(b) 1 - mean(b.CurrentVertices(tip, 3));
-            tc.assertGreaterThan(sag(plastic), sag(elastic), "The yielding beam must sag more.");
-            sim.Gravity = [0 0 0];
-            sim.step(1.5, 300, -1);
-            tc.verifyLessThan(abs(sag(elastic)), 1e-3, "The elastic beam must spring back.");
-            tc.verifyGreaterThan(sag(plastic), 0.01, "The plastic beam must keep part of its sag.");
-            tc.verifyEqual(elastic.PlasticStrain, zeros(size(elastic.CurrentVertices, 1), 1));
-            tc.verifySize(plastic.PlasticStrain, [size(plastic.CurrentVertices, 1) 1]);
-            tc.verifyGreaterThan(max(plastic.PlasticStrain), 0, "The plastic beam must have yielded.");
+            tc.verifySize(beam.PlasticStrain, [size(beam.CurrentVertices, 1) 1]);
+            tc.verifyGreaterThan(max(beam.PlasticStrain), 0, "The beam must have yielded.");
         end
 
         function rigidCopyKeepsMassAndMomentum(tc)

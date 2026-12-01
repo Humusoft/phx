@@ -9,16 +9,16 @@ classdef tJointContract < PhxTestCase
 %       an uninitialized joint has none, so it must not report a plausible
 %       zero. This is implemented on phx.base.Joint and holds for every joint,
 %       including those (gear, bushing) that constrain no position at all;
-%     * a joint between two unanchored bodies holds them together while they
-%       fall: their anchor points stay coincident and the pair drops as one
-%       rigid piece. Joints with a free translation are given an axis across
-%       gravity, so that the free degree of freedom is not the one gravity
-%       pulls along. The compliant bushing and the gear joint, which couples
-%       rotation only, do not make this promise and are left out.
+%     * a joint holds a body on a static one against gravity: the body stays
+%       where it is and the anchor points stay coincident. Joints with a free
+%       translation are given an axis across gravity, so that the free degree
+%       of freedom is not the one gravity pulls along. The compliant bushing
+%       and the gear joint, which couples rotation only, do not make this
+%       promise and are left out.
 %
 %   The bodies are headless ([] axes), so only the engine is needed.
 %
-%   See also phx.base.Joint, tGenericJoint, tCylindricalJoint, tJointFrames
+%   See also phx.base.Joint, tGenericJoint, tJointFrames
 
 %   Copyright 2026 HUMUSOFT s.r.o.
 
@@ -93,9 +93,11 @@ classdef tJointContract < PhxTestCase
     end
 
     methods (Test, TestTags = {'Engine'})
-        function jointHoldsTwoDynamicBodiesTogether(tc, RigidJoint)
+        function jointHoldsABodyAgainstGravity(tc, RigidJoint)
+            % The joint point lies at the centre of the hanging body, so the
+            % joint carries its weight; free, it would fall 4.9 m in the run
             tc.requireEngine;
-            a = tc.spawnBody([0 0 5], "Shape", tc.Cube);
+            a = tc.spawnBody([0 0 5], "Shape", tc.Cube, "Type", "static");
             b = tc.spawnBody([tc.Span 0 5], "Shape", tc.Cube);
             tc.addTeardown(@() delete([a b]));
 
@@ -104,12 +106,10 @@ classdef tJointContract < PhxTestCase
             sim = phx.Simulation([a b], "Gravity", [0 0 -tc.G]);
             tc.addTeardown(@() delete(sim));
 
-            sim.step(1, 1000, -1);
+            sim.step(1, 200, -1);
 
-            tc.verifyEqual(norm(b.Position - a.Position), tc.Span, "AbsTol", 0.01, ...
-                "The pair did not stay together.");
-            tc.verifyEqual(5 - a.Position(3), 0.5*tc.G, "RelTol", 0.02, ...
-                "The pair did not fall freely.");
+            tc.verifyEqual(b.Position, [tc.Span 0 5], "AbsTol", 0.01, ...
+                "The joint did not hold the body.");
             tc.verifyAnchorsCoincide(j, 0.01);
         end
     end

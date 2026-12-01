@@ -10,13 +10,12 @@ classdef tTube < PhxTestCase
 %   Copyright 2026 HUMUSOFT s.r.o.
 
     properties
-        Ax
+        Ax      % axes of the mesh tests, made by the first one that draws
     end
 
-    methods (TestMethodSetup)
-        function setup(tc)
-            tc.Ax = tc.prepareAxes;
-        end
+    properties (TestParameter)
+        % Bores at the negative and the positive end of the axis
+        Bore = struct("straight", [0.8 0.8], "tapered", [0.9 0.3], "closed", [0.9 0])
     end
 
     % --- Properties and mass --------------------------------------------
@@ -54,30 +53,27 @@ classdef tTube < PhxTestCase
             tc.verifyError(@() phx.shape.Tube("InnerDiameter", [1 1 1]), "phx:Tube:badSize");
             s = phx.shape.Tube("WallThickness", 0.1);
             tc.verifyError(@() setfield(s, "Diameter", 0.1), "phx:Tube:badSize"); %#ok<SFLD>
-            tc.verifyError(@() phx.shape.Tube("WallThickness", 0), "MATLAB:validators:mustBePositive");
             tc.verifyWarningFree(@() phx.shape.Tube("InnerDiameter", [0.5 0]));
         end
 
-        function straightTubeMatchesTheAnnulusFormulas(tc)
-            % Enough segments that the faceted mesh converges on the ideal
-            % annular cylinder it approximates.
-            s = phx.shape.Tube("InnerDiameter", 0.8, "WallThickness", 0.1, ...
-                "Height", 2, "Segments", 720, "Density", 1000);
-            [m, I] = s.computeMass;
-            ro = 0.5; ri = 0.4; h = 2;
-            tc.verifyEqual(m, 1000*pi*(ro^2 - ri^2)*h, "RelTol", 1e-4);
-            ia = m*(ro^2 + ri^2)/2;                    % about the tube axis
-            io = m*(3*(ro^2 + ri^2) + h^2)/12;         % about transverse axes
-            tc.verifyEqual(I, [io io ia], "RelTol", 1e-4);
-        end
-
-        function taperedBoreKeepsTheWall(tc)
-            % Swapped bores are the same shape flipped end for end, and the
-            % wall follows a narrower bore inwards, so there is less of it.
-            mass = @(d) massOf(phx.shape.Tube("InnerDiameter", d));
-            tc.verifyEqual(mass([0.9 0.45]), mass([0.45 0.9]), "RelTol", 1e-12);
-            tc.verifyLessThan(mass([0.9 0.45]), mass(0.9));
-            tc.verifyLessThan(mass([0.9 0]), mass([0.9 0.09]));
+        function massIsTheOuterFrustumLessTheBore(tc, Bore)
+            % The mesh of a straight, tapered or end-closed tube approaches
+            % the difference of two frusta (phx.shape.Cone, whose formulas
+            % tShapeMass checks): its mass, its centre of mass and its
+            % moments about that centre follow from the two. Enough segments
+            % that the faceted mesh converges on the ideal solid.
+            t = 0.1;
+            h = 2;
+            tube = phx.shape.Tube("InnerDiameter", Bore, "WallThickness", t, ...
+                "Height", h, "Segments", 720);
+            [m, I, c] = tube.computeMass;
+            [mo, Io, co] = phx.shape.Cone("Diameter", Bore + 2*t, "Height", h).computeMass;
+            [mi, Ii, ci] = phx.shape.Cone("Diameter", Bore, "Height", h).computeMass;
+            tc.verifyEqual(m, mo - mi, "RelTol", 1e-4);
+            ce = (mo*co - mi*ci)/(mo - mi);
+            tc.verifyEqual(c, ce, "AbsTol", 1e-4);
+            io = Io(1) + mo*(co(3) - ce(3))^2 - Ii(1) - mi*(ci(3) - ce(3))^2;
+            tc.verifyEqual(I, [io io Io(3) - Ii(3)], "RelTol", 1e-4);
         end
     end
 
@@ -117,12 +113,11 @@ classdef tTube < PhxTestCase
         function everyEnvelopeBuildsABody(tc)
             tc.requireEngine;
             for env = ["concave" "convex" "cylinder"]
-                b = phx.Body(tc.Ax, "Type", "static", ...
+                b = phx.Body([], "Type", "static", ...
                     "Shape", phx.shape.Tube("Envelope", env));
-                sim = phx.Simulation(tc.Ax);
-                tc.addTeardown(@() delete(sim));
-                tc.verifyGreaterThan(b.Mass, 0);
-                tc.verifyWarningFree(@() sim.step(0.05, 5, -1));
+                sim = phx.Simulation(b);
+                tc.addTeardown(@() PhxTestCase.deleteIfValid(sim));
+                tc.verifyWarningFree(@() sim.step(0.05, 5, -1), env);
                 delete(sim);
                 delete(b);
             end
@@ -143,6 +138,9 @@ classdef tTube < PhxTestCase
             % The primitive keeps its vertices in single precision, so
             % readings off it are only good to about 1e-6.
             % Triangulation of a shape, read back off the drawn primitive.
+            if isempty(tc.Ax)
+                tc.Ax = tc.prepareAxes;
+            end
             cla(tc.Ax);
             shape.drawTo(tc.Ax);
             p = findobj(tc.Ax, "Type", "patch");
@@ -164,10 +162,6 @@ classdef tTube < PhxTestCase
         end
     end
 
-end
-
-function m = massOf(shape)
-m = shape.computeMass;
 end
 
 function r = endRadius(V, side)

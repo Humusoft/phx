@@ -128,19 +128,10 @@ classdef tZone < PhxTestCase
             tc.verifyEqual(z.CenterOfMass, [0.5 0 0], "AbsTol", 1e-12);
         end
 
-        function emptyZoneHasNaNCenterOfMass(tc)
-            anchor = tc.spawnBodyOn(tc.Ax, [0 0 0], "static");
-            b = tc.spawnBodyOn(tc.Ax, [5 0 0], "dynamic");
-            z = phx.Zone(anchor, "Size", [2 2 2], "Bodies", b);
-
-            z.update();
-            tc.verifyEqual(z.Mass, 0);
-            tc.verifyEqual(z.CenterOfMass, NaN(1, 3));
-        end
-
         function nonDynamicOccupantsCarryNoMass(tc)
             % Static and kinematic occupants count in Count, but not in Mass
-            % or CenterOfMass.
+            % or CenterOfMass: without a dynamic occupant the mass is 0 and
+            % the centre NaN.
             anchor = tc.spawnBodyOn(tc.Ax, [0 0 0], "kinematic");
             s = tc.spawnBodyOn(tc.Ax, [0.5 0 0], "static");
             k = tc.spawnBodyOn(tc.Ax, [0 0.5 0], "kinematic");
@@ -229,6 +220,34 @@ classdef tZone < PhxTestCase
             sim.step(0.5, 50, -1);
             tc.verifyEmpty(tc.EnterLog);              % already inside at build -> no enter
             tc.verifyEqual(z.Count, 1);
+        end
+
+        function rebuildKeepsResidentsAndWatchesNewBodies(tc)
+            % A body added to the running simulation rebuilds the pipelines:
+            % the resident already inside is not announced again, and the
+            % new body, watched from the rebuild on, is announced when it
+            % falls in
+            tc.requireEngine;
+            floor = phx.Body(tc.Ax, "Type", "static", "Position", [0 0 0], ...
+                "Shape", {"Box", "Size", [10 10 1]});
+            resident = phx.Body(tc.Ax, "Type", "kinematic", "Position", [0 0 3], ...
+                "Shape", {"Sphere", "Diameter", 1});
+            z = phx.Zone(floor, "Position", [0 0 3], "Size", [8 8 4], ...
+                "EnteredFcn", @(zn, b) tc.onEnter(b));
+            sim = phx.Simulation([floor resident]);
+            tc.addTeardown(@() delete(sim));
+            sim.step(0.1, 10, -1);
+
+            faller = phx.Body(tc.Ax, "Position", [2 0 10], "Shape", {"Sphere", "Diameter", 0.5});
+            sim.addObjects(faller);
+            sim.step(0.1, 10, -1);
+            tc.verifyEmpty(tc.EnterLog, "The rebuild announced the resident again.");
+            tc.verifyEqual(z.Count, 1);
+
+            sim.step(1.1, 110, -1);                   % falls 5 m into the zone in 1 s
+            tc.verifyNumElements(tc.EnterLog, 1);
+            tc.verifyTrue(tc.EnterLog(1) == faller, "The new body was not watched.");
+            tc.verifyEqual(z.Count, 2);
         end
 
         function fallingBodyFiresEnterAndExit(tc)

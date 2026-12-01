@@ -1,13 +1,14 @@
 classdef tGenericJoint < PhxTestCase
 %tGenericJoint Integration tests of the generic 6-DOF joint (MEX).
 %
-%   These pin down what the limits of phx.GenericJoint mean: an axis with both
-%   limits equal is locked at that value - which, with the all-zero defaults,
-%   makes a bare joint rigid - an axis limited to [-Inf Inf] is free, and
-%   anything in between bounds the travel. The
-%   angular limits are checked in both directions, as a sign slip in the
-%   chain to the engine would silently mirror every bounded rotation. The
-%   limits write through to a running simulation.
+%   These pin down what phx.GenericJoint adds to the engine's generic joint:
+%   the all-zero default limits make a bare joint rigid, the six rows of
+%   LinearLimits and AngularLimits reach the engine as given (an axis with
+%   both limits equal is locked at that value, a free angular axis swings as
+%   a hinge and stops at its limit), they write through to a running
+%   simulation, and they act in the joint frames. What the limits mean in
+%   the engine - free, locked, bounded, the right-handed sense of the
+%   angular ones - is in tEngineProtocol.
 %
 %   Only what is specific to this joint lives here; what it shares with the
 %   rest of the family - the joint frame properties inherited from
@@ -31,25 +32,6 @@ classdef tGenericJoint < PhxTestCase
     end
 
     methods (Test, TestTags = {'Engine'})
-        function defaultLimitsLockEveryAxis(tc)
-            % Every limit defaults to zero, i.e. lower == upper on all six axes
-            [~, b, j, sim] = tc.scene();
-            sim.step(1, 500, -1);
-            tc.verifyEqual(b.Position, [0 0 0], "AbsTol", 1e-3, ...
-                "A joint with the default limits must hold the body rigidly.");
-            tc.verifyEqual(b.EulerAngles, [0 0 0], "AbsTol", 1e-3);
-            % The joint carries the whole weight of the body
-            tc.verifyEqual(norm(j.ForceA), b.Mass*tc.G, "RelTol", 0.02);
-        end
-
-        function infiniteLimitsFreeEveryAxis(tc)
-            % [-Inf Inf] on every axis leaves the body unconstrained
-            [~, b, ~, sim] = tc.scene(tc.FREE{:});
-            sim.step(1, 500, -1);
-            tc.verifyEqual(b.Position(3), -0.5*tc.G, "RelTol", 0.02);
-            tc.verifyEqual(b.Position(1:2), [0 0], "AbsTol", 1e-6);
-        end
-
         function equalLimitsLockTheAxisAtThatValue(tc)
             [~, b, ~, sim] = tc.scene(...
                 "LinearLimits", [0 0; 0 0; -0.3 -0.3], ...
@@ -59,68 +41,32 @@ classdef tGenericJoint < PhxTestCase
             tc.verifyEqual(b.EulerAngles(3), 0.3, "AbsTol", 1e-3);
         end
 
-        function linearStopBoundsTheTravel(tc)
-            [~, b, ~, sim] = tc.scene(...
-                "LinearLimits", [0 0; 0 0; -0.5 0]);
-            sim.step(0.3, 300, -1);
-            tc.verifyGreaterThan(b.Position(3), -0.5, ...
-                "The body should still be travelling between the stops.");
-            sim.step(1, 500, -1);
-            tc.verifyEqual(b.Position(3), -0.5, "AbsTol", 0.02);
-            tc.verifyEqual(b.Position(1:2), [0 0], "AbsTol", 1e-3);
-        end
-
-        function angularLimitsFollowTheRightHandedSense(tc)
-            % A range of [0.2 0.5] must be reachable as a positive rotation:
-            % driving the body either way parks it on one of the two stops.
-            for ax = 1:3
-                for s = [1 -1]
-                    limits = zeros(3, 2);
-                    limits(ax, :) = [0.2 0.5];
-                    [~, b, ~, sim] = tc.scene(...
-                        "AngularLimits", limits);
-                    torque = [0 0 0];
-                    torque(ax) = s*50;
-                    for k = 1:100
-                        b.applyTorque(torque);
-                        sim.step(0.01, 10, -1);
-                    end
-                    expected = 0.2 + 0.3*(s > 0);
-                    tc.verifyEqual(b.EulerAngles(ax), expected, "AbsTol", 0.02, ...
-                        sprintf("Axis %d driven by torque %+d.", ax, s));
-                    delete(sim);
-                end
-            end
-        end
-
-        function freeAngularAxisActsAsAHinge(tc)
-            % Pivot at the origin, bob one metre away: the arm swings under
-            % gravity and the joint keeps it on its circle.
+        function angularRowActsAsAHingeWithAStop(tc)
+            % Pivot at the origin, bob one metre away, the rotation about +X
+            % bounded to [-0.2 1.5]: the arm swings down under gravity, the
+            % joint keeping it on its circle, and comes to rest against the
+            % lower stop.
             [~, b, ~, sim] = tc.pendulum(...
-                "AngularLimits", [-Inf Inf; 0 0; 0 0]);
+                "AngularLimits", [-0.2 1.5; 0 0; 0 0]);
             sim.step(0.4, 400, -1);
             p = b.Position;
             tc.verifyEqual(norm(p), 1, "AbsTol", 1e-3, "The pivot must hold.");
             tc.verifyEqual(p(1), 0, "AbsTol", 1e-3, "The swing must stay in the Y-Z plane.");
             tc.verifyGreaterThan(atan2(-p(3), p(2)), 0.1, "The arm should have swung down.");
-        end
-
-        function angularStopCatchesTheSwing(tc)
-            % Gravity drives the arm towards a negative rotation about +X, so
-            % it comes to rest against the lower stop.
-            [~, b, ~, sim] = tc.pendulum(...
-                "AngularLimits", [-0.2 1.5; 0 0; 0 0]);
-            sim.step(3, 3000, -1);
+            sim.step(2.6, 2600, -1);
             p = b.Position;
-            tc.verifyEqual(atan2(-p(3), p(2)), 0.2, "AbsTol", 0.02);
+            tc.verifyEqual(atan2(-p(3), p(2)), 0.2, "AbsTol", 0.02, "On the lower stop.");
         end
 
         function limitsSetDuringTheRunTakeEffect(tc)
-            % Starting rigid, the joint lets the body drop onto a stop
-            % opened mid-run, moves with the stop, and lets go when freed
+            % Rigid with the default (all-zero) limits, the joint lets the
+            % body drop onto a stop opened mid-run, moves with the stop, and
+            % lets go when freed
             [~, b, j, sim] = tc.scene();
             sim.step(0.5, 250, -1);
-            tc.verifyEqual(b.Position, [0 0 0], "AbsTol", 1e-3);
+            tc.verifyEqual(b.Position, [0 0 0], "AbsTol", 1e-3, ...
+                "A joint with the default limits must hold the body rigidly.");
+            tc.verifyEqual(b.EulerAngles, [0 0 0], "AbsTol", 1e-3);
 
             j.LinearLimits(3, 1) = -0.3;
             sim.step(1, 500, -1);

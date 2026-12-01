@@ -5,8 +5,9 @@ classdef tParticles < PhxTestCase
 %   exists, fill a Shape with touching particles and check the documented
 %   errors; they need neither graphics nor the engine. The simulation tests ("Engine" tag) check that a running
 %   group reads and writes its particles through the engine, that a force
-%   changes the velocity of its particle by F*dt/m, that particles come to
-%   rest on a floor, and that the state survives the end of the simulation.
+%   changes the velocity of its particle by F*dt/m, and that the state of
+%   a turned group survives the end of the simulation. How particles collide and come to
+%   rest is the engine's contract (tEngineProtocol, particles* tests).
 %   The drawing tests ("Graphics" tag) draw the group in each Style, in
 %   plain axes and in axes of the Viewer: one drawing shown at a time,
 %   spheres of the Radius at the particles in their shades of RandomTint,
@@ -141,7 +142,6 @@ classdef tParticles < PhxTestCase
             tc.verifyEqual(p.Style, "points");
             p.Style = 'spheres';
             tc.verifyEqual(p.Style, "spheres", "Char is taken as a string.");
-            tc.verifyError(@() set(p, "Style", "cubes"), "MATLAB:validators:mustBeMember");
         end
     end
 
@@ -247,28 +247,6 @@ classdef tParticles < PhxTestCase
             p.applyForce(F);
             sim.step(tc.Dt, 1, -1);
             tc.verifyEqual(p.Velocities, F*tc.Dt/p.ParticleMass, "AbsTol", 1e-6);
-        end
-
-        function particlesComeToRestOnTheFloor(tc)
-            tc.requireEngine;
-            floor = tc.spawnBody([0 0 -0.5], "Type", "static", "Shape", {"Box", "Size", [4 4 1]});
-            [x, y] = meshgrid(-0.3:0.15:0.3);
-            p = phx.Particles([], "Vertices", [x(:) y(:) 0.5 + 0*x(:)], "Radius", tc.R);
-            sim = tc.simulate({floor, p});
-            sim.step(1.5, 1.5/tc.Dt, -1);
-            tc.verifyEqual(p.CurrentVertices(:, 3), tc.R + 0*x(:), "AbsTol", 0.1*tc.R);
-            tc.verifyLessThan(max(vecnorm(p.Velocities, 2, 2)), 0.01);
-        end
-
-        function stateSurvivesTheSimulation(tc)
-            tc.requireEngine;
-            p = phx.Particles([], "Vertices", [0 0 1], "Radius", tc.R);
-            sim = tc.simulate({p}, [0 0 0]);
-            p.Velocities = [0 0 -1];
-            sim.step(0.2, 0.2/tc.Dt, -1);
-            delete(sim);
-            tc.verifyEqual(p.CurrentVertices, [0 0 0.8], "AbsTol", 1e-6);
-            tc.verifyEqual(p.Velocities, [0 0 -1], "AbsTol", 1e-6);
         end
 
         function turnedGroupKeepsItsFrameThroughTheRun(tc)

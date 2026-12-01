@@ -91,17 +91,23 @@ classdef tSpringElements < PhxTestCase
 
     % --- Physics (engine) ---------------------------------------------------
     methods (Test, TestTags = {'Engine'})
-        function springHoldsAHangingMass(tc)
+        function springHoldsAHangingMassAndTakesANewStiffness(tc)
             % A mass hanging on a damped spring settles at the extension
-            % m*g/k, and the spring pulls the anchor down with the weight
+            % m*g/k, and Force is the vector pulling the anchor down with
+            % the weight; a stiffness changed during the run reaches the
+            % engine. The spring law itself is in tEngineProtocol.
             tc.requireEngine;
             m = 2; k = 400; L0 = 1;
             [a, b] = tc.anchorAndMass([0 0 -2], m);
             s = phx.Spring(a, b, "FreeLength", L0, "Stiffness", k, "Damping", 40);
             sim = tc.simulate({a, b});
-            sim.step(5, 5/tc.Dt, -1);
+            sim.step(2, 2/tc.Dt, -1);
             tc.verifyEqual(s.Length - L0, m*tc.G/k, "RelTol", 0.01);
             tc.verifyEqual(s.Force, [0 0 -m*tc.G], "AbsTol", 0.01*m*tc.G);
+            s.Stiffness = 2*k;
+            sim.step(2, 2/tc.Dt, -1);
+            tc.verifyEqual(s.Length - L0, m*tc.G/(2*k), "RelTol", 0.01, ...
+                "The stiffness changed during the run did not reach the engine.");
         end
 
         function springPeriodFollowsMassAndInertance(tc)
@@ -118,18 +124,6 @@ classdef tSpringElements < PhxTestCase
                     sprintf("Period with inertance %g.", b));
                 delete(sim);
             end
-        end
-
-        function stiffnessChangeReachesARunningSimulation(tc)
-            tc.requireEngine;
-            m = 1;
-            [a, b] = tc.anchorAndMass([0 0 -2], m);
-            s = phx.Spring(a, b, "FreeLength", 1, "Stiffness", 200, "Damping", 30);
-            sim = tc.simulate({a, b});
-            sim.step(3, 3/tc.Dt, -1);
-            s.Stiffness = 100;
-            sim.step(4, 4/tc.Dt, -1);
-            tc.verifyEqual(s.Length - 1, m*tc.G/100, "RelTol", 0.01);
         end
 
         function colormapFollowsTheForceAfterSaveAndLoad(tc)
@@ -173,9 +167,11 @@ classdef tSpringElements < PhxTestCase
             tc.verifyEqual(r.Length - r.FreeLength, m*tc.G/k, "RelTol", 0.02);
         end
 
-        function torsionSpringOscillatesAndWinds(tc)
-            % A body spun about the spring axis swings at T = 2*pi*sqrt(I/k);
-            % an amplitude above pi is followed past the half turn
+        function torsionSpringAngleWindsPastHalfATurn(tc)
+            % A body spun about the spring axis winds it to the amplitude
+            % w0*sqrt(I/k), and Angle follows it past the half turn; Energy
+            % is the spring's. The period and winding over several turns
+            % are in tEngineProtocol.
             tc.requireEngine;
             I = 0.1; k = 0.4;
             a = tc.spawnBody([0 0 0], "Type", "static");
@@ -190,8 +186,6 @@ classdef tSpringElements < PhxTestCase
                 peak = max(peak, t.Angle);
             end
             tc.verifyEqual(peak, w0*sqrt(I/k), "RelTol", 0.01, "The angle must not wrap at pi.");
-            T = tc.period(sim, @() t.Angle, 2);
-            tc.verifyEqual(T, 2*pi*sqrt(I/k), "RelTol", 0.01);
             tc.verifyEqual(t.Energy, 0.5*k*t.Angle^2, "RelTol", 1e-9);
         end
     end

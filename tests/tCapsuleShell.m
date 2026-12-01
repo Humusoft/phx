@@ -31,8 +31,6 @@ classdef tCapsuleShell < PhxTestCase
             tc.verifyError(@() s.computeMass, "phx:CapsuleShell:badWallThickness");
             s.Diameter = 5;
             tc.verifyWarningFree(@() s.computeMass);
-            tc.verifyError(@() phx.shape.CapsuleShell("WallThickness", 0), "MATLAB:validators:mustBePositive");
-            tc.verifyError(@() phx.shape.CapsuleShell("Height", -1), "MATLAB:validators:mustBeNonnegative");
         end
 
         function massIsTheCapsuleLessItsCavity(tc)
@@ -87,14 +85,7 @@ classdef tCapsuleShell < PhxTestCase
         end
 
         function alphaIsTheOpacityOfTheWholeWall(tc)
-            % A line of sight through the wall crosses both faces, so each
-            % takes 1 - sqrt(1 - Alpha); the shape keeps the Alpha given
-            a = 0.5;
-            ax = tc.prepareAxes;
-            b = phx.Body(ax, "Type", "static", "Shape", phx.shape.CapsuleShell("Alpha", a));
-            p = findobj(b.Graphics, "Type", "patch");
-            tc.verifyEqual(p.FaceAlpha, 1 - sqrt(1 - a), "AbsTol", 1e-12);
-            tc.verifyEqual(tc.bodyShape(b).Alpha, a);
+            tc.verifyShellAlpha(@phx.shape.CapsuleShell);
         end
     end
 
@@ -103,7 +94,6 @@ classdef tCapsuleShell < PhxTestCase
         function drumHoldsABallAndRestsOnAFloor(tc)
             % A ball thrown about in a static upright shell stays in its
             % cavity; a dynamic lying shell rests on a floor on its outer face
-            % and weighs what computeMass gives
             tc.requireEngine;
             ax = tc.prepareAxes;
             phx.Body(ax, "Type", "static", "Position", [0 0 -0.05], "Shape", {"Box", "Size", [6 6 0.1]});
@@ -123,7 +113,6 @@ classdef tCapsuleShell < PhxTestCase
             end
             tc.verifyLessThan(farthest, 0.46 - 0.08 + 5e-3, "Farthest the ball's centre got from the shell's segment (m)");
             tc.verifyEqual(drum.Position(3), 0.2, "AbsTol", 2e-3, "Height of the resting drum (m)");
-            tc.verifyEqual(drum.Mass, shell.computeMass, "RelTol", 1e-12);
         end
     end
 

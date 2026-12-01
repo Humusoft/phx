@@ -58,11 +58,16 @@ classdef tReadPly < PhxTestCase
         end
 
         function loadsThroughBodyShapeShorthand(tc)
-            % The .ply extension routes through phx.shape.Mesh, so a bare file
-            % name is accepted as a body shape (no engine needed to build it).
+            % The .ply extension routes through phx.shape.Mesh, so a file
+            % name with Mesh options is accepted as a body shape (no engine
+            % needed to build it).
             file = tc.writeAsciiPly;
-            shape = phx.shape.Mesh("Source", file, "Envelope", "convex");
+            b = phx.Body([], "Shape", {file, "Envelope", "convex"});
+            tc.addTeardown(@() delete(b));
+            shape = tc.bodyShape(b);
             tc.verifyClass(shape, "phx.shape.Mesh");
+            tc.verifyEqual(string(shape.Envelope), "convex", ...
+                "The Mesh options did not reach the shape.");
         end
     end
 

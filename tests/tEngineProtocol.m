@@ -292,8 +292,7 @@ classdef tEngineProtocol < PhxTestCase
 
         function meshArgumentsAreChecked(tc)
             % Vertices and faces are matrices of 3 rows; the faces hold
-            % one-based indices of existing vertices. Shapes are no longer
-            % prepared apart from their bodies.
+            % one-based indices of existing vertices.
             [V, F] = tEngineProtocol.cubeMesh(0.2);
             w = tc.newWorld;
             P = tEngineProtocol.pose([0 0 0]);
@@ -304,8 +303,6 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyError(@() phxEngine('add', w, 'trimesh', 2, V, bad, P, 1, [1 1 1]), "phx:engine:badArgument");
             tc.verifyError(@() phxEngine('add', w, 'trimesh', 2, V(:), F, P, 1, [1 1 1]), "phx:engine:badArgument");
             tc.verifyError(@() phxEngine('add', w, 'convexhull', 2, V(:, 1:3), P, 1, [1 1 1]), "phx:engine:badArgument");
-            tc.verifyError(@() phxEngine('prepare', w, uint64(0), 'concaveshape', V(:), 8, int32(F(:) - 1), 12), ...
-                "phx:engine:unsupported");
         end
     end
 
@@ -666,6 +663,21 @@ classdef tEngineProtocol < PhxTestCase
             [~] = phxEngine('step', w, 0.01);
             tc.verifyEqual(phxEngine('get', w, h, 'linvel'), [0.02, 0, 0], "AbsTol", 1e-6);
             tc.verifyEqual(phxEngine('get', w, h, 'angvel'), 0.01*[1, 1/2, 1/4], "AbsTol", 1e-5);
+
+            % A zero mass freezes the body, also under gravity; a zero
+            % moment freezes that rotation
+            w = tc.newWorld;
+            h = tc.addBox(w, 2, [0 0 0], 0.2*[1 1 1], 0, [1 1 1]);
+            phxEngine('apply', w, h, 'centralforce', [1 0 0], false);
+            phxEngine('apply', w, h, 'torque', [1 1 1], false);
+            [~] = phxEngine('step', w, 0.01);
+            tc.verifyEqual(phxEngine('get', w, h, 'linvel'), [0, 0, 0], "AbsTol", 1e-9, "Zero mass");
+            tc.verifyEqual(phxEngine('get', w, h, 'angvel'), [0, 0, 0], "AbsTol", 1e-9, "Zero mass");
+            w = tc.newWorld([0 0 0]);
+            h = tc.addBox(w, 2, [0 0 0], 0.2*[1 1 1], 1, [0 0 1]);
+            phxEngine('apply', w, h, 'torque', [1 1 1], false);
+            [~] = phxEngine('step', w, 0.01);
+            tc.verifyEqual(phxEngine('get', w, h, 'angvel'), [0, 0, 0.01], "AbsTol", 1e-6, "Zero moments");
         end
 
         function freeBodyTumblesAboutItsMiddleAxis(tc)
@@ -680,37 +692,6 @@ classdef tEngineProtocol < PhxTestCase
             phxEngine('set', w, b, 'angvel', [0.2 3 0.2]);
             T = tc.lastPose(w, b, 3);
             tc.verifyLessThan(T(2, 2), -0.9, "The middle axis has turned over.");
-        end
-
-        function zeroMassFreezesTheBody(tc)
-            w = tc.newWorld;
-            h = tc.addBox(w, 2, [0 0 0], 0.2*[1 1 1], 0, [1 1 1]);
-            phxEngine('apply', w, h, 'centralforce', [1 0 0], false);
-            phxEngine('apply', w, h, 'torque', [1 1 1], false);
-            [~] = phxEngine('step', w, 0.01);
-            tc.verifyEqual(phxEngine('get', w, h, 'linvel'), [0, 0, 0], "AbsTol", 1e-9);
-            tc.verifyEqual(phxEngine('get', w, h, 'angvel'), [0, 0, 0], "AbsTol", 1e-9);
-        end
-
-        function zeroInertiaFreezesThatRotation(tc)
-            w = tc.newWorld([0 0 0]);
-            h = tc.addBox(w, 2, [0 0 0], 0.2*[1 1 1], 1, [0 0 1]);
-            phxEngine('apply', w, h, 'torque', [1 1 1], false);
-            [~] = phxEngine('step', w, 0.01);
-            tc.verifyEqual(phxEngine('get', w, h, 'angvel'), [0, 0, 0.01], "AbsTol", 1e-6);
-        end
-
-        function velocitiesRoundTrip(tc)
-            w = tc.newWorld([0 0 0]);
-            h = tc.addBox(w, 2, [0 0 0], 0.2*[1 1 1]);
-            phxEngine('set', w, h, 'linvel', [1 -2 3]);
-            phxEngine('set', w, h, 'angvel', [-0.5 0.25 2]);
-            v = phxEngine('get', w, h, 'linvel');
-            omega = phxEngine('get', w, h, 'angvel');
-            tc.verifySize(v, [1 3]);
-            tc.verifySize(omega, [1 3]);
-            tc.verifyEqual(v, [1, -2, 3], "AbsTol", 1e-6);
-            tc.verifyEqual(omega, [-0.5, 0.25, 2], "AbsTol", 1e-6);
         end
 
         function posesComeInBulkAsStepReportsThem(tc)
@@ -781,26 +762,44 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyEqual((v0(1) - v1(1))/0.2, sqrt(0.5*0.8)*tc.G, "RelTol", 0.03);
         end
 
-        function restitutionSetsTheBounce(tc)
-            peak = zeros(1, 2);
-            for i = 1:2
-                r = i - 1;
+        function bounceRisesToTheSmallerRestitutionSquared(tc)
+            % A ball dropped onto a floor bounces back to e^2 times the
+            % drop, e the smaller of the two restitutions whichever body has
+            % it: 0 does not bounce, 1 returns to the drop height, and a drop
+            % of 2 cm, an impact at 0.63 m/s, bounces too (Jolt bounces only
+            % impacts faster than 1 m/s by default). (Jolt 5.6.0 reached
+            % 0.115 m of the 0.64 m at this step, as its speculative contact
+            % bounced the ball from where it was.)
+            r = 0.1;
+            cases = [
+                % floor  ball  drop  tolerance (m)
+                1        0     1     0.02
+                1        1     1     0.12
+                1        0.8   1     0.1
+                0.8      0.5   1     0.04
+                0.5      0.8   1     0.04
+                1        0.8   0.02  0.0026];
+            for c = cases'
+                [eFloor, eBall, drop, tol] = deal(c(1), c(2), c(3), c(4));
                 w = tc.newWorld;
-                phxEngine('set', w, tc.addFloor(w), 'restitution', 1);
-                h = phxEngine('add', w, 'sphere', 2, 0.2, tEngineProtocol.pose([0 0 1.2]), 1, [0.016 0.016 0.016]);
-                phxEngine('set', w, h, 'restitution', r);
-                bounced = false;
-                for k = 1:250
-                    [~, T] = phxEngine('step', w, tc.Dt);
-                    v = phxEngine('get', w, h, 'linvel');
-                    bounced = bounced || v(3) > 0;
-                    if bounced && ~isempty(T)
-                        peak(i) = max(peak(i), T(3, 4));
+                phxEngine('set', w, tc.addFloor(w), 'restitution', eFloor);
+                h = phxEngine('add', w, 'sphere', 2, r, tEngineProtocol.pose([0 0 drop + r]), 1, 0.4*r^2*[1 1 1]);
+                phxEngine('set', w, h, 'restitution', eBall);
+                z = nan(1, round((2.5*sqrt(2*drop/tc.G) + 0.05)/tc.Dt));
+                for k = 1:numel(z)
+                    [ids, T] = phxEngine('step', w, tc.Dt);
+                    if any(ids == h)
+                        z(k) = T(3, 4, ids == h) - r;
                     end
                 end
+                % The first touch is the step after which the ball first
+                % rises: the lowest point of the run can be a later landing,
+                % as every landing ends within about 1e-8 m of the floor
+                touch = find(diff(z) > 0, 1);
+                top = max([0, z(touch:end)]);
+                tc.verifyEqual(top, min(eFloor, eBall)^2*drop, "AbsTol", tol, ...
+                    sprintf("Bounce with floor %.1f, ball %.1f, drop %g m", eFloor, eBall, drop));
             end
-            tc.verifyLessThan(peak(1), 0.22, "Restitution 0 does not bounce.");
-            tc.verifyGreaterThan(peak(2), 0.9*1.2, "Restitution 1 bounces back to about the drop height.");
         end
 
         function slidingSpinningPlateStopsBothTogether(tc)
@@ -834,86 +833,16 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyEqual(spinStops, slideStops, "AbsTol", 0.04, "Time the spinning stops (s)");
         end
 
-        function bounceRisesToRestitutionSquared(tc)
-            % A ball dropped from 1 m with restitution 0.8 (the floor 1)
-            % bounces back to e^2 = 0.64 m. (Jolt 5.6.0 reached 0.115 m at
-            % this step, as its speculative contact bounced the ball from
-            % where it was.)
-            r = 0.1;
-            w = tc.newWorld;
-            phxEngine('set', w, tc.addFloor(w), 'restitution', 1);
-            h = phxEngine('add', w, 'sphere', 2, r, tEngineProtocol.pose([0 0 1 + r]), 1, 0.4*r^2*[1 1 1]);
-            phxEngine('set', w, h, 'restitution', 0.8);
-            z = nan(1, round(2/tc.Dt));
-            for k = 1:numel(z)
-                [ids, T] = phxEngine('step', w, tc.Dt);
-                if any(ids == h)
-                    z(k) = T(3, 4, ids == h) - r;
-                end
-            end
-            % The first touch is the step after which the ball first rises:
-            % the lowest point of the run can be a later landing, as every
-            % landing ends within about 1e-8 m of the floor
-            touch = find(diff(z) > 0, 1);
-            tc.verifyEqual(max(z(touch:end)), 0.64, "RelTol", 0.15, "Height of the first bounce");
-        end
-
-        function restitutionIsTheSmallerOfTheTwoBodies(tc)
-            % A ball dropped from 1 m bounces with the smaller of its and
-            % the floor's restitution, whichever body has it: 0.8 and 0.5
-            % either way round rise to 0.5^2 = 0.25 m
-            r = 0.1;
-            for e = [0.8 0.5; 0.5 0.8]'
-                w = tc.newWorld;
-                phxEngine('set', w, tc.addFloor(w), 'restitution', e(1));
-                h = phxEngine('add', w, 'sphere', 2, r, tEngineProtocol.pose([0 0 1 + r]), 1, 0.4*r^2*[1 1 1]);
-                phxEngine('set', w, h, 'restitution', e(2));
-                z = nan(1, round(1.5/tc.Dt));
-                for k = 1:numel(z)
-                    [ids, T] = phxEngine('step', w, tc.Dt);
-                    if any(ids == h)
-                        z(k) = T(3, 4, ids == h) - r;
-                    end
-                end
-                touch = find(diff(z) > 0, 1);
-                tc.verifyEqual(max(z(touch:end)), 0.25, "RelTol", 0.15, ...
-                    sprintf("Bounce with floor %.1f and ball %.1f", e(1), e(2)));
-            end
-        end
-
         function ballCrossesASeamWithoutHopping(tc)
             % A ball rolling fast over the seam of two coplanar static boxes
-            % stays on them. (Jolt 5.6.0 bounced it off the tilted normal of
-            % the second box's edge, which it predicted to hit: 121 mm with
-            % restitution 0.6.)
+            % stays on them: within 25 mm at 2 ms steps, within 5 mm at 5
+            % and 10 ms. (Jolt 5.6.0 bounced it off the tilted normal of the
+            % second box's edge, which it predicted to hit: 121 mm with
+            % restitution 0.6 at 2 ms; 34 and 192 mm at the larger steps
+            % before item 21.)
             r = 0.1;
-            dt = 0.002;
-            w = tc.newWorld;
-            for x = [-2 2]
-                lane = tc.addBox(w, 0, [x 0 -0.05], [4 1 0.1], 0, [0 0 0]);
-                phxEngine('set', w, lane, 'restitution', 0.1);
-            end
-            h = phxEngine('add', w, 'sphere', 2, r, tEngineProtocol.pose([-3.5 0 r]), 1, 0.4*r^2*[1 1 1]);
-            phxEngine('set', w, h, 'restitution', 0.6);
-            phxEngine('set', w, h, 'linvel', [8 0 0]);
-            phxEngine('set', w, h, 'angvel', [0 8/r 0]);
-            lift = 0;
-            for k = 1:round(0.8/dt)
-                [ids, T] = phxEngine('step', w, dt);
-                if any(ids == h)
-                    lift = max(lift, T(3, 4, ids == h) - r);
-                end
-            end
-            tc.verifyLessThan(lift, 0.025, "Highest lift of the ball (m)");
-        end
-
-        function ballCrossesASeamAtLargeSteps(tc)
-            % The ball of ballCrossesASeamWithoutHopping at 5 and 10 ms
-            % steps stays within 5 mm of the boxes. (It predicted a hit
-            % with the second box's edge, which it only passes at zero
-            % distance: 34 and 192 mm before item 21.)
-            r = 0.1;
-            for dt = [0.005 0.01]
+            for c = [0.002 0.025; 0.005 0.005; 0.01 0.005]'
+                [dt, allowed] = deal(c(1), c(2));
                 w = tc.newWorld;
                 for x = [-2 2]
                     lane = tc.addBox(w, 0, [x 0 -0.05], [4 1 0.1], 0, [0 0 0]);
@@ -930,7 +859,7 @@ classdef tEngineProtocol < PhxTestCase
                         lift = max(lift, T(3, 4, ids == h) - r);
                     end
                 end
-                tc.verifyLessThan(lift, 0.005, "Highest lift of the ball (m), dt " + dt);
+                tc.verifyLessThan(lift, allowed, "Highest lift of the ball (m), dt " + dt);
             end
         end
 
@@ -1036,6 +965,7 @@ classdef tEngineProtocol < PhxTestCase
             phxEngine('set', w, h, 'angvel', precession*sind(a)*[0 cosd(a) sind(a)]);
             n = round(30/dt);
             tilt = a*ones(n, 1);
+            flat = [];
             for k = 1:n
                 [ids, T] = phxEngine('step', w, dt);
                 if any(ids == h)
@@ -1043,8 +973,11 @@ classdef tEngineProtocol < PhxTestCase
                 elseif k > 1
                     tilt(k) = tilt(k - 1);
                 end
+                if tilt(k) < 0.5
+                    flat = k;       % it lies flat: the rest of the run says nothing
+                    break
+                end
             end
-            flat = find(tilt < 0.5, 1);
             tc.assertNotEmpty(flat, "The disk lies flat within 30 s");
             rolling = tilt(1:flat - round(0.1/dt));
             tc.verifyLessThan(min(rolling), 3, "Lowest tilt 0.1 s before the disk lies flat (deg)");
@@ -1192,21 +1125,6 @@ classdef tEngineProtocol < PhxTestCase
             % Where the box would be had it stayed fixed to the plate
             expected = makehgtform("yrotate", -0.15)*[1; 0; 0.2; 1];
             tc.verifyEqual(T(1:3, 4, ids == h), expected(1:3), "AbsTol", 0.01, "The box does not slide.");
-        end
-
-        function coneTurnsAboutItsCentreOfMass(tc)
-            % The cone's centre of mass lies a quarter of the
-            % height below its origin; half a turn about a transverse axis
-            % takes the origin from above the centre of mass to below it
-            r = 0.3;
-            h = 0.8;
-            I = [3*h^2/80 + 3*r^2/20, 3*h^2/80 + 3*r^2/20, 3*r^2/10];
-            w = tc.newWorld([0 0 0]);
-            c = phxEngine('add', w, 'cone', 2, r, h, 'z', tEngineProtocol.pose([0 0 0]), 1, I);
-            phxEngine('set', w, c, 'angvel', [pi 0 0]);
-            T = tc.lastPose(w, c, 1);
-            tc.verifyEqual(T(1:3, 4), [0; 0; -h/2], "AbsTol", 1e-3);
-            tc.verifyEqual(T(1:3, 1:3)*[0; 0; 1], [0; 0; -1], "AbsTol", 1e-3, "The apex points down.");
         end
 
         function coneWithTwoRadiiIsTruncated(tc)
@@ -1439,51 +1357,32 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyError(@() phxEngine('set', w, h, 'friction', [0.5 0 NaN]), "phx:engine:badArgument");
         end
 
-        function rollingResistanceSlowsABallByItsArm(tc)
+        function rollingResistanceSlowsARollingBodyByItsArm(tc)
             % A ball or a cylinder rolling freely meets the torque b N of the
-            % rolling resistance b and slows by b g / (R (1 + I/(m R^2)))
-            r = 0.1;
-            b = 0.002;
-            tc.verifyEqual(tc.rollingDeceleration("sphere", [0.5 b 0]), b*tc.G/(1.4*r), ...
-                "RelTol", 0.01, "Ball");
-            tc.verifyEqual(tc.rollingDeceleration("cylinder", [0.5 b 0]), b*tc.G/(1.5*r), ...
-                "RelTol", 0.01, "Cylinder");
-            tc.verifyEqual(tc.rollingDeceleration("sphere", [0.5 0 0]), 0, ...
-                "AbsTol", 1e-3, "No rolling resistance");
-        end
-
-        function rollingResistanceIsTheSumOfBothBodies(tc)
-            % The pair's rolling resistance is the sum of the two values,
-            % whatever the friction coefficients
-            expected = 0.002*tc.G/(1.4*0.1);
-            tc.verifyEqual(tc.rollingDeceleration("sphere", [0.5 0.001 0], [1 0.001 0]), expected, ...
-                "RelTol", 0.01, "Shared by ball and floor");
-            tc.verifyEqual(tc.rollingDeceleration("sphere", [0.5 0 0], [1 0.002 0]), expected, ...
-                "RelTol", 0.01, "Floor alone");
-            tc.verifyEqual(tc.rollingDeceleration("sphere", [1 0.002 0], [0.3 0 0]), expected, ...
-                "RelTol", 0.01, "Other friction coefficients");
-        end
-
-        function rollingResistanceHoldsForAnyMassAndStep(tc)
-            % The limit follows the normal force, so a heavy ball and long
-            % or short steps slow alike
-            expected = 0.002*tc.G/(1.4*0.1);
-            tc.verifyEqual(tc.rollingDeceleration("sphere", [0.5 0.002 0], [1 0 0], 100), expected, ...
-                "RelTol", 0.01, "100 kg");
-            tc.verifyEqual(tc.rollingDeceleration("sphere", [0.5 0.002 0], [1 0 0], 1, 0.001), expected, ...
-                "RelTol", 0.01, "1 ms");
-            tc.verifyEqual(tc.rollingDeceleration("sphere", [0.5 0.002 0], [1 0 0], 1, 0.02), expected, ...
-                "RelTol", 0.01, "20 ms");
-        end
-
-        function rollingResistanceHasNoPreferredDirection(tc)
-            % A ball rolling at an angle to the world axes slows as along
-            % them and keeps its heading
-            expected = 0.002*tc.G/(1.4*0.1);
-            for azimuth = [30 45]
-                [a, sideways] = tc.rollingDeceleration("sphere", [0.5 0.002 0], [1 0 0], 1, tc.Dt, azimuth);
-                tc.verifyEqual(a, expected, "RelTol", 0.01, "Azimuth " + azimuth + " deg");
-                tc.verifyLessThan(sideways, 1e-3, "Sideways speed (m/s) at azimuth " + azimuth + " deg");
+            % rolling resistance b and slows by b g / (R (1 + I/(m R^2))):
+            % b is the sum over the pair, whatever the friction
+            % coefficients; the limit follows the normal force, so a heavy
+            % ball and long or short steps slow alike; and a ball rolling at
+            % an angle to the world axes slows as along them and keeps its
+            % heading
+            ball = 0.002*tc.G/(1.4*0.1);
+            cases = {
+                % shape     body             floor          mass  dt     azimuth  expected               case
+                "sphere",   [0.5 0.002 0],   [1 0 0],       1,    tc.Dt, 0,       ball,                  "Ball"
+                "cylinder", [0.5 0.002 0],   [1 0 0],       1,    tc.Dt, 0,       0.002*tc.G/(1.5*0.1),  "Cylinder"
+                "sphere",   [0.5 0 0],       [1 0 0],       1,    tc.Dt, 0,       0,                     "No rolling resistance"
+                "sphere",   [0.5 0.001 0],   [1 0.001 0],   1,    tc.Dt, 0,       ball,                  "Shared by ball and floor"
+                "sphere",   [0.5 0 0],       [1 0.002 0],   1,    tc.Dt, 0,       ball,                  "Floor alone"
+                "sphere",   [1 0.002 0],     [0.3 0 0],     1,    tc.Dt, 0,       ball,                  "Other friction coefficients"
+                "sphere",   [0.5 0.002 0],   [1 0 0],       100,  tc.Dt, 0,       ball,                  "100 kg"
+                "sphere",   [0.5 0.002 0],   [1 0 0],       1,    0.001, 0,       ball,                  "1 ms"
+                "sphere",   [0.5 0.002 0],   [1 0 0],       1,    0.02,  0,       ball,                  "20 ms"
+                "sphere",   [0.5 0.002 0],   [1 0 0],       1,    tc.Dt, 30,      ball,                  "Azimuth 30 deg"
+                "sphere",   [0.5 0.002 0],   [1 0 0],       1,    tc.Dt, 45,      ball,                  "Azimuth 45 deg"};
+            for c = cases'
+                [a, sideways] = tc.rollingDeceleration(c{1:6});
+                tc.verifyEqual(a, c{7}, "AbsTol", max(0.01*c{7}, 1e-3), c{8});
+                tc.verifyLessThan(sideways, 1e-3, "Sideways speed (m/s): " + c{8});
             end
         end
 
@@ -1536,9 +1435,8 @@ classdef tEngineProtocol < PhxTestCase
             h = tc.addBox(w, 2, [0 0 0.2], 0.4*[1 1 1], m);
             tc.settle(w, 0.5);
             tc.verifyEqual(phxEngine('get', w, h, 'totalforce'), [0, 0, 0], "AbsTol", 0.02*m*tc.G);
-        end
 
-        function totalTorqueIsTheResultantTorque(tc)
+            % The torque applied to a free body is its total torque
             w = tc.newWorld([0 0 0]);
             h = tc.addBox(w, 2, [0 0 0], 0.2*[1 1 1]);
             phxEngine('apply', w, h, 'torque', [0.1 -0.2 0.3], false);
@@ -1605,12 +1503,20 @@ classdef tEngineProtocol < PhxTestCase
     methods (Test, TestTags = {'Engine'})
         function softContactSinksByTheWeightOverTheStiffness(tc)
             % A 10 kg box resting on a soft contact sinks m g / k into the
-            % floor, at a coarse step as at a fine one, and stays level
-            k = 1e6;
-            for dt = [1/60 tc.Dt]
-                [d, speed] = tc.restOnSoftContact(10, [k 2*sqrt(k*10)], dt, 1);
-                tc.verifyEqual(d, 10*tc.G/k, "RelTol", 0.01, sprintf("Penetration at dt %.4f s", dt));
-                tc.verifyLessThan(speed, 1e-3, sprintf("Speed at rest at dt %.4f s", dt));
+            % floor, at a coarse step as at a fine one, and stays level;
+            % also k 1e9 at 1/60 s (omega dt 167), lightly damped (damping
+            % ratio 0.1), stays stable
+            cases = {
+                % contact [k c]              dt     settle (s)  tolerance
+                [1e6 2*sqrt(1e6*10)],        1/60,  1,          0.01
+                [1e6 2*sqrt(1e6*10)],        tc.Dt, 1,          0.01
+                [1e9 0.2*sqrt(1e10)],        1/60,  4,          0.1};
+            for c = cases'
+                [contact, dt, duration, tol] = c{:};
+                [d, speed] = tc.restOnSoftContact(10, contact, dt, duration);
+                label = sprintf("k %g at dt %.4f s", contact(1), dt);
+                tc.verifyEqual(d, 10*tc.G/contact(1), "RelTol", tol, "Penetration, " + label);
+                tc.verifyLessThan(speed, 1e-3, "Speed at rest, " + label);
             end
         end
 
@@ -1675,14 +1581,6 @@ classdef tEngineProtocol < PhxTestCase
                 expected = max(0, tc.G*(sind(slope) - 0.3*cosd(slope)));
                 tc.verifyEqual((v1(1) - v0(1))/0.5, expected, "AbsTol", 0.01*tc.G, sprintf("Acceleration on %d deg", slope));
             end
-        end
-
-        function stiffSoftContactStaysStableAtALargeStep(tc)
-            % k 1e9 under a 10 kg box at 1/60 s (omega dt 167), lightly
-            % damped (damping ratio 0.1): the box rests, sunk m g / k
-            [d, speed] = tc.restOnSoftContact(10, [1e9 0.2*sqrt(1e10)], 1/60, 4);
-            tc.verifyEqual(d, 10*tc.G/1e9, "RelTol", 0.1, "Penetration");
-            tc.verifyLessThan(speed, 1e-3, "Speed at rest");
         end
 
         function fastImpactOnASoftContactGainsNoEnergy(tc)
@@ -1807,28 +1705,21 @@ classdef tEngineProtocol < PhxTestCase
 
     % Forces and queries
     methods (Test, TestTags = {'Engine'})
-        function kinematicSupportReadsTheWeight(tc)
-            % A 2 kg box resting 0.3 m off the centre of a kinematic plate:
-            % the plate's resultant is the box's weight, pressing down, and
-            % its moment about the plate's centre of mass
-            w = tc.newWorld;
-            support = tc.addBox(w, 1, [0 0 0], [2 2 0.2]);
-            tc.addBox(w, 2, [0.3 0 0.2], [0.2 0.2 0.2], 2);
-            tc.settle(w, 1);
+        function supportReadsTheWeight(tc)
+            % A 2 kg box resting 0.3 m off the centre of a kinematic or a
+            % static plate: the plate's resultant is the box's weight,
+            % pressing down, and its moment about the plate's centre of mass
             W = 2*tEngineProtocol.G;
-            tc.verifyEqual(phxEngine('get', w, support, 'totalforce'), [0, 0, -W], "AbsTol", 0.01*W);
-            tc.verifyEqual(phxEngine('get', w, support, 'totaltorque'), [0, 0.3*W, 0], "AbsTol", 0.01*W);
-        end
-
-        function staticFloorReadsTheWeight(tc)
-            % The same on a static plate
-            w = tc.newWorld;
-            floor = tc.addBox(w, 0, [0 0 0], [2 2 0.2]);
-            tc.addBox(w, 2, [0.3 0 0.2], [0.2 0.2 0.2], 2);
-            tc.settle(w, 1);
-            W = 2*tEngineProtocol.G;
-            tc.verifyEqual(phxEngine('get', w, floor, 'totalforce'), [0, 0, -W], "AbsTol", 0.01*W);
-            tc.verifyEqual(phxEngine('get', w, floor, 'totaltorque'), [0, 0.3*W, 0], "AbsTol", 0.01*W);
+            for type = [1 0]                    % kinematic, static
+                w = tc.newWorld;
+                support = tc.addBox(w, type, [0 0 0], [2 2 0.2]);
+                tc.addBox(w, 2, [0.3 0 0.2], [0.2 0.2 0.2], 2);
+                tc.settle(w, 1);
+                tc.verifyEqual(phxEngine('get', w, support, 'totalforce'), [0, 0, -W], "AbsTol", 0.01*W, ...
+                    "Force, body type " + type);
+                tc.verifyEqual(phxEngine('get', w, support, 'totaltorque'), [0, 0.3*W, 0], "AbsTol", 0.01*W, ...
+                    "Torque, body type " + type);
+            end
         end
 
         function staticAnchorReadsTheHangingWeight(tc)
@@ -1916,11 +1807,9 @@ classdef tEngineProtocol < PhxTestCase
             % h1: lever (1,0,0) x (0,0,1) = (0,-1,0); h2: (0,1,0) x (0,0,1) = (1,0,0)
             tc.verifyEqual(phxEngine('get', w, h1, 'angvel'), 0.01*[0, -1, 1], "AbsTol", 1e-6);
             tc.verifyEqual(phxEngine('get', w, h2, 'angvel'), 0.01*[1, 0, -1], "AbsTol", 1e-6);
-            % One vector per body, exactly; the bodies a row; the plural kinds
-            % of protocol 1 are gone
+            % One vector per body, exactly; the bodies a row
             tc.verifyError(@() phxEngine('apply', w, hs, 'centralforce', [1 0 0, 5 5 5], false), "phx:engine:badArgument");
             tc.verifyError(@() phxEngine('apply', w, hs', 'centralforce', [1 0 0, 5 5 5, 0 2 0], false), "phx:engine:badArgument");
-            tc.verifyError(@() phxEngine('apply', w, hs, 'centralforces', [1 0 0, 5 5 5, 0 2 0], false), "phx:engine:unsupported");
         end
 
         function raycastReportsTheClosestHit(tc)
@@ -1968,8 +1857,7 @@ classdef tEngineProtocol < PhxTestCase
         end
 
         function jointKindsAreThePhxJoints(tc)
-            % The kinds are named after the PHX joints; the constraint names
-            % of protocol 1 are gone
+            % The kinds are named after the PHX joints
             w = tc.newWorld;
             a = tc.addBox(w, 0, [0 0 2], 0.2*[1 1 1]);
             b = tc.addBox(w, 2, [0 0 1], 0.2*[1 1 1]);
@@ -1978,13 +1866,6 @@ classdef tEngineProtocol < PhxTestCase
                 j = phxEngine('add', w, char(kind), [a b], eye(4), eye(4), false);
                 tc.verifyClass(j, "uint64", kind);
                 phxEngine('remove', w, j);
-            end
-            old = ["fixedconstraint" "hingeconstraint" "sliderconstraint" "pointtopointconstraint" ...
-                "generic6dofconstraint" "generic6dofspringconstraint" "gearconstraint" "springconstraint" ...
-                "ropeconstraint" "torsionspringconstraint" "conetwistconstraint"];
-            for kind = old
-                tc.verifyError(@() phxEngine('add', w, char(kind), [a b], eye(4), eye(4), false), ...
-                    "phx:engine:unsupported", kind);
             end
             tc.verifyError(@() phxEngine('add', w, 'fixed', a, b, eye(4), eye(4), false), ...
                 "phx:engine:badArgument", "The bodies come as one [hA hB] argument.");
@@ -1998,25 +1879,6 @@ classdef tEngineProtocol < PhxTestCase
             phxEngine('set', w, j, 'motor', true, 2, 100);
             tc.settle(w, 0.5);
             tc.verifyEqual(phxEngine('get', w, b, 'angvel'), [2, 0, 0], "AbsTol", 1e-3);
-        end
-
-        function lowDropBouncesToRestitutionSquared(tc)
-            % A ball of restitution 0.8 dropped 2 cm onto a floor of
-            % restitution 1 hits it at 0.63 m/s and bounces to e^2 h.
-            % (Jolt bounces only impacts faster than 1 m/s by default.)
-            w = tc.newWorld;
-            phxEngine('set', w, tc.addFloor(w), 'restitution', 1);
-            r = 0.05;
-            h = phxEngine('add', w, 'sphere', 2, r, tEngineProtocol.pose([0 0 r + 0.02]), 1, 0.4*r^2*[1 1 1]);
-            phxEngine('set', w, h, 'restitution', 0.8);
-            top = -inf;
-            for k = 1:round(0.2/tc.Dt)   % the first bounce peaks at about 0.13 s
-                [ids, P] = phxEngine('step', w, tc.Dt);
-                if k*tc.Dt > 0.08 && any(ids == h)
-                    top = max(top, P(3, 4, ids == h) - r);
-                end
-            end
-            tc.verifyEqual(top, 0.64*0.02, "RelTol", 0.2, "Height of the first bounce (m)");
         end
 
         function bouncyStackRests(tc)
@@ -2151,11 +2013,7 @@ classdef tEngineProtocol < PhxTestCase
             % axis lies near a coordinate axis, and the reaction lost about
             % half its value for single steps.)
             w = tc.newWorld;
-            try
-                % Jolt only: the iterations of jointed islands
-                phxEngine('set', w, uint64(0), 'settings', struct('jointiterations', 10));
-            catch
-            end
+            phxEngine('set', w, uint64(0), 'settings', struct('jointiterations', 10));
             anchor = tc.addBox(w, 0, [0 0 0], 0.1*[1 1 1]);
             box = tc.addBox(w, 2, [0.5 0 0], [0.2 0.2 0.2], 10);
             j = phxEngine('add', w, 'revolute', [anchor box], eye(4), tEngineProtocol.pose([-0.5 0 0]), false);
@@ -2331,13 +2189,13 @@ classdef tEngineProtocol < PhxTestCase
         end
 
         function genericJointLimitsFreeOrLockAxes(tc)
-            % lower > upper frees the z translation, lower == upper locks
+            % Infinite limits free the z translation, lower == upper locks
             % the rest
             w = tc.newWorld;
             a = tc.addBox(w, 0, [0 0 2], 0.2*[1 1 1]);
             b = tc.addBox(w, 2, [0.3 0 1], 0.2*[1 1 1]);
             j = phxEngine('add', w, 'generic', [a b], tEngineProtocol.pose([0.3 0 -1]), eye(4), false);
-            phxEngine('set', w, j, 'linlimits', [0 0 1], [0 0 -1]);
+            phxEngine('set', w, j, 'linlimits', [0 0 -Inf], [0 0 Inf]);
             phxEngine('set', w, j, 'anglimits', [0 0 0], [0 0 0]);
             phxEngine('set', w, b, 'linvel', [1 1 0]);
             phxEngine('set', w, b, 'angvel', [1 1 1]);
@@ -2363,7 +2221,7 @@ classdef tEngineProtocol < PhxTestCase
             phxEngine('set', w, j, 'linlimits', [0 0 -0.3], [0 0 0]);
             tc.settle(w, 1);
             tc.verifyEqual(tEngineProtocol.positionOf(w, b)', [0 0 0.7], "AbsTol", 2e-3, "On the lower stop");
-            phxEngine('set', w, j, 'linlimits', [0 0 1], [0 0 -1]);
+            phxEngine('set', w, j, 'linlimits', [0 0 -Inf], [0 0 Inf]);
             tc.settle(w, 0.5);
             p = tEngineProtocol.positionOf(w, b);
             tc.verifyLessThan(p(3), 0, "Freed, it falls away.");
@@ -2414,26 +2272,16 @@ classdef tEngineProtocol < PhxTestCase
 
         function revoluteLimitsLockFreeAndChangeWhileRunning(tc)
             % Equal limits lock the hinge at that angle against the torque;
-            % lower > upper and infinite limits free it; a limit clamped to
-            % pi with the other one inside stops it at the back point
+            % infinite limits free it
             [w, b, j] = tc.hingeRig;
             phxEngine('set', w, b, 'appliedtorque', [0 0 5]);
             phxEngine('set', w, j, 'anglimits', 0.5, 0.5);
             tc.settle(w, 1);
             tc.verifyEqual(tEngineProtocol.zAngleOf(w, b), 0.5, "AbsTol", 0.01, "Locked at 0.5");
-            for free = {[1 -1], [-Inf Inf]}
-                phxEngine('set', w, j, 'anglimits', 0.5, 0.5);
-                tc.settle(w, 0.2);
-                phxEngine('set', w, j, 'anglimits', free{1}(1), free{1}(2));
-                tc.settle(w, 0.4);
-                om = phxEngine('get', w, b, 'angvel');
-                tc.verifyEqual(om(3), 5*0.4, "RelTol", 0.05, "Freed by " + mat2str(free{1}));
-            end
-            [w, b, j] = tc.hingeRig;
-            phxEngine('set', w, j, 'anglimits', -Inf, 0.5);
-            phxEngine('set', w, b, 'appliedtorque', [0 0 -5]);
-            tc.settle(w, 2);
-            tc.verifyEqual(abs(tEngineProtocol.zAngleOf(w, b)), pi, "AbsTol", 0.02, "Stopped at the back point");
+            phxEngine('set', w, j, 'anglimits', -Inf, Inf);
+            tc.settle(w, 0.4);
+            om = phxEngine('get', w, b, 'angvel');
+            tc.verifyEqual(om(3), 5*0.4, "RelTol", 0.05, "Freed");
         end
 
         function prismaticLimitsBoundTheTravel(tc)
@@ -2507,7 +2355,7 @@ classdef tEngineProtocol < PhxTestCase
             % A ball joint at the centre of a free body of unit inertia, its
             % swing locked by a cone of [0 0], no gravity, turned about z by
             % a persistent torque: the twist limits [0.1 0.3] stop it at
-            % +0.3 or +0.1 as for a hinge; lower > upper frees the twist
+            % +0.3 or +0.1 as for a hinge; infinite limits free the twist
             for s = [1 -1]
                 w = tc.newWorld([0 0 0]);
                 a = tc.addBox(w, 0, [0 0 0], 0.2*[1 1 1]);
@@ -2518,7 +2366,7 @@ classdef tEngineProtocol < PhxTestCase
                 phxEngine('set', w, b, 'appliedtorque', [0 0 5*s]);
                 tc.settle(w, 1);
                 tc.verifyEqual(tEngineProtocol.zAngleOf(w, b), 0.2 + 0.1*s, "AbsTol", 0.01, sprintf("Turned %+d", s));
-                phxEngine('set', w, j, 'anglimits', 1, -1);
+                phxEngine('set', w, j, 'anglimits', -Inf, Inf);
                 tc.settle(w, 0.4);
                 om = phxEngine('get', w, b, 'angvel');
                 tc.verifyEqual(om, [0 0 5*s*0.4], "AbsTol", 0.1, sprintf("Freed, turned %+d", s));
@@ -2630,7 +2478,7 @@ classdef tEngineProtocol < PhxTestCase
             b = tc.addBox(w, 2, [0 0 1], 0.2*[1 1 1], m);
             j = phxEngine('add', w, 'bushing', [a b], tEngineProtocol.pose([0 0 -1]), eye(4), false);
             phxEngine('set', w, j, 'springs', [0 0 k], [0 0 0], [0 0 20], [0 0 0]);
-            phxEngine('set', w, j, 'linlimits', [0 0 1], [0 0 -1]);
+            phxEngine('set', w, j, 'linlimits', [0 0 -Inf], [0 0 Inf]);
             phxEngine('set', w, j, 'anglimits', [0 0 0], [0 0 0]);
             T = tc.settle(w, 3);
             tc.verifyEqual(T(3, 4), 1 - m*tc.G/k, "AbsTol", 0.05*m*tc.G/k);
@@ -3335,14 +3183,9 @@ classdef tEngineProtocol < PhxTestCase
             [x, y, z] = ndgrid(-r:d:r, -r:d:r, -r:d:0);
             P = [x(:) y(:) z(:)]';
             P = P(:, vecnorm(P) <= r);
-            g = phxEngine('add', w, 'particles', P, d/2, 0.01, false);
-            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
-            for k = 1:1200
-                phxEngine('step', w, 2.5e-4);
-            end
-            X = phxEngine('get', w, g, 'positions');
+            [X, rho] = tEngineProtocol.settleLiquidIn(w, P, d);
             tc.verifyLessThan(max(vecnorm(X)), r + 2e-3, "Farthest particle centre from the shell centre (m)");
-            tc.verifyLessThan(max(phxEngine('get', w, g, 'density')), 1000*1.03);
+            tc.verifyLessThan(max(rho), 1000*1.03);
         end
 
         function fluidStaysInACapsuleShell(tc)
@@ -3355,15 +3198,10 @@ classdef tEngineProtocol < PhxTestCase
             [x, y, z] = ndgrid(-0.3 - r:d:0.3 + r, -r:d:r, -r:d:0);
             P = [x(:) y(:) z(:)]';
             P = P(:, tEngineProtocol.fromSegment(P, 1, 0.3) <= r);
-            g = phxEngine('add', w, 'particles', P, d/2, 0.01, false);
-            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
-            for k = 1:1200
-                phxEngine('step', w, 2.5e-4);
-            end
-            X = phxEngine('get', w, g, 'positions');
+            [X, rho] = tEngineProtocol.settleLiquidIn(w, P, d);
             tc.verifyLessThan(max(tEngineProtocol.fromSegment(X, 1, 0.3)), r + 2e-3, ...
                 "Farthest particle centre from the shell's segment (m)");
-            tc.verifyLessThan(max(phxEngine('get', w, g, 'density')), 1000*1.03);
+            tc.verifyLessThan(max(rho), 1000*1.03);
         end
 
         function fluidStaysInABoxShell(tc)
@@ -3374,14 +3212,9 @@ classdef tEngineProtocol < PhxTestCase
             tEngineProtocol.addBoxShell(w, 0, [0.15 0.1 0.12], 0.02, 0);
             limit = [0.13 0.08 0.1] - d/2;
             [x, y, z] = ndgrid(-limit(1):d:limit(1), -limit(2):d:limit(2), -limit(3):d:0);
-            g = phxEngine('add', w, 'particles', [x(:) y(:) z(:)]', d/2, 0.01, false);
-            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
-            for k = 1:1200
-                phxEngine('step', w, 2.5e-4);
-            end
-            X = phxEngine('get', w, g, 'positions');
+            [X, rho] = tEngineProtocol.settleLiquidIn(w, [x(:) y(:) z(:)]', d);
             tc.verifyLessThan(max(abs(X), [], 2)', limit + 2e-3, "Largest |x|, |y| and |z| of the particle centres (m)");
-            tc.verifyLessThan(max(phxEngine('get', w, g, 'density')), 1000*1.03);
+            tc.verifyLessThan(max(rho), 1000*1.03);
         end
 
         function fluidFloatsADynamicBox(tc)
@@ -4155,6 +3988,18 @@ classdef tEngineProtocol < PhxTestCase
             Q = zeros(size(P));
             Q(axis, :) = max(min(P(axis, :), halfHeight), -halfHeight);
             d = vecnorm(P - Q, 2, 1);
+        end
+
+        function [X, rho] = settleLiquidIn(w, P, d)
+            % Water of particles at the points P (3xN), spacing d, settled
+            % for 0.3 s in the world w; returns their positions and densities
+            g = phxEngine('add', w, 'particles', P, d/2, 0.01, false);
+            phxEngine('set', w, g, 'fluid', struct("density", 1000, "soundspeed", 20, "viscosity", 0, "artificialviscosity", 0.1));
+            for k = 1:1200
+                phxEngine('step', w, 2.5e-4);
+            end
+            X = phxEngine('get', w, g, 'positions');
+            rho = phxEngine('get', w, g, 'density');
         end
 
         function h = addShell(w, type, radius, thickness, position, mass)

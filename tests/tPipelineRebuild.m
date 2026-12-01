@@ -9,8 +9,7 @@ classdef tPipelineRebuild < PhxTestCase
 %   The pipelines are private, so these tests drive the rebuild from the
 %   outside: through the object counts the public dispPipelines display
 %   reports, through bodies keeping their identity across a rebuild, and
-%   through a body deleted mid-run leaving a steppable simulation behind
-%   (the crash fixed by the 1.0.6 engine).
+%   through the simulation stepping on after a body is deleted mid-run.
 %
 %   Deleting a body also deletes whatever cannot work without it - a joint
 %   or a spring that would be left with a single body. That is what keeps an
@@ -46,55 +45,6 @@ classdef tPipelineRebuild < PhxTestCase
             tc.verifyGreaterThan(late.Position(3), first.Position(3));
         end
 
-        function deleteBodyMidRunLeavesSimulationSteppable(tc)
-            % Regression guard for the memory corruption fixed by the 1.0.6
-            % engine: deleting a body mid-run used to kill the whole MATLAB
-            % process at the next teardown. Reaching the end of this test is
-            % the assertion; the verifications only confirm that the
-            % survivors keep simulating.
-            tc.requireEngine;
-            ground = tc.spawnBody([0 0 -0.5], "Type", "static");
-            gate = tc.spawnBody([0 1 1], "Type", "static");
-            ball = tc.spawnBody([0 0 5]);
-            sim = phx.Simulation([ground gate ball]);
-            tc.addTeardown(@() PhxTestCase.deleteIfValid(sim));
-
-            sim.step(0.2, 20, -1);
-            delete(gate);
-            tc.verifyNumElements(sim.Children, 2);
-
-            sim.step(0.2, 20, -1);
-            tc.verifyLessThan(ball.Position(3), 5);
-            tc.verifyEqual(ground.Position, [0 0 -0.5], "AbsTol", 1e-9);
-
-            delete(sim);            % the call this used to crash in
-            tc.verifyFalse(isvalid(sim));
-        end
-
-        function jointedBodyDeletionLeavesSimulationSteppable(tc)
-            % Deleting the middle body of a jointed chain takes both joints
-            % with it, and the rest of the chain carries on.
-            tc.requireEngine;
-            base = tc.spawnBody([0 0 0], "Type", "static");
-            middle = tc.spawnBody([0 0 2]);
-            tip = tc.spawnBody([0 0 4]);
-            lower = phx.RevoluteJoint(base, middle, "PointA", [0 0 1], "PointB", [0 0 -1]);
-            upper = phx.RevoluteJoint(middle, tip, "PointA", [0 0 1], "PointB", [0 0 -1]);
-            sim = phx.Simulation([base middle tip]);
-            tc.addTeardown(@() PhxTestCase.deleteIfValid(sim));
-
-            sim.step(0.2, 40, -1);
-            delete(middle);
-            sim.step(0.2, 40, -1);
-
-            tc.verifyTrue(isvalid(tip));
-            tc.verifyTrue(all(isfinite(tip.Position)));
-            delete(sim);
-            tc.verifyFalse(isvalid(sim));
-            tc.verifyFalse(isvalid(lower));
-            tc.verifyFalse(isvalid(upper));
-        end
-
         function deletingABodyDeletesWhatCannotWorkWithoutIt(tc)
             % A joint needs two bodies and a spring needs two bodies, so
             % losing one takes them with it: a half-connected joint is
@@ -120,6 +70,8 @@ classdef tPipelineRebuild < PhxTestCase
 
             sim.step(0.2, 40, -1);
             tc.verifyTrue(all(isfinite(far.Position)));
+            delete(sim);
+            tc.verifyFalse(isvalid(sim));
         end
 
         function bodyIdentitySurvivesDeleteAndAdd(tc)
@@ -149,22 +101,6 @@ classdef tPipelineRebuild < PhxTestCase
             tc.verifyLessThan(bodies(1).Position(3), late.Position(3));
         end
 
-        function pipelineCountsFollowTheObjectSet(tc)
-            % Bodies are batched into one phx.Body.updateView entry, whose
-            % object count has to track additions and deletions.
-            tc.requireEngine;
-            bodies = [tc.spawnBody([0 0 10]) tc.spawnBody([2 0 10])];
-            sim = phx.Simulation(bodies);
-            tc.addTeardown(@() PhxTestCase.deleteIfValid(sim));
-            tc.verifyEqual(tPipelineRebuild.redrawCount(sim), 2);
-
-            sim.addObjects(tc.spawnBody([4 0 10]));
-            tc.verifyEqual(tPipelineRebuild.redrawCount(sim), 3);
-
-            delete(bodies(1));
-            tc.verifyEqual(tPipelineRebuild.redrawCount(sim), 2);
-        end
-
         function rebuildDoesNotAccumulateConstraints(tc)
             % A joint is rebuilt on every updatePipelines. If the previous
             % engine constraint is not removed first, the leftovers keep
@@ -179,10 +115,12 @@ classdef tPipelineRebuild < PhxTestCase
         end
 
         function cascadingDeleteStillLeavesRebuiltPipelines(tc)
-            % A cascading delete holds the pipelines so the whole cascade
-            % costs one rebuild instead of one per deleted object. The hold
-            % has to be released and the rebuild actually performed: stale
-            % pipelines would keep the deleted body in the redraw set.
+            % Bodies are batched into one phx.Body.updateView entry, whose
+            % object count tracks deletions and additions. A cascading
+            % delete holds the pipelines so the whole cascade costs one
+            % rebuild instead of one per deleted object. The hold has to be
+            % released and the rebuild actually performed: stale pipelines
+            % would keep the deleted body in the redraw set.
             tc.requireEngine;
             % All three are dynamic: a static body is left out of the redraw
             % pipeline, which would make the counts below harder to read.

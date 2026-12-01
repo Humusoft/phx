@@ -1,29 +1,20 @@
 classdef tForceApplication < PhxTestCase
-%tForceApplication Regression tests for local/world force and torque application.
+%tForceApplication Frames of the forces and torques applied to phx.Body.
 %
-%   These guard two engine-wrapper bugs in phx.Body.applyForce/applyTorque
-%   that were fixed 2026-07-17:
-%     * a LOCAL force (or torque) must be rotated into world axes only - the
-%       body's world position must NOT be added to the vector. The old
-%       wrapper transformed the force vector as if it were a point, so a
-%       constant local force grew with the body's distance from the origin.
-%     * a GLOBAL point of application is given in ABSOLUTE world coordinates
-%       and must be converted to a centre-of-mass-relative offset before it
-%       reaches the engine. The old wrapper passed it straight through, so
-%       the moment was taken about the world origin instead of the body.
+%   applyForce and applyTorque take their vectors and points in the body
+%   frame unless told otherwise: a local vector is rotated into world axes
+%   (the body's position does not enter it), and a global point is an
+%   absolute world point, the moment taken about the body. The engine does
+%   the conversion (tEngineProtocol checks it there); these cases check
+%   that the defaults and flags of the methods reach it as documented.
 %
-%   Every case applies a single known force/torque to a 1 kg cube for one
-%   short step with gravity off, then checks the resulting velocity against
-%   the analytic impulse dv = F*dt/m (and dw = tau*dt/I). The expected values
-%   are derived from the body's own Mass/Inertia so the test targets the
-%   application logic, not the mass/inertia computation (see tShapeMass).
-%   The body is deliberately placed far from the origin and often rotated,
-%   which is exactly where both bugs used to show up.
-%
-%   The cases are a table rather than one test each, so that the matrix they
-%   span - local/world vector against local/global point, upright and
-%   rotated - can be read in one place. The name of each row becomes the
-%   name of its test.
+%   Every case applies a single known force/torque to a 1 kg cube, far
+%   from the origin and turned, for one short step with gravity off, then
+%   checks the resulting velocity against the analytic impulse dv = F*dt/m
+%   (and dw = tau*dt/I). The expected values are derived from the body's
+%   own Mass/Inertia so the test targets the application, not the
+%   mass/inertia computation (see tShapeMass). The cases are a table; the
+%   name of each row becomes the name of its test.
 %
 %   A test of its own checks the persistent loads AppliedForce and
 %   AppliedTorque: they act in every step, in the body frame, until changed.
@@ -59,10 +50,23 @@ classdef tForceApplication < PhxTestCase
             sim = phx.Simulation(b, "Gravity", [0 0 0]);
             tc.addTeardown(@() delete(sim));
 
+            % Only the arguments a case gives are passed, so that the others
+            % take their defaults
             if isempty(Case.Torque)
-                b.applyForce(Case.Force, Case.Point, Case.LocalVector, Case.LocalPoint);
+                args = {Case.Force};
+                if ~isempty(Case.Point)
+                    args{end+1} = Case.Point;
+                end
+                if ~isempty(Case.LocalVector)
+                    args = [args {Case.LocalVector, Case.LocalPoint}];
+                end
+                b.applyForce(args{:});
             else
-                b.applyTorque(Case.Torque, Case.LocalVector);
+                args = {Case.Torque};
+                if ~isempty(Case.LocalVector)
+                    args{end+1} = Case.LocalVector;
+                end
+                b.applyTorque(args{:});
             end
             sim.step(tc.Dt, 1, -1);
 
@@ -150,55 +154,41 @@ classdef tForceApplication < PhxTestCase
             spin = tForceApplication.Spin;
             row = @tForceApplication.makeCase;
 
-            % BUG #1: local force far from origin, no rotation. Body position
-            % must not leak into the force -> pure dv = F/m*dt along x.
-            s.localForceFarFromOrigin = row("Position", far, ...
-                "Force", [10 0 0], "LocalVector", true, ...
-                "LinearVelocity", @(m, I) [10/m*dt 0 0]);
+            % The body is spun +90 deg about z, so local x is world y.
 
-            % BUG #1: rotated body far from origin. The local +x force must
-            % rotate into world +y (rotation IS applied) with no position.
-            s.localForceOnARotatedBody = row("Position", far, "EulerAngles", spin, ...
-                "Force", [10 0 0], "LocalVector", true, ...
+            % A force alone is local by default: local +x pushes along world
+            % +y, and the position of the body does not enter it.
+            s.forceIsLocalByDefault = row("Force", [10 0 0], ...
                 "LinearVelocity", @(m, I) [0 10/m*dt 0]);
 
-            % Control: world-frame force was always correct, stays correct.
-            s.worldForceIsIndependentOfPosition = row("Position", far, "EulerAngles", spin, ...
-                "Force", [0 10 0], "LocalVector", false, ...
+            % A point alone is local by default: 0.5 m along local x is
+            % 0.5 m along world y, so a force up gives the moment
+            % [0 0.5 0] x [0 0 10] = [5 0 0] in world axes.
+            s.pointIsLocalByDefault = row("Force", [0 0 10], "Point", [0.5 0 0], ...
+                "LinearVelocity", @(m, I) [0 0 10/m*dt], ...
+                "AngularVelocity", @(m, I) [5/I(1)*dt 0 0], "Tolerance", 1e-3);
+
+            % A world force stays in world axes on the turned body.
+            s.worldForceStaysInWorldAxes = row("Force", [0 10 0], "Point", [0 0 0], ...
+                "LocalVector", false, "LocalPoint", true, ...
                 "LinearVelocity", @(m, I) [0 10/m*dt 0]);
 
-            % BUG #2: a global point is absolute world coordinates. A point
-            % 0.5 m in +x from the centre of a body at x=100 is [100.5 0 0];
-            % the moment must be taken about the centre (offset 0.5), giving
-            % tau = [0.5 0 0] x [0 0 10] = [0 -5 0], NOT about the origin.
-            s.globalPointOffTheCentre = row("Position", far, ...
-                "Force", [0 0 10], "Point", [100.5 0 0], "LocalPoint", false, ...
+            % A global point is an absolute world point: 0.5 m in +x of the
+            % centre of the body at x = 100 is [100.5 0 0], and the moment
+            % is taken about the centre, [0.5 0 0] x [0 0 10] = [0 -5 0].
+            s.globalPointIsAbsolute = row("Force", [0 0 10], "Point", far + [0.5 0 0], ...
+                "LocalVector", false, "LocalPoint", false, ...
                 "AngularVelocity", @(m, I) [0 -5/I(2)*dt 0], "Tolerance", 1e-3);
 
-            % The same physical point given as a local offset must produce the
-            % same moment - checked against the same analytic value.
-            s.localPointOffTheCentre = row("Position", far, ...
-                "Force", [0 0 10], "Point", [0.5 0 0], "LocalPoint", true, ...
-                "AngularVelocity", @(m, I) [0 -5/I(2)*dt 0], "Tolerance", 1e-3);
-
-            % BUG #2: a global point exactly at the body centre is a zero
-            % offset -> no moment. (Was a large spurious torque before.)
-            s.globalPointAtTheCentre = row("Position", far, ...
-                "Force", [0 0 10], "Point", far, "LocalPoint", false, ...
-                "AngularVelocity", @(m, I) [0 0 0], "Tolerance", 1e-5);
-
-            % Torque shares the local->world vector path. A local torque about
-            % z on a body spun +90 about z stays about world z (invariant);
-            % the position must not leak in -> dw = tau/I*dt about z only.
-            s.localTorqueAboutTheSpinAxis = row("Position", far, "EulerAngles", spin, ...
-                "Torque", [0 0 5], "LocalVector", true, ...
-                "AngularVelocity", @(m, I) [0 0 5/I(3)*dt], "Tolerance", 1e-3);
-
-            % A local torque about +x on a body spun +90 about z becomes a
-            % world torque about +y (rotation applied, no position added).
-            s.localTorqueAcrossTheSpinAxis = row("Position", far, "EulerAngles", spin, ...
-                "Torque", [5 0 0], "LocalVector", true, ...
+            % A torque alone is local by default: about local +x is about
+            % world +y.
+            s.torqueIsLocalByDefault = row("Torque", [5 0 0], ...
                 "AngularVelocity", @(m, I) [0 5/I(2)*dt 0], "Tolerance", 1e-3);
+
+            for name = string(fieldnames(s))'
+                s.(name).Position = far;
+                s.(name).EulerAngles = spin;
+            end
         end
 
         function c = makeCase(Options)
@@ -207,9 +197,9 @@ classdef tForceApplication < PhxTestCase
                 Options.EulerAngles (1, 3) double = [0 0 0]
                 Options.Force (1, 3) double = [0 0 0]
                 Options.Torque double = []
-                Options.Point (1, 3) double = [0 0 0]
-                Options.LocalVector (1, 1) logical = false
-                Options.LocalPoint (1, 1) logical = true
+                Options.Point double = []           % empty: not passed
+                Options.LocalVector logical = []    % empty: the flags not passed
+                Options.LocalPoint logical = []
                 Options.LinearVelocity = []
                 Options.AngularVelocity = []
                 Options.Tolerance (1, 1) double = 1e-4
