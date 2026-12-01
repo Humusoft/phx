@@ -247,6 +247,37 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyEqual(median(arm), 0.05, "AbsTol", 0.005, "Arm of the friction about the disc's axis (m)");
         end
 
+        function smallSphereRollsOnALargeBoxWithoutSlipping(tc)
+            % A sphere of 1 cm rolls down a box 50 m long tilted 30 deg, at a
+            % friction 1.5 times the least that keeps it rolling, 1 ms steps:
+            % a rigid roll has no slip. (Its contact with the box went to
+            % the general collision's EPA, which takes the sphere as a
+            % polytope: it slipped at up to 12 mm/s.)
+            angle = 30;
+            rad = 0.01;
+            k = 0.4;
+            mu = 1.5*tand(angle)*k/(1 + k);
+            dt = 0.001;
+            w = tc.newWorld;
+            phxEngine('set', w, uint64(0), 'settings', struct('margin', 0.001));
+            R = [cosd(angle) 0 sind(angle); 0 1 0; -sind(angle) 0 cosd(angle)];   % down-slope towards +x
+            plane = phxEngine('add', w, 'box', 0, [25 1.02 0.5], [R R*[0; 0; -0.5]; 0 0 0 1], 0, [0 0 0]);
+            phxEngine('set', w, plane, 'friction', 1);
+            p0 = R*[-24.48; 0; rad];
+            ball = phxEngine('add', w, 'sphere', 2, rad, [R p0; 0 0 0 1], 1, k*rad^2*[1 1 1]);
+            phxEngine('set', w, ball, 'friction', mu^2);   % mu against the plane (geometric mean)
+            slip = 0;
+            for j = 1:round(2/dt)
+                [~] = phxEngine('step', w, dt);
+                if j*dt >= 0.2
+                    v = R(:, 1)'*phxEngine('get', w, ball, 'linvel')';
+                    om = R(:, 2)'*phxEngine('get', w, ball, 'angvel')';
+                    slip = max(slip, abs(v - om*rad));
+                end
+            end
+            tc.verifyLessThan(slip, 2e-3, "Largest slip speed of the rolling sphere (m/s)");
+        end
+
         function boxSpinsDownOnAFacetedPlateAsOnAFlatOne(tc)
             % A 2 kg box of 0.2 m spun at 10 rad/s on the centre of a static
             % plate: a box, or a square of two triangles whose facets meet
