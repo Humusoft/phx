@@ -10,6 +10,12 @@ function phxex_camvalve
 % the rpm at which the follower first lifts off, then plots the valve lift
 % against the low-speed cam profile and the follower gap versus rpm.
 %
+% The valve's contacts are compliant (ContactStiffness). The cam rubs the
+% tappet face along a line, where rigid contacts leave the pressure
+% undetermined and the solver puts it at one end, so the friction, which
+% also spins the valve in its guide, would act at an arbitrary point. A
+% stiff contact spring spreads the load along the line as the real parts do.
+%
 % See also phx.shape.Extrusion, phx.shape.Revolution, phx.CylindricalJoint, phx.Spring
 
 %   Copyright 2026 HUMUSOFT s.r.o.
@@ -152,6 +158,8 @@ function [cam, valve] = buildScene(ax, rBase, lift, noseSpan, camThick, ...
     valve = phx.Body(ax, "Position", [0 0 zv], "Shape", valveShape, "Friction", 1);
     valve.Mass = mValve;
     valve.Inertia = [1e-4 1e-4 1e-4];            % the joint locks the tilt, not the spin
+    valve.ContactStiffness = 1e7;                % N/m: micrometres of sink under the spring load
+    valve.ContactDamping = 900;                  % N*s/m: damping ratio about 0.5
 
     % Cylinder-head deck: static, both the guide partner and the spring seat.
     zDeck = zTouch + 0.045;

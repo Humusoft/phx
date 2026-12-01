@@ -10,6 +10,12 @@ function phxex_beltmaze
 % colormap, and the arrow texture points along the local x axis of the
 % drive.
 %
+% The parcels' contacts are compliant (ContactStiffness). A parcel resting
+% on two belts at once stands on more points than its weight can share
+% out; rigid contacts leave that share to the solver, and the parcel turns
+% by an arbitrary amount. A contact spring shares the load as real parcels
+% on real belts do.
+%
 % See also phx.Body/SurfaceVelocity, phxex_conveyors, phx.extra.Viewer
 
 %   Copyright 2026 HUMUSOFT s.r.o.
@@ -49,14 +55,26 @@ function phxex_beltmaze
     end
 
     % Parcels, dropped onto the feeder in a repeatable pseudo-random spread,
-    % from high enough that the tallest one (1.2 m) starts above the belt.
-    % The lane sets the route, the position along the belt sets the order.
+    % from high enough that the tallest one (1.2 m) starts above the belt,
+    % and above the parcels before it that it would overlap: a compliant
+    % contact would throw two overlapping parcels apart. The lane sets the
+    % route, the position along the belt sets the order.
     rng(7);
     colors = summer(nParcels);
     lane = sign(rand(nParcels, 1) - 0.5);
+    placed = zeros(0, 6);                         % [x y z size] of the parcels so far
     for i = 1:nParcels
-        phx.Body("Position", [-6.6 + 4.8*rand, lane(i)*(0.45 + 0.85*rand), 0.7], ...
-            "Shape", {"Box", "Size", rand(1, 3) + 0.2, "Color", colors(i, :), "Texture", "wood", "TextureBlend", 0.4});
+        xy = [-6.6 + 4.8*rand, lane(i)*(0.45 + 0.85*rand)];
+        dims = rand(1, 3) + 0.2;
+        under = all(abs(placed(:, 1:2) - xy) < (placed(:, 4:5) + dims(1:2))/2, 2);
+        z = max([0.7; placed(under, 3) + placed(under, 6)/2 + dims(3)/2 + 0.02]);
+        placed(end + 1, :) = [xy z dims]; %#ok<AGROW>
+        parcel = phx.Body("Position", [xy z], ...
+            "Shape", {"Box", "Size", dims, "Color", colors(i, :), "Texture", "wood", "TextureBlend", 0.4});
+        % Compliant contacts at 15 Hz on a rigid belt, whatever the mass:
+        % about 1 mm of sink, damping ratio 0.5
+        parcel.ContactStiffness = parcel.Mass*(2*pi*15)^2;
+        parcel.ContactDamping = parcel.Mass*2*pi*15;
     end
 
     % Speed legend
@@ -68,7 +86,7 @@ function phxex_beltmaze
 
     % Run the simulation
     dt = 0.005;
-    sim = phx.Simulation;
+    sim = phx.Simulation("PacingRate", 4); % 4x real-time speed
     sim.step(24, 24/dt);
 
     % Clean up by deleting the simulation object
