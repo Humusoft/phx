@@ -1704,6 +1704,64 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyLessThan(max(z(touch:end)), 1.05, "Height of the bounce");
         end
 
+        function softMeshPushesOffABoxWithTheEnergyOfItsOverlap(tc)
+            % A soft valve mesh (a disk head and a stem) pressed 1 mm into a
+            % static 10 mm box at the rim of its head, then released
+            % without gravity: the contact gives it back at most the elastic
+            % energy of the overlap, k d^2 / 2. (A stalled GJK step reported
+            % a separation along a wrong axis; the faces taken along it
+            % gave points far deeper than the overlap, and the valve flew off
+            % at 57 m/s with 26 times that energy; JOLT_CHANGES.md item 60.)
+            k = 1e7;
+            d = 1e-3;
+            m = 0.08;
+            I = 1e-4;
+            [V, F] = tEngineProtocol.valveMesh(45);
+            w = tc.newWorld([0 0 0]);
+            phxEngine('set', w, uint64(0), 'settings', struct('margin', 0));
+            tc.addBox(w, 0, [-0.025 0 0.017 - d], 0.01*[1 1 1], 0, [0 0 0]);
+            h = phxEngine('add', w, 'trimesh', 2, V, F, eye(4), m, I*[1 1 1]);
+            phxEngine('set', w, h, 'contact', [k 900]);
+            for i = 1:20
+                phxEngine('step', w, 1e-4);
+            end
+            v = phxEngine('get', w, h, 'linvel');
+            omega = phxEngine('get', w, h, 'angvel');
+            energy = m*(v*v')/2 + I*(omega*omega')/2;
+            tc.verifyLessThan(energy, k*d^2/2, "Kinetic energy of the released valve (J)");
+        end
+
+        function boxSlidesAcrossAFacetedPlateWithoutTurning(tc)
+            % A box sliding at 1.5 m/s off the centre line of a kinematic
+            % plate at rest, 128 triangles whose facets lean up to 0.5 deg
+            % (too much to merge), keeps its heading. The box rests on vertices shared
+            % by several manifolds; where each manifold took its friction
+            % at its friction point, the friction acted where the load was
+            % not and turned the box by 2.8 deg (JOLT_CHANGES.md item 61).
+            dt = 0.005;
+            [V, F] = tEngineProtocol.facetedPlateMesh();
+            w = tc.newWorld();
+            phxEngine('set', w, uint64(0), 'settings', struct('margin', 0.001));
+            plate = phxEngine('add', w, 'trimesh', 1, V, F, eye(4), 1, [1 1 1]);
+            phxEngine('set', w, plate, 'friction', 1);
+            box = tc.addBox(w, 2, [-0.4 0.2 0.102], 0.2*[1 1 1], 2);
+            phxEngine('set', w, box, 'friction', 0.3);
+            for i = 1:round(0.3/dt)
+                phxEngine('step', w, dt);
+            end
+            T = phxEngine('get', w, box, 'transform');
+            R0 = T(1:3, 1:3);
+            phxEngine('set', w, box, 'linvel', [1.5 0 0]);
+            yaw = 0;
+            for i = 1:round(1/dt)
+                phxEngine('step', w, dt);
+                T = phxEngine('get', w, box, 'transform');
+                R = R0'*T(1:3, 1:3);
+                yaw = max(yaw, abs(atan2d(R(2, 1), R(1, 1))));
+            end
+            tc.verifyLessThan(yaw, 0.5, "Largest yaw of the sliding box (deg)");
+        end
+
         function rigidContactStiffnessRestoresTheHardContact(tc)
             % Stiffness Inf is the rigid contact of before: a box set soft
             % and then back rests on the floor's surface
@@ -4162,6 +4220,60 @@ classdef tEngineProtocol < PhxTestCase
                 V = [C, (C(:, E(:, 1)) + C(:, E(:, 2)))/2];
             end
             T = (1:order)';
+        end
+
+        function [V, F] = facetedPlateMesh()
+            % Plate of 1 x 1 m at z = 0 in 8 x 8 squares of two triangles,
+            % the vertex heights a fixed pattern within +-0.5 mm (facets
+            % up to 0.5 deg off the horizontal); vertices 3xN, one-based
+            % faces 3xM with their normals up
+            [x, y] = meshgrid(linspace(-0.5, 0.5, 9));
+            [i, j] = meshgrid(0:8);
+            z = 0.5e-3*(mod(3*i + 5*j, 7)/3 - 1);
+            V = [x(:) y(:) z(:)]';
+            F = zeros(3, 0);
+            for c = 1:8
+                for r = 1:8
+                    p = (r - 1)*9 + c;
+                    F = [F, [p; p + 9; p + 10], [p; p + 10; p + 1]]; %#ok<AGROW>
+                end
+            end
+            e1 = V(1:2, F(2, :)) - V(1:2, F(1, :));
+            e2 = V(1:2, F(3, :)) - V(1:2, F(1, :));
+            flip = e1(1, :).*e2(2, :) - e1(2, :).*e2(1, :) < 0;
+            F([2 3], flip) = F([3 2], flip);
+        end
+
+        function [V, F] = valveMesh(n)
+            % Closed valve of n segments about Z: a head of radius 30 mm
+            % and height 12 mm on the XY plane, a stem of radius 10 mm up to
+            % z = 0.132 m; vertices 3xN, outward one-based faces 3xM
+            profile = [0 0; 0.030 0; 0.030 0.012; 0.010 0.012; 0.010 0.132; 0 0.132];   % [r z]
+            a = 2*pi*(0:n - 1)/n;
+            V = zeros(3, 0);
+            ring = cell(1, height(profile));
+            for i = 1:height(profile)
+                if profile(i, 1) == 0
+                    V(:, end + 1) = [0; 0; profile(i, 2)]; %#ok<AGROW>
+                    ring{i} = repmat(width(V), 1, n);
+                else
+                    ring{i} = width(V) + (1:n);
+                    V = [V, [profile(i, 1)*[cos(a); sin(a)]; repmat(profile(i, 2), 1, n)]]; %#ok<AGROW>
+                end
+            end
+            F = zeros(3, 0);
+            for i = 1:height(profile) - 1
+                r1 = ring{i};
+                r2 = ring{i + 1};
+                for j = 1:n
+                    j2 = mod(j, n) + 1;
+                    for t = [r1(j) r1(j2) r2(j2); r1(j) r2(j2) r2(j)]'
+                        if numel(unique(t)) == 3   % the fans of the axis drop their degenerate halves
+                            F(:, end + 1) = t; %#ok<AGROW>
+                        end
+                    end
+                end
+            end
         end
     end
 
