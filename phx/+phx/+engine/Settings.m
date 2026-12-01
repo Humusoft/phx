@@ -136,11 +136,12 @@ classdef Settings
     end
 
     properties (Dependent)
-        % Rounding radius, in metres, of boxes, cylinders, cones (also those
-        % of a Revolution with Envelope "cones") and convex hulls, taken
-        % inside the shape (it keeps its size) and limited by its
-        % dimensions; also the distance at which concave meshes begin to
-        % touch each other. In automatic mode 4 % of LengthScale.
+        % Rounding radius, in metres, of boxes, cylinders and convex hulls,
+        % taken inside the shape (it keeps its size) and limited by its
+        % dimensions; cones, also those of a Revolution with Envelope
+        % "cones", keep sharp rims. Also the distance at which concave
+        % meshes begin to touch each other. In automatic mode 4 % of
+        % LengthScale.
         Margin (1, 1) double {mustBeNonnegative}
 
         % Depth, in metres, to which resting bodies may sink into each other
