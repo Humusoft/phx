@@ -247,6 +247,27 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyEqual(median(arm), 0.05, "AbsTol", 0.005, "Arm of the friction about the disc's axis (m)");
         end
 
+        function smallConvexHullKeepsItsPoints(tc)
+            % A convex hull of a cylinder of 64 segments, 5 mm in radius,
+            % made with the length scale of 1 cm: rays across its middle
+            % meet the 64-gon within 0.1 % of its radius. (Jolt's hull
+            % tolerance of 1 mm merged the segments into a coarse polygon,
+            % up to 10 % off.)
+            R = 0.005;
+            n = 64;
+            a = 2*pi*(0:n - 1)/n;
+            V = [R*cos(a) R*cos(a); R*sin(a) R*sin(a); -R*ones(1, n) R*ones(1, n)];
+            w = tc.newWorld;
+            phxEngine('set', w, uint64(0), 'settings', struct('lengthscale', 0.01, 'margin', 4e-4));
+            phxEngine('add', w, 'convexhull', 0, V, eye(4), 1, [1 1 1]);
+            m = 720;
+            th = 2*pi*((0:m - 1) + 0.5)/m;
+            [~, ~, d] = phxEngine('raycast', w, [3*R*cos(th); 3*R*sin(th); zeros(1, m)], zeros(3, m));
+            phi = mod(th, 2*pi/n) - pi/n;
+            exact = R*cos(pi/n)./cos(phi);
+            tc.verifyLessThan(max(abs(3*R - d - exact)), 1e-3*R, "Largest deviation of the hull from the 64-gon (m)");
+        end
+
         function largeBoxIsRoundedByTheWholeMargin(tc)
             % A static box of 4 m made with a margin of 0.4 m (the margin of
             % a LengthScale of 10 m) and a sphere of 0.5 m beside its top
@@ -1523,7 +1544,7 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyFalse(s.sleeping, "newWorld switches sleeping off.");
             tc.verifyEqual(sort(string(fieldnames(s)))', sort(["iterations" "positioniterations" "jointiterations" ...
                 "springiterations" "margin" "penetrationslop" "speculativedistance" "contactcache" "threads" "sleeping" ...
-                "jointtolerance" "contacttolerance" "tolerancelength" "diagnostics"]));
+                "jointtolerance" "contacttolerance" "tolerancelength" "diagnostics" "lengthscale"]));
             tc.verifyError(@() phxEngine('set', w, uint64(0), 'settings', struct('nosuchsetting', 1)), ...
                 "phx:engine:unsupported");
             tc.verifyError(@() phxEngine('set', w, uint64(0), 'numiterations', 7), "phx:engine:unsupported");
@@ -1736,6 +1757,28 @@ classdef tEngineProtocol < PhxTestCase
             omega = phxEngine('get', w, h, 'angvel');
             energy = m*(v*v')/2 + I*(omega*omega')/2;
             tc.verifyLessThan(energy, k*d^2/2, "Kinetic energy of the released valve (J)");
+        end
+
+        function softValveUnderAPlateStaysAtRest(tc)
+            % A soft valve mesh with a tappet, tilted by 1e-8 rad (as a guide
+            % joint leaves it), 2 mm under a static plate, without gravity:
+            % it stays at rest. The side triangles of its stem, seen edge-on
+            % 10 mm below the tappet face and so within the speculative
+            % distance, took the points of the plate projected along the
+            % normal onto their planes, up to hundreds of metres deep, and
+            % the valve flew off at 1e4 m/s (JOLT_CHANGES.md item 67).
+            [V, F] = tEngineProtocol.valveMesh(45, true);
+            tilt = 1e-8;
+            T = [1 0 0 0; 0 cos(tilt) -sin(tilt) 0; 0 sin(tilt) cos(tilt) 0; 0 0 0 1];
+            w = tc.newWorld([0 0 0]);
+            phxEngine('set', w, uint64(0), 'settings', struct('margin', 0));
+            h = phxEngine('add', w, 'trimesh', 2, V, F, T, 0.08, 1e-4*[1 1 1]);
+            phxEngine('set', w, h, 'contact', [1e7 900]);
+            tc.addBox(w, 0, [0.01 0 0.152], [0.06 0.03 0.02]);
+            for i = 1:20
+                phxEngine('step', w, 1e-4);
+            end
+            tc.verifyLessThan(norm(phxEngine('get', w, h, 'linvel')), 1e-6, "Speed of the valve (m/s)");
         end
 
         function boxSlidesAcrossAFacetedPlateWithoutTurning(tc)
@@ -4198,11 +4241,19 @@ classdef tEngineProtocol < PhxTestCase
             F([2 3], flip) = F([3 2], flip);
         end
 
-        function [V, F] = valveMesh(n)
+        function [V, F] = valveMesh(n, tappet)
             % Closed valve of n segments about Z: a head of radius 30 mm
             % and height 12 mm on the XY plane, a stem of radius 10 mm up to
-            % z = 0.132 m; vertices 3xN, outward one-based faces 3xM
+            % z = 0.132 m, with tappet true a tappet of radius 30 mm on it
+            % up to z = 0.140 m; vertices 3xN, outward one-based faces 3xM
+            arguments
+                n
+                tappet (1, 1) logical = false
+            end
             profile = [0 0; 0.030 0; 0.030 0.012; 0.010 0.012; 0.010 0.132; 0 0.132];   % [r z]
+            if tappet
+                profile = [profile(1:5, :); 0.030 0.132; 0.030 0.140; 0 0.140];
+            end
             a = 2*pi*(0:n - 1)/n;
             V = zeros(3, 0);
             ring = cell(1, height(profile));

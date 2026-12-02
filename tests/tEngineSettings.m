@@ -133,6 +133,7 @@ classdef tEngineSettings < PhxTestCase
             s = phxEngine('get', w, uint64(0), 'settings');
             tc.verifyEqual([s.jointtolerance, s.contacttolerance], [2e-3 5e-3], "RelTol", 1e-6);
             tc.verifyEqual(s.tolerancelength, 1e-3, "RelTol", 1e-6);
+            tc.verifyEqual(s.lengthscale, 0.01, "RelTol", 1e-6);
             tc.verifyEqual([s.iterations, s.jointiterations, s.positioniterations], [12 30 3]);
         end
 

@@ -104,7 +104,8 @@ classdef Settings
         % decimetres, 0.01 for centimetres. When the parts differ much, take
         % the smaller of those whose contacts matter. The tolerances in
         % automatic mode follow from it; the default 1 gives the values for
-        % metre-sized scenes.
+        % metre-sized scenes. A convex hull keeps its points to 0.1 % of the
+        % smaller of its own size and LengthScale.
         LengthScale (1, 1) double {mustBePositive, mustBeFinite} = 1
 
         % Margin from LengthScale ("auto") or the value set ("manual");
@@ -214,6 +215,7 @@ classdef Settings
             s.jointtolerance = obj.JointTolerance;
             s.contacttolerance = obj.ContactTolerance;
             s.tolerancelength = 0.1*obj.LengthScale;   % turns an angular velocity into a linear one
+            s.lengthscale = obj.LengthScale;           % the accuracy of convex hulls
             s.iterations = obj.ContactIterations;
             s.jointiterations = obj.JointIterations;
             s.positioniterations = obj.PositionIterations;
