@@ -247,6 +247,23 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyEqual(median(arm), 0.05, "AbsTol", 0.005, "Arm of the friction about the disc's axis (m)");
         end
 
+        function largeBoxIsRoundedByTheWholeMargin(tc)
+            % A static box of 4 m made with a margin of 0.4 m (the margin of
+            % a LengthScale of 10 m) and a sphere of 0.5 m beside its top
+            % edge, 0.2 m out from the side and 0.25 m above the top, no
+            % gravity: the edge is rounded by the whole margin, so the sphere
+            % touches it 1.5 cm deep (rounded by 5 cm it would be 16 cm).
+            w = tc.newWorld([0 0 0]);
+            phxEngine('set', w, uint64(0), 'settings', struct('margin', 0.4, 'diagnostics', true));
+            tc.addBox(w, 0, [0 0 0], [4 4 4]);
+            phxEngine('add', w, 'sphere', 2, 0.5, tEngineProtocol.pose([2.2 0 2.25]), 1, 0.1*[1 1 1]);
+            phxEngine('get', w, uint64(0), 'diagnostics');
+            [~] = phxEngine('step', w, 1e-4);
+            d = phxEngine('get', w, uint64(0), 'diagnostics');
+            expected = 0.9 - norm([0.6 0.65]);   % radius plus margin minus the distance to the edge of the box's inner shape
+            tc.verifyEqual(d.penetration, expected, "AbsTol", 1e-3, "Depth of the contact at the rounded edge (m)");
+        end
+
         function columnOfCentimetreCubesStands(tc)
             % Ten cubes of 1 cm stacked on a static box, the tolerances of a
             % LengthScale of 1 cm, 1 ms steps (the Froude-scaled 10 ms at
