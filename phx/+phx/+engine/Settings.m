@@ -105,7 +105,10 @@ classdef Settings
         % the smaller of those whose contacts matter. The tolerances in
         % automatic mode follow from it; the default 1 gives the values for
         % metre-sized scenes. A convex hull keeps its points to 0.1 % of the
-        % smaller of its own size and LengthScale.
+        % smaller of its own size and LengthScale, and a flexible body that
+        % static friction holds creeps at most at 0.2 % of LengthScale per
+        % second times the ratio of the pull along the surface to the
+        % friction limit (2 mm/s at 1 for a body about to slide).
         LengthScale (1, 1) double {mustBePositive, mustBeFinite} = 1
 
         % Margin from LengthScale ("auto") or the value set ("manual");

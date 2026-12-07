@@ -72,7 +72,10 @@ gap of a joint halves with every doubling, for a few per cent of the step.</td><
 for decimetres, <code class="phx-inline">0.01</code> for centimetres. When the parts differ much,
 take the smaller of those whose contacts matter. The collision tolerances in automatic mode follow
 from it, and so does the accuracy of convex envelopes: a convex hull keeps its points to 0.1&nbsp;%
-of the smaller of its own size and <code class="phx-inline">LengthScale</code>.</td></tr>
+of the smaller of its own size and <code class="phx-inline">LengthScale</code>. So does the creep that
+static friction allows a flexible body: at most 0.2&nbsp;% of <code class="phx-inline">LengthScale</code>
+per second, times the ratio of the pull along the surface to the friction limit (2&nbsp;mm/s at
+<code class="phx-inline">1</code> for a body about to slide), whatever the time step.</td></tr>
 <tr><td class="name">Margin</td><td class="dflt">0.04</td>
 <td>Rounding radius, in metres, of boxes, cylinders, cones (also those of a
 <a href="phx.shape.Revolution.html">phx.shape.Revolution</a> with the <code class="phx-inline">"cones"</code>

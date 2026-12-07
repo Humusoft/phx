@@ -2901,6 +2901,39 @@ classdef tEngineProtocol < PhxTestCase
             X = phxEngine('get', w, h, 'vertices');
             tc.verifyEqual(X(3, 4), 0.19 - 0.025, "AbsTol", 2e-3, "The top vertex follows the kinematic plate down.");
         end
+
+        function flexibleBodyOnAnInclineCreepsAtTheSlipSpeed(tc)
+            % A flexible body of quadratic tetrahedra standing on a 20
+            % degree incline (gravity tilted, mu 1) creeps at the speed its
+            % static friction allows, tan(20 deg) times 0.2 % of the length
+            % scale per second, at any step: 0.73 mm/s at length scale 1
+            % with steps of 5 and 0.5 ms, half that at 0.5. A fixed slip
+            % per step crept at 2-7 mm/s, depending on the step and not on
+            % the length scale (protocol 2 step AS); starting the Newton
+            % step from the prediction, which slides by the step's gravity,
+            % left the steps unconverged and the creep at 7.4 mm/s at 5 ms
+            % (step AT).
+            [V, F, T] = tEngineProtocol.tetrahedronMesh(10);
+            for c = [1 0.005; 1 0.0005; 0.5 0.005]'
+                [scale, dt] = deal(c(1), c(2));
+                w = tc.newWorld(tEngineProtocol.G*[sind(20) 0 -cosd(20)]);
+                phxEngine('set', w, uint64(0), 'settings', struct('lengthscale', scale));
+                floor = tc.addFloor(w);
+                h = phxEngine('add', w, 'flexiblebody', V, F, tEngineProtocol.pose([0 0 0]), 1, [1e6 0.3], T);
+                phxEngine('set', w, h, 'damping', 5);
+                phxEngine('set', w, floor, 'friction', 1);
+                phxEngine('set', w, h, 'friction', 1);
+                x = zeros(3, 2);
+                for k = 1:2
+                    for s = 1:round(1/dt)
+                        phxEngine('step', w, dt);
+                    end
+                    x(:, k) = mean(phxEngine('get', w, h, 'vertices'), 2);
+                end
+                tc.verifyEqual(x(1, 2) - x(1, 1), tand(20)*2e-3*scale, "RelTol", 0.05, ...
+                    sprintf("The body creeps at the slip speed (length scale %g, step %g s).", scale, dt));
+            end
+        end
     end
 
     % Particle groups
