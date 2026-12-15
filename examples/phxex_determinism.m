@@ -31,7 +31,7 @@ function phxex_determinism(numOfBalls)
     balls.storeState("initial_state"); % Store the initial state of the balls
 
     % Simulation I: Run the first simulation
-    sim = phx.Simulation("FrameSpacing", 0.1); % Create simulation with ground and balls
+    sim = phx.Simulation("FrameSpacing", 0.1, "EngineSettings", phx.engine.Settings("Threads", 4)); % Create simulation with ground and balls
     sim.step(10, 1000); % Step the simulation
     delete(sim); % Clean up the simulation object
 

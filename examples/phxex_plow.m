@@ -90,7 +90,7 @@ function phxex_plow(Options)
             "Shape", {"Tube", "InnerDiameter", 2*(Ri - t), "WallThickness", t, "Height", collar, ...
             "Segments", 90, "Envelope", "concave"})];
     soil = phx.Particles(ax, "Vertices", P, "Radius", d/2, "Density", 2650, "Friction", 0.25, ...
-        "Color", [0.75 0.55 0.35], "RandomTint", 0.4, "MarkerSize", 28);
+        "Color", [0.75 0.55 0.35], "RandomTint", 0.4, "MarkerSize", 28, "Style", "surface");
 
     % Tool, top down: a kinematic shank sliding in a guide on a cantilever
     % arm, a clamp held to it by the joint that measures the mount load, the

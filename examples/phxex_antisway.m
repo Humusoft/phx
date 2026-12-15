@@ -21,7 +21,7 @@ function phxex_antisway
 
     grav = 9.81;
     dist = 4;                    % trolley travel (m)
-    vMax = 2.4;                  % profile cruise speed (m/s)
+    vMax = 2.8;                  % profile cruise speed (m/s)
     aMax = 6;                    % profile acceleration (m/s^2)
     zTrolley = 6.35;             % trolley height (m)
     zPlate = 2.5;                % platform centre height (m)
