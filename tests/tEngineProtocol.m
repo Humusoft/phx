@@ -268,6 +268,39 @@ classdef tEngineProtocol < PhxTestCase
             tc.verifyLessThan(max(abs(3*R - d - exact)), 1e-3*R, "Largest deviation of the hull from the 64-gon (m)");
         end
 
+        function denseSmallMeshGetsItsHull(tc)
+            % A convex hull of 4000 points on a box of 6 x 2.6 x 2.6 cm
+            % with edges rounded to 2 mm, as dense as a fine STL part of
+            % that size, made with no margin: it is built, and rays from
+            % all sides meet it within two of its tolerances (1e-3 of its
+            % size) of the surface of the exact hull of the points. (Its
+            % faces are far smaller than 0.5 mm^2, which Jolt takes as
+            % degenerate at any tolerance; merged, they bent the hull and
+            % the builder rejected it.)
+            a = [0.03 0.013 0.013];
+            r = 0.002;
+            D = tEngineProtocol.sphereDirections(4000);
+            V = sign(D).*(a - r) + r*D;
+            w = tc.newWorld;
+            phxEngine('set', w, uint64(0), 'settings', struct('lengthscale', 1, 'margin', 0));
+            phxEngine('add', w, 'convexhull', 0, V', eye(4), 1, [1 1 1]);
+            u = tEngineProtocol.sphereDirections(500);
+            [~, ~, d] = phxEngine('raycast', w, 0.1*u', zeros(3, height(u)));
+            tc.assertLessThan(d, 0.1, "Every ray meets the hull");
+            % The exact hull of the points as the planes of its faces,
+            % normals outward; a point within it lies -max(N x - h) from
+            % its surface, a point outside at least max(N x - h)
+            K = convhulln(V);
+            N = cross(V(K(:, 2), :) - V(K(:, 1), :), V(K(:, 3), :) - V(K(:, 1), :), 2);
+            N = N./vecnorm(N, 2, 2);
+            N = sign(sum(N.*V(K(:, 1), :), 2)).*N;   % the origin lies inside
+            h = sum(N.*V(K(:, 1), :), 2);
+            hits = (0.1 - d(:)).*u;
+            tol = 1e-3*2*a(1);
+            tc.verifyLessThan(max(abs(max(hits*N' - h', [], 2))), 2*tol, ...
+                "Largest distance of a hit from the surface of the exact hull (m)");
+        end
+
         function largeBoxIsRoundedByTheWholeMargin(tc)
             % A static box of 4 m made with a margin of 0.4 m (the margin of
             % a LengthScale of 10 m) and a sphere of 0.5 m beside its top
@@ -4015,6 +4048,15 @@ classdef tEngineProtocol < PhxTestCase
     end
 
     methods (Static, Access = private)
+        function D = sphereDirections(n)
+            % n unit vectors spread evenly over the sphere (a Fibonacci
+            % lattice), one per row
+            k = (0:n - 1)' + 0.5;
+            polar = acos(1 - 2*k/n);
+            azimuth = pi*(1 + sqrt(5))*k;
+            D = [cos(azimuth).*sin(polar) sin(azimuth).*sin(polar) cos(polar)];
+        end
+
         function [rebound, depth] = kelvinVoigtDrop(m, k, c, height, g)
             % The exact unilateral Kelvin-Voigt impact of a mass dropped
             % from the given height onto a rigid support: the force
