@@ -19,9 +19,9 @@ function mesh = readPly(fileName)
 %   header are parsed and skipped so their bytes do not desync the reader.
 %
 %   Its single submesh has the fields of emptySubmesh() in
-%   phx.internal.readMesh (vertices, faces, normals, uv, color, texture,
-%   flip), so the rest of phx.shape.Mesh (drawing, mass, collision) works
-%   with it unchanged.
+%   phx.internal.readMesh (vertices, faces, normals, uv, color, texture),
+%   so the rest of phx.shape.Mesh (drawing, mass, collision) works with it
+%   unchanged.
 %
 %   See also phx.internal.readMesh, phx.internal.readObj, phx.shape.Mesh
 
@@ -341,10 +341,6 @@ function sub = buildSubmesh(elements, fileName)
     % variation is not rendered. Leave empty when the file has no color.
     sub.color = averageColor(vE);
     sub.texture = "";
-
-    % PLY faces follow the CCW / right-hand-rule (outward normals) convention,
-    % like OBJ, so the winding is used as-is (unlike STL, which is flipped).
-    sub.flip = false;
 end
 
 function faces = triangulateFaces(fE, fileName)

@@ -35,9 +35,6 @@ classdef tReadPly < PhxTestCase
 
             % The four corner colors average to mid-grey (0-255 -> 0-1)
             tc.verifyEqual(sub.color, [0.5 0.5 0.5], "AbsTol", 1e-6);
-
-            % PLY winding is used as-is (unlike the flipped STL)
-            tc.verifyFalse(sub.flip);
         end
 
         function binaryLittleEndianMatchesAscii(tc)

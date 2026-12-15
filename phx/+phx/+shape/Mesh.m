@@ -270,10 +270,9 @@ classdef Mesh < phx.base.Shape
                 sub.uv = obj.UV;
                 sub.color = [];
                 sub.texture = "";
-                sub.flip = false;
                 obj.Data.groups = struct('name', "", 'submeshes', sub);
             else
-                obj.Data.groups = struct('name', "", 'submeshes', struct('vertices', {}, 'faces', {}, 'normals', {}, 'uv', {}, 'color', {}, 'texture', {}, 'flip', {}));
+                obj.Data.groups = struct('name', "", 'submeshes', struct('vertices', {}, 'faces', {}, 'normals', {}, 'uv', {}, 'color', {}, 'texture', {}));
             end
             obj = obj.computeBounds;
         end
@@ -309,9 +308,6 @@ classdef Mesh < phx.base.Shape
                     normals = tri.faceNormal;
                 else
                     normals = tri.vertexNormal;
-                end
-                if sm.flip
-                    faces = fliplr(faces); % display winding, after deriving normals
                 end
             else
                 % Normals transform with the inverse transpose of the scaling

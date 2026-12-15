@@ -8,6 +8,9 @@ function mesh = readMesh(fileName, Details)
 %       .obj - Wavefront OBJ (objects/groups and materials, see readObj)
 %       .ply - Stanford PLY (ASCII or binary, single solid, see readPly)
 %   The mesh geometry is expressed in PHX axes (Z up), ready for drawing.
+%   The triangles keep the winding of the file: counterclockwise seen from
+%   outside, the convention of all three formats and the one the collision
+%   of a concave envelope takes.
 %
 %   mesh = phx.internal.readMesh(fileName, Details) decimates STL meshes to
 %   the given fraction of their faces (0 < Details < 1); the default 1 keeps
@@ -23,8 +26,6 @@ function mesh = readMesh(fileName, Details)
 %               uv       - (V x 2) texture coordinates, or []
 %               color    - (1 x 3) diffuse color, or []
 %               texture  - texture image file, or "" (only when it exists)
-%               flip     - true to reverse the face winding for display
-%                          (STL), false otherwise
 %
 %   A single-body shape merges all groups; phx.assembly.import turns each
 %   group into its own phx.Body.
@@ -69,16 +70,17 @@ function mesh = readStl(fileName, Details)
     sub.uv = [];
     sub.color = [];
     sub.texture = "";
-    sub.flip = true; % STL faces are flipped for display only
     mesh.groups = struct('name', "", 'submeshes', sub);
 end
 
 function mesh = readObjMesh(fileName)
     obj = phx.internal.readObj(fileName);
 
-    % OBJ is Y-up; PHX is Z-up. Swap Y and Z on positions and normals.
-    V = obj.vertices(:, [1 3 2]);
-    N = obj.normals(:, [1 3 2]);
+    % OBJ is Y-up; PHX is Z-up. A quarter turn about X takes OBJ (x, y, z)
+    % to PHX (x, -z, y), positions and normals alike; a turn, unlike a swap
+    % of Y and Z, neither mirrors the model nor turns its triangles inside out.
+    V = [obj.vertices(:, 1), -obj.vertices(:, 3), obj.vertices(:, 2)];
+    N = [obj.normals(:, 1), -obj.normals(:, 3), obj.normals(:, 2)];
     UV = obj.uv;
 
     for g = numel(obj.groups):-1:1
@@ -119,7 +121,6 @@ function mesh = readObjMesh(fileName)
             end
 
             [subsOut(s).color, subsOut(s).texture] = resolveMaterial(obj.materials, sm.material);
-            subsOut(s).flip = false; % OBJ winding is used as-is
         end
         mesh.groups(g).name = obj.groups(g).name;
         mesh.groups(g).submeshes = subsOut;
@@ -127,11 +128,10 @@ function mesh = readObjMesh(fileName)
 end
 
 function N = vertexNormals(V, F)
-    % Area-weighted average of the face normals around each vertex. The
-    % Y/Z swap mirrors the mesh, so the outward normal of a counter-
-    % clockwise OBJ triangle is (c - a) x (b - a) in PHX axes.
+    % Area-weighted average of the face normals around each vertex; the
+    % outward normal of a counterclockwise triangle is (b - a) x (c - a)
     a = V(F(:, 1), :);
-    FN = cross(V(F(:, 3), :) - a, V(F(:, 2), :) - a, 2);
+    FN = cross(V(F(:, 2), :) - a, V(F(:, 3), :) - a, 2);
     N = zeros(size(V));
     for k = 1:3
         N = N + [accumarray(F(:, k), FN(:, 1), [size(V, 1) 1]), ...
@@ -162,5 +162,5 @@ function [color, texture] = resolveMaterial(materials, name)
 end
 
 function s = emptySubmesh()
-    s = struct('vertices', {}, 'faces', {}, 'normals', {}, 'uv', {}, 'color', {}, 'texture', {}, 'flip', {});
+    s = struct('vertices', {}, 'faces', {}, 'normals', {}, 'uv', {}, 'color', {}, 'texture', {});
 end
