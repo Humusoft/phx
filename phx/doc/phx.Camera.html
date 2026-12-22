@@ -58,7 +58,7 @@ the local frames of the bodies.</p>
 <tr><td class="name">PointB</td><td class="dflt">[0 0 0]</td><td>Camera target in the local frame of the second body.</td></tr>
 <tr><td class="name">TrackingLag</td><td class="dflt">0</td><td>Time the camera lags behind the tracked pose, <span class="phx-unit">s</span> (0 = rigid tracking, <code class="phx-inline">Inf</code> = static camera).</td></tr>
 <tr><td class="name">Viewer</td><td class="dflt">[]</td><td>PHX viewer or axes to drive. Empty picks the <a href="phx.extra.Viewer.html">phx.extra.Viewer</a> of the figure the first body is drawn in, or that body's axes.</td></tr>
-<tr><td class="name">RecordFile</td><td class="type">string</td><td>Video file name. When set, the view is recorded to an MPEG&#8209;4 file during the simulation, one frame per redraw at most. The file is finalized when the camera is deleted.</td></tr>
+<tr><td class="name">RecordFile</td><td class="type">string</td><td>Video file name. When set, the view is recorded to an MPEG&#8209;4 file during the simulation, one frame per redraw at most. The file is finalized when the simulation or the camera is deleted; a later simulation with the same camera overwrites it.</td></tr>
 <tr><td class="name">RecordFPS</td><td class="dflt">30</td><td>Video frame rate based on simulation time, <span class="phx-unit">frames/s</span>.</td></tr>
 </table>
 

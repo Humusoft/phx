@@ -191,15 +191,15 @@ drawn in, or to its axes.
 must redraw at least as often as the frame rate, otherwise you get one frame per redraw.
 The default `"adaptive"` redraw mode skips redraws by timing, so record with
 `RedrawMode = "full"` and an explicit `redrawStep`. Recording starts when the simulation
-is built; the file is finalized only when the camera itself is deleted (`delete(sim)`
-leaves it open):
+is built; the file is finalized when the simulation or the camera is deleted, and a
+later simulation with the same camera overwrites it:
 
 ```matlab
 rig = phx.Body("Type", "kinematic", "Position", [6 -6 3], "Visible", false, "Collisions", false);
-cam = phx.Camera(rig, ball, "TrackingLag", 0.2, "RecordFile", "drop.mp4");
+phx.Camera(rig, ball, "TrackingLag", 0.2, "RecordFile", "drop.mp4");
 sim = phx.Simulation("RedrawMode", "full");   % every requested frame, no skipping
 sim.step(5, 500, 2);          % redraw every 2nd of 100 substeps/s = 50 redraws/s >= 30 fps
-delete(cam);                  % closes drop.mp4
+delete(sim);                  % finishes drop.mp4
 ```
 
 ## phx.PlanarShadow — shadow on a plane (on request only)

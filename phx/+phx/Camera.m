@@ -26,6 +26,11 @@ classdef Camera < phx.base.Object
         NextTime = 0
     end
 
+    properties (Access = private, Transient)
+        % Closes the video when the simulation is deleted
+        SimulationListener = event.listener.empty
+    end
+
     properties
         % Camera position in the local frame of the first body
         PointA (1, 3) double = [0 0 0]
@@ -44,7 +49,8 @@ classdef Camera < phx.base.Object
 
         % Video file name
         % Recording starts with the first simulation build and the file is
-        % finalized when the camera is deleted
+        % finalized when the camera or its simulation is deleted; a later
+        % simulation with the same camera overwrites the file
         RecordFile (1, 1) string
 
         % Video frame rate based on simulation time
@@ -116,13 +122,39 @@ classdef Camera < phx.base.Object
                 obj.NextTime = 0;
             end
 
+            % Close the video with the simulation, so that a deleted
+            % simulation leaves a finished file and the next one starts a
+            % new file. The camera is the only object that needs to act on
+            % the end of its simulation; should another one need it too,
+            % give phx.base.Object a hook that Simulation.destroyObject
+            % calls on every object instead of adding more listeners.
+            if ~isempty(obj.Video)
+                sim = obj.getParentSim;
+                if isa(sim, "phx.Simulation") && (isempty(obj.SimulationListener) ...
+                        || obj.SimulationListener.Source{1} ~= sim)
+                    delete(obj.SimulationListener);
+                    obj.SimulationListener = listener(sim, ...
+                        "ObjectBeingDestroyed", @(~, ~) obj.closeVideo);
+                end
+            end
+
             valid = obj.checkObject;
         end
 
         function destroyObject(obj)
+            obj.closeVideo;
+        end
+    end
+
+    methods (Access = private)
+        function closeVideo(obj)
+            % Finish the video file and stop listening to the simulation
             if ~isempty(obj.Video)
                 obj.Video.close;
+                obj.Video = [];
             end
+            delete(obj.SimulationListener);
+            obj.SimulationListener = event.listener.empty;
         end
     end
 
