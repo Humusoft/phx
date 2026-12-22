@@ -36,9 +36,10 @@ classdef Settings
 %   solved by iterations alone.
 %
 %   A tolerance is the largest change of a body's velocity that one joint
-%   or contact may still make in an iteration, as a fraction of that body's
-%   velocity; it is the quantity that getDiagnosticReport of phx.Simulation
-%   reports as JointResidual and ContactResidual.
+%   or contact may still make in an iteration, as a fraction of what the
+%   joints and contacts changed that body's velocity in the whole step
+%   (at least |g| dt); it is the quantity that getDiagnosticReport of
+%   phx.Simulation reports as JointResidual and ContactResidual.
 %
 %   Properties:
 %     JointTolerance          - Velocity tolerance of the joints
@@ -66,10 +67,10 @@ classdef Settings
     properties
         % Velocity tolerance of the joints: the joints of a group of bodies
         % have converged when none of them changed the velocity of one of
-        % its bodies in an iteration by more than this fraction of that
-        % body's velocity, taken as at least |g| dt. Smaller is more accurate and
-        % takes more iterations; 0 runs every group with a joint to
-        % JointIterations, a fixed count.
+        % its bodies in an iteration by more than this fraction of what the
+        % joints and contacts changed it in the step, taken as at least
+        % |g| dt. Smaller is more accurate and takes more iterations; 0
+        % runs every group with a joint to JointIterations, a fixed count.
         JointTolerance (1, 1) double {mustBeNonnegative, mustBeFinite} = 1e-3
 
         % Velocity tolerance of the contacts, as JointTolerance; 0 runs
