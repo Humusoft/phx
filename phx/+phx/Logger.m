@@ -97,10 +97,19 @@ classdef Logger < phx.base.Object
         end
 
         function time = get.Time(obj)
+            % Before the first sample the buffer has no columns yet
+            if obj.Count == 0
+                time = zeros(0, 1);
+                return
+            end
             time = obj.AllData(1:obj.Count, 1);
         end
 
         function data = get.Data(obj)
+            if obj.Count == 0
+                data = zeros(0, sum(obj.ChannSizes));
+                return
+            end
             data = obj.AllData(1:obj.Count, 2:end);
         end
 
@@ -119,6 +128,10 @@ classdef Logger < phx.base.Object
             end
 
             c = (sum(obj.ChannSizes(1:chann-1))+1:sum(obj.ChannSizes(1:chann))) + 1;
+            if obj.Count == 0
+                data = zeros(0, numel(c));
+                return
+            end
             data = obj.AllData(1:obj.Count, c);
         end
 

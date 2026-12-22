@@ -4,8 +4,8 @@ classdef tLogger < PhxTestCase
 %   A Logger samples on the grid n/Frequency, each sample at the simulation
 %   step nearest to its grid point. These tests pin that contract down for
 %   a recording frequency equal to, below, above and incommensurate with
-%   the step rate, and for irregular steps. The bodies are headless, so
-%   only the engine is needed.
+%   the step rate, and for irregular steps, and the empty arrays before the
+%   first sample. The bodies are headless, so only the engine is needed.
 %
 %   See also phx.Logger
 
@@ -62,6 +62,16 @@ classdef tLogger < PhxTestCase
                 sim.step(0.1);
             end
             tc.verifyNumElements(lg.Time, 35);
+        end
+
+        function noSamplesGiveEmptyArrays(tc)
+            % Before the first sample Time, Data and the channels are empty
+            % with their widths: one column of time, three per vector
+            b = tc.spawnBody([0 0 1]);
+            lg = phx.Logger(b, "Parameters", ["Position" "LinearVelocity"]);
+            tc.verifySize(lg.Time, [0 1]);
+            tc.verifySize(lg.Data, [0 6]);
+            tc.verifySize(lg.getChannel(2), [0 3]);
         end
     end
 
