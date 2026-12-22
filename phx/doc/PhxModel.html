@@ -78,7 +78,7 @@ that builds and returns the bodies, or a <code class="phx-inline">.mat</code> fi
 once when the simulation starts.</td></tr>
 <tr><td class="name">InputRefs</td><td class="type">text list</td>
 <td><strong>Input ports</strong>. One parameter reference per input port, e.g.
-<code class="phx-inline">Plate.Orientation(1:2)</code>. Separate with new lines or commas.</td></tr>
+<code class="phx-inline">Plate.EulerAngles(1:2)</code>. Separate with new lines or commas.</td></tr>
 <tr><td class="name">OutputRefs</td><td class="type">text list</td>
 <td><strong>Output ports</strong>. One parameter reference per output port, e.g.
 <code class="phx-inline">Ball.Position</code>.</td></tr>
@@ -157,7 +157,7 @@ Ball.Position</pre>
 <h4 class="phx-h4">Drive a kinematic body and read several signals</h4>
 <div class="phx-desc">
 <pre class="phx-code"><span class="cmt">% InputRefs</span>
-Plate.Orientation(1:2)
+Plate.EulerAngles(1:2)
 
 <span class="cmt">% OutputRefs</span>
 Ball.Position

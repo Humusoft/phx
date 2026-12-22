@@ -70,8 +70,9 @@ log1 = phx.Logger(b, <span class="str">"Parameters"</span>, <span class="str">"P
 
 sim = phx.Simulation;
 sim.step(3, 600, 1);
+delete(sim);
 
-plot(log1.Time, log1.Data);
+figure; plot(log1.Time, log1.Data);
 xlabel(<span class="str">"time [s]"</span>); ylabel(<span class="str">"position [m]"</span>); legend(<span class="str">"x"</span>,<span class="str">"y"</span>,<span class="str">"z"</span>);</pre>
 
 <figure class="phx-fig">
@@ -80,8 +81,15 @@ xlabel(<span class="str">"time [s]"</span>); ylabel(<span class="str">"position 
 </figure>
 
 <h4 class="phx-h4">Record several properties and read them by channel</h4>
-<pre class="phx-code">log2 = phx.Logger(b, <span class="str">"Parameters"</span>, [<span class="str">"Position"</span>, <span class="str">"LinearVelocity"</span>]);
+<pre class="phx-code">clf; view(3); axis equal; grid on; camlight headlight;
 
+b = phx.Body(<span class="str">"Position"</span>, [0 0 5], <span class="str">"Shape"</span>, {<span class="str">"Sphere"</span>});
+phx.Body(<span class="str">"Type"</span>, <span class="str">"static"</span>, <span class="str">"Shape"</span>, {<span class="str">"Box"</span>, <span class="str">"Size"</span>, [6 6 0.3]});
+
+<span class="cmt">% Create loggers before the simulation; it collects its objects when it is made</span>
+log2 = phx.Logger(b, <span class="str">"Parameters"</span>, [<span class="str">"Position"</span>, <span class="str">"LinearVelocity"</span>]);
+
+sim = phx.Simulation;
 sim.step(2, 400, 1);
 
 log2.dispChannels;          <span class="cmt">% 1 - Object1.Position, 2 - Object1.LinearVelocity</span>

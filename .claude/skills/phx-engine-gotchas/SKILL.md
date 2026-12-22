@@ -181,7 +181,7 @@ runtime**, so prefer the high-level `phx.*` classes and only drop to `phxEngine`
 implementing a new object.
 
 ```matlab
-world = phxEngine('step', world, dt);                                    % advance the world
+[ids, T, slots] = phxEngine('step', world, dt);                          % advance (only phx.Simulation steps)
 h = phxEngine('add', world, 'sphere', typeID, radius, T, mass, inertia); % create body/shape
 phxEngine('set', world, h, 'linvel', v);                                 % mutate a field
 v = phxEngine('get', world, h, 'linvel');                                % read a field (1x3 row)

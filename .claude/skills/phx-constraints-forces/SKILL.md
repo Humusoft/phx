@@ -409,8 +409,9 @@ target parameter and the curve values must have matching size (a scalar curve dr
 a scalar property like `Throttle`, not a 3-vector like `Direction`).
 
 ```matlab
-% Numeric curve: ramp the throttle 0 -> 1 over 1 s, hold, then back to 0 at 5 s
-phx.Script(eng, {'Throttle', [0 1 3 5], [0 1 1 0], 'linear', 'linear'});
+% Numeric curve: ramp the throttle 0 -> 1 over 1 s, hold, back to 0 at 5 s and stay
+% there ('nearest' extrap; 'linear' would keep the last slope past 5 s)
+phx.Script(eng, {'Throttle', [0 1 3 5], [0 1 1 0], 'linear', 'nearest'});
 
 % Callback form: the string is compiled to @(t) ...
 phx.Script(eng, {'Throttle', '0.5 + 0.5*sin(t)'});

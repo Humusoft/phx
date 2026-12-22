@@ -86,10 +86,12 @@ are parented as a group, and the simulation is created from the same struct (or 
 the scene is drawn there):</p>
 
 <pre class="phx-code">model = load(<span class="str">"saved_buggy.mat"</span>);
-propagate(cell2mat(struct2cell(model)), <span class="str">"ParentAxes"</span>, ax);
+parts = struct2cell(model);
+parts = [parts{:}];                                           <span class="cmt">% all bodies in one row</span>
+propagate(parts, <span class="str">"ParentAxes"</span>, ax);
 
 model.chassis.Color = [1 0 0];                                <span class="cmt">% parts stay addressable</span>
-groupTransform(cell2mat(struct2cell(model)), <span class="str">"Translation"</span>, [-3 0 0]);
+groupTransform(parts, <span class="str">"Translation"</span>, [-3 0 0]);
 
 sim = phx.Simulation(model);</pre>
 

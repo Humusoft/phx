@@ -167,8 +167,8 @@ truncated at the hit point.
 
 ## phx.Measure — live measurement
 
-`phx.Measure(bodyA, bodyB)` (optionally `phx.Measure(bodyA, bodyB, pointA, pointB)`,
-or via `PointA`/`PointB`) reports mutual kinematics between two bodies live during the
+`phx.Measure(bodyA, bodyB)` (points on the bodies via the name-value pairs
+`PointA`/`PointB`) reports mutual kinematics between two bodies live during the
 simulation and draws the link into the scene. Dependent readouts, all loggable:
 `Distance` (scalar), `Position` (vector from point A to point B, global), `PositionInA`
 (that vector in the axes of body A) / `PositionInB` (the reversed one in the axes of body

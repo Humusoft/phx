@@ -592,7 +592,7 @@ bricks = phx.assembly.wall(ax, "Size", [3 0.25 1.2], "Rows", 10, "Columns", 6, .
 % made unique; the original is kept in each object's Name).
 [bodies, joints] = phx.assembly.import("human.urdf", ...
     "Position", [0 0 1], "EulerAngles", [0 0.6 0]);
-bodies.base.Type = "static";                 % anchor the base when needed
+bodies.pelvis.Type = "static";               % anchor the root link (here pelvis) when needed
 
 parts = phx.assembly.import("scene.obj", "Envelope", "convex");
 ```
@@ -707,8 +707,8 @@ including cell arrays.
 ```matlab
 save("scene.mat", "ground", "arm");            % the joint between them travels along
 objs = phx.Simulation.findTopLevel(ax);        % or grab whatever is drawn in an axes (a cell)
-bodies = [objs{:}];                            % all bodies here: join them, a cell is not loaded
-save("scene.mat", "bodies");                   % (the viewer's Save model writes one variable per class)
+bodies = [objs{:}];                            % join them (a cell is not loaded); only when all are phx.Body
+save("scene.mat", "bodies");                   % mixed classes: one variable per class, as the viewer's Save model
 
 model.chassis = chassis; model.wheels = [wFL wFR wRL wRR];
 save("saved_buggy.mat", "-struct", "model");   % keeps the parts named
@@ -724,8 +724,9 @@ sim.propagate("ParentAxes", ax);     % loaded bodies are UNPARENTED until you do
 sim.addObjects("other.mat");         % a file can also be dropped into a running sim
 
 model = load("saved_buggy.mat");     % keep the struct when parts must stay addressable
-propagate(cell2mat(struct2cell(model)), "ParentAxes", ax);
-groupTransform(cell2mat(struct2cell(model)), "Translation", [-3 0 0]);
+parts = struct2cell(model); parts = [parts{:}];   % all bodies in one row
+propagate(parts, "ParentAxes", ax);
+groupTransform(parts, "Translation", [-3 0 0]);
 sim = phx.Simulation(model);         % a struct source is scanned for its phx.Body fields
 ```
 

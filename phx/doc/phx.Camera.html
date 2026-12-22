@@ -67,8 +67,8 @@ the local frames of the bodies.</p>
 <pre class="phx-code">phx.extra.Viewer(<span class="str">"clear"</span>);
 
 ball  = phx.Body(<span class="str">"Position"</span>, [0 0 3], <span class="str">"LinearVelocity"</span>, [0.5 0 0], <span class="str">"Shape"</span>, {<span class="str">"Sphere"</span>});
-chase = phx.Body(<span class="str">"Position"</span>, [4 4 8], <span class="str">"Visible"</span>, false);
-phx.Body(<span class="str">"Type"</span>, <span class="str">"static"</span>);
+chase = phx.Body(<span class="str">"Type"</span>, <span class="str">"static"</span>, <span class="str">"Position"</span>, [4 4 8], <span class="str">"Visible"</span>, false, <span class="str">"Collisions"</span>, false);
+phx.Body(<span class="str">"Type"</span>, <span class="str">"static"</span>, <span class="str">"Shape"</span>, {<span class="str">"Box"</span>, <span class="str">"Size"</span>, [10 10 0.3]});
 
 phx.Camera(chase, ball);
 
