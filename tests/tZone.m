@@ -150,6 +150,28 @@ classdef tZone < PhxTestCase
             tc.verifyEqual(z.Mass, 0);
             tc.verifyEqual(z.CenterOfMass, NaN(1, 3));
         end
+
+        function bodyCountsByItsCenterOfMass(tc)
+            % A body is inside when its centre of mass is, wherever its
+            % origin lies: turned or with its CenterOfMass moved, it leaves
+            anchor = tc.spawnBodyOn(tc.Ax, [0 0 0], "static");
+            b = tc.spawnBodyOn(tc.Ax, [0 0 2], "dynamic");  % origin above the zone
+            b.CenterOfMass = [0 0 -1.5];              % centre of mass inside it
+            z = phx.Zone(anchor, "Size", [2 2 2], "Bodies", b);
+
+            z.update();
+            tc.verifyEqual(z.Count, 1);
+            tc.verifyEqual(z.CenterOfMass, [0 0 0.5], "AbsTol", 1e-12);
+
+            b.Orientation = [1 0 0; 0 -1 0; 0 0 -1];  % upside down: centre at z = 3.5
+            z.update();
+            tc.verifyEqual(z.Count, 0);
+
+            b.Orientation = eye(3);
+            b.CenterOfMass = [0 0 1];                 % centre at z = 3
+            z.update();
+            tc.verifyEqual(z.Count, 0);
+        end
     end
 
     % --- Pipeline integration (needs the engine) -------------------------
@@ -285,6 +307,29 @@ classdef tZone < PhxTestCase
             tc.verifyEqual(z.Mass, 4);
             tc.verifyEqual(z.CenterOfMass, (1*a.Position + 3*b.Position)/4, ...
                 "AbsTol", 1e-9);
+        end
+
+        function activeZoneCountsByCenterOfMass(tc)
+            % A stepped zone reads the poses from the engine: a body whose
+            % origin lies outside counts while its centre of mass is inside,
+            % next to a body with its centre at its origin, and leaves when
+            % its CenterOfMass is moved during the run
+            tc.requireEngine;
+            anchor = phx.Body(tc.Ax, "Type", "static", "Collisions", false);
+            off = phx.Body(tc.Ax, "Type", "kinematic", "Position", [0 0 2], "Collisions", false);
+            off.CenterOfMass = [0 0 -1.5];
+            plain = phx.Body(tc.Ax, "Type", "kinematic", "Position", [0.5 0 0], "Collisions", false);
+            z = phx.Zone(anchor, "Size", [2 2 2], "Bodies", [off plain]);
+            sim = phx.Simulation([anchor off plain], "Gravity", [0 0 0]);
+            tc.addTeardown(@() delete(sim));
+
+            sim.step(0.01, 1, -1);
+            tc.verifyEqual(z.Count, 2);
+
+            off.CenterOfMass = [0 0 1];               % centre at z = 3, outside
+            sim.step(0.01, 1, -1);
+            tc.verifyEqual(z.Count, 1);
+            tc.verifyEqual(z.Contents, plain);
         end
     end
 

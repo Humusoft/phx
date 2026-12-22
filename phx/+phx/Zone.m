@@ -247,8 +247,8 @@ classdef Zone < phx.base.Object
             % dynamic occupants. Static and kinematic bodies are skipped: a
             % zone on a moving anchor watches static scenery too, and its
             % density-derived Mass would pull the center off the payload.
-            % Body frames sit at the center of mass, so the cached Matrix
-            % gives it without an engine round-trip.
+            % The center of mass is CenterOfMass (body axes) turned by the
+            % cached Matrix, without an engine round-trip.
             W = obj.Watched(obj.Mask);
             if ~isempty(W)
                 W = W([W.Type] == "dynamic");
@@ -259,9 +259,8 @@ classdef Zone < phx.base.Object
             for k = 1:n
                 m(k) = W(k).Mass;
                 t = W(k).Matrix;
-                P(1, k) = t(13);
-                P(2, k) = t(14);
-                P(3, k) = t(15);
+                c = W(k).CenterOfMass;
+                P(:, k) = t(13:15)' + [t(1) t(5) t(9); t(2) t(6) t(10); t(3) t(7) t(11)]*c';
             end
         end
 
@@ -287,9 +286,10 @@ classdef Zone < phx.base.Object
         end
 
         function mask = computeInside(obj, world)
-            % Returns the 1-by-N containment mask over obj.Watched. With the
-            % world the positions come from the engine in one call, without
-            % it from the cached Body.Matrix.
+            % Returns the 1-by-N containment mask over obj.Watched, by the
+            % world centers of mass of the bodies. With the world the poses
+            % come from the engine in one call, without it from the cached
+            % Body.Matrix.
             W = obj.Watched;
             n = numel(W);
             if n == 0
@@ -315,8 +315,27 @@ classdef Zone < phx.base.Object
                 end
                 obj.HandlesCollected = true;
             end
+            % The centers of mass in body axes, read every time, since a body
+            % may move its CenterOfMass during the run; the origins suffice
+            % where they are zero, so the rotations are read only for the
+            % others
+            C = reshape([W.CenterOfMass], 3, n);
+            i = find(any(C, 1));
+            offset = ~isempty(i);
             if nargin > 1 && numel(obj.WatchedHandles) == n
-                P = phxEngine('get', world, obj.WatchedHandles, 'position');
+                if numel(i) == n
+                    % All off their origins: one call for the whole poses
+                    T = reshape(phxEngine('get', world, obj.WatchedHandles, 'transform'), 16, n);
+                    P = T(13:15, :) + T(1:3, :).*C(1, :) + T(5:7, :).*C(2, :) + T(9:11, :).*C(3, :);
+                else
+                    % The origins, and the whole poses only of those off them
+                    P = phxEngine('get', world, obj.WatchedHandles, 'position');
+                    if offset
+                        T = reshape(phxEngine('get', world, obj.WatchedHandles(i), 'transform'), 16, []);
+                        Ci = C(:, i);
+                        P(:, i) = P(:, i) + T(1:3, :).*Ci(1, :) + T(5:7, :).*Ci(2, :) + T(9:11, :).*Ci(3, :);
+                    end
+                end
             else
                 % (scalar indexing into a local copy of Matrix avoids the
                 % temporary of Matrix(13:15), see phx.Monopole.bodyPositions)
@@ -326,6 +345,9 @@ classdef Zone < phx.base.Object
                     P(1, k) = m(13);
                     P(2, k) = m(14);
                     P(3, k) = m(15);
+                    if offset
+                        P(:, k) = P(:, k) + [m(1) m(5) m(9); m(2) m(6) m(10); m(3) m(7) m(11)]*C(:, k);
+                    end
                 end
             end
             Dl = Rz'*(P - cz);                      % into zone-local frame
