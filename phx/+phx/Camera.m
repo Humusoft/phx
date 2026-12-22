@@ -29,6 +29,9 @@ classdef Camera < phx.base.Object
     properties (Access = private, Transient)
         % Closes the video when the simulation is deleted
         SimulationListener = event.listener.empty
+
+        % Simulation time of the previous redraw, for the tracking lag
+        ViewTime = NaN
     end
 
     properties
@@ -101,8 +104,7 @@ classdef Camera < phx.base.Object
             end
 
             % Start at the tracked pose
-            obj.Viewer.CameraPosition = phx.internal.transformPoint(obj.Parents{1}.Matrix, obj.PointA);
-            phx.Camera.updateView({obj}, 0.01);
+            phx.Camera.updateView({obj});
         end
     end
 
@@ -170,8 +172,24 @@ classdef Camera < phx.base.Object
                 pb = phx.internal.transformPoint(obj.Parents{2}.Matrix, obj.PointB);
                 tl = obj.TrackingLag;
 
-                if tl > 0
-                    w = 1 - exp(-dt/tl);
+                % The lag runs on the simulation time since the previous
+                % redraw, not on the substep: a redraw may come once in
+                % several substeps, and the adaptive mode skips some. Called
+                % from the constructor (no time), the camera starts at the
+                % tracked pose; at the first redraw of a simulation the time
+                % since is one substep.
+                if nargin < 3
+                    elapsed = Inf;
+                elseif isnan(obj.ViewTime) || time < obj.ViewTime
+                    elapsed = dt;
+                    obj.ViewTime = time;
+                else
+                    elapsed = time - obj.ViewTime;
+                    obj.ViewTime = time;
+                end
+
+                if tl > 0 && elapsed < Inf
+                    w = 1 - exp(-elapsed/tl);
                     obj.Viewer.CameraPosition = obj.Viewer.CameraPosition*(1 - w) + pa*w;
                     obj.Viewer.CameraTarget = obj.Viewer.CameraTarget*(1 - w) + pb*w;
                 else
