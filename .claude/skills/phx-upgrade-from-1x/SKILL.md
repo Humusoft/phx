@@ -75,6 +75,8 @@ Behaviour changes (each hit must be reviewed):
 |---|---|
 | `AppliedForce\|AppliedTorque` | persistent loads; joint loads with motors |
 | `"(Mesh\|Extrusion\|Revolution\|Tube\|Cone)"` | centre of mass |
+| `\.obj\b` | OBJ orientation |
+| `FlipFaces` | mesh winding |
 | `phx\.(Spring\|Rope)\b` | engine-solved springs |
 | `phx\.Resistance\b` | rotation sense |
 | `\.step\(` with two arguments and substeps > 1 | redraw default |
@@ -250,6 +252,19 @@ about it. Box, Sphere, Cylinder, Capsule, Rock and Terrain keep it at the origin
   `Inertia` is now about the centre of mass.
 - The mass of a `Revolution` with an open profile (an end off the axis, not returning
   to the start) changed: it is the solid closed to the axis.
+
+### Meshes from OBJ and STL files
+
+- **OBJ orientation:** 1.x turned an OBJ from Y-up to Z-up by swapping Y and Z, a
+  mirror; PHX 2 turns it a quarter turn about X, file (x, y, z) to (x, −z, y). An
+  asymmetric OBJ model, and the part positions of `phx.assembly.import` of an OBJ, come
+  out mirrored in Y against 1.x. No rewrite (the new geometry is the true one); report
+  every OBJ source, and any rotation the code applies to it to compensate the old swap.
+- **Winding:** a closed `"concave"` mesh now collides only from the front of its
+  triangles, and every source arrives wound outwards (under Bullet it did not matter).
+  Remove `"FlipFaces", true` from such meshes and say so: kept, it turns the mesh inside
+  out and bodies fall through its walls. Keep it only if the user confirms the file
+  itself is wound inwards.
 
 ### Mass, density and inertia
 

@@ -31,7 +31,9 @@ function [bodies, joints] = import(varargin)
 %   solids are imported - flat objects (ground planes, light quads,
 %   decals) and line- or point-only objects carry no useful collision
 %   volume and are skipped. Use phx.shape.Mesh instead to load a whole OBJ
-%   as a single merged body. The URDF path is described below.
+%   as a single merged body. An OBJ is turned from Y-up into Z-up by a
+%   quarter turn about X, (x, y, z) to (x, -z, y), without mirroring. The
+%   URDF path is described below.
 %
 %   A URDF file creates a phx.Body for every link, a rigidBodyTree one for
 %   every rigid body that is a part (frames are merged, see below). The
@@ -68,7 +70,8 @@ function [bodies, joints] = import(varargin)
 %     file, one of "box", "cylinder", "sphere", "convex" (default) or
 %     "concave"; see phx.shape.Mesh.
 %   - FlipFaces: whether to reverse the triangle winding of an OBJ, STL or
-%     PLY mesh, default false.
+%     PLY mesh, default false; every format arrives wound outwards, so set
+%     it only for a file that is itself wound inwards.
 %   - Density: density of the bodies of an OBJ, STL or PLY file (kg/m^3),
 %     default 1000.
 %

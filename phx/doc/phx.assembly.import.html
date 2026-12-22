@@ -23,7 +23,9 @@ a <b>URDF</b> (<code class="phx-inline">.urdf</code>, <code class="phx-inline">.
 becomes one body per link connected by joints; a Wavefront <b>OBJ</b>
 (<code class="phx-inline">.obj</code>) file becomes one body per object (o/g group) with no joints;
 an <b>STL</b> or <b>PLY</b> file becomes a single body. To load an OBJ as one merged body instead
-of separate parts, use <a href="phx.shape.Mesh.html">phx.shape.Mesh</a>.</p>
+of separate parts, use <a href="phx.shape.Mesh.html">phx.shape.Mesh</a>. An OBJ is turned from its
+Y-up into PHX&rsquo;s Z-up by a quarter turn about X, (x, y, z) of the file to (x, &minus;z, y),
+without mirroring.</p>
 
 <p>Instead of a file, the function also takes a <b>rigidBodyTree</b> object of Robotics System
 Toolbox, creating one body per rigid body of the tree that carries mass or geometry and one joint
@@ -83,7 +85,7 @@ mesh file, raises <code class="phx-inline">phx:import:unsupportedOption</code>.<
 <tr><td class="name">JointLimits</td><td class="dflt">true</td><td><b>URDF and rigidBodyTree.</b> Whether revolute and prismatic joints take the position limits of the description as their <code class="phx-inline">Limits</code>; <code class="phx-inline">false</code> leaves every joint free. See <a href="#limits">Joint limits</a>.</td></tr>
 <tr><td class="name">Scale</td><td class="dflt">[1 1 1]</td><td><b>Mesh files only.</b> Scale factor applied to the imported mesh.</td></tr>
 <tr><td class="name">Envelope</td><td class="dflt">"convex"</td><td><b>Mesh files only.</b> Collision envelope of every imported body: <code class="phx-inline">"box"</code>, <code class="phx-inline">"cylinder"</code>, <code class="phx-inline">"sphere"</code>, <code class="phx-inline">"convex"</code> or <code class="phx-inline">"concave"</code>. See <a href="phx.shape.Mesh.html">phx.shape.Mesh</a>.</td></tr>
-<tr><td class="name">FlipFaces</td><td class="dflt">false</td><td><b>Mesh files only.</b> Reverse the triangle winding of the <code class="phx-inline">"concave"</code> collision mesh when its solid side comes out wrong.</td></tr>
+<tr><td class="name">FlipFaces</td><td class="dflt">false</td><td><b>Mesh files only.</b> Reverse the triangle winding of the <code class="phx-inline">"concave"</code> collision mesh. Every format already arrives wound outwards, so set it only for a file that is itself wound inwards (see <a href="phx.shape.Mesh.html">phx.shape.Mesh</a>).</td></tr>
 <tr><td class="name">Density</td><td class="dflt">1000</td><td><b>Mesh files only.</b> Volumetric density of the imported bodies, <span class="phx-unit">kg/m&sup3;</span>. URDF masses come from the inertial elements instead.</td></tr>
 </table>
 

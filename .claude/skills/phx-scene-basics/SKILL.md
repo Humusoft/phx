@@ -274,7 +274,9 @@ decides whether an imported body behaves:
 - `"concave"` — the exact triangle mesh, the only envelope that keeps cavities and
   holes open (terrain, funnels, tracks). It works for dynamic bodies too, at a higher
   collision cost than a hull.
-  Set `FlipFaces` to reverse the winding if the solid side comes out inverted.
+  Closed, it collides only from the front of its triangles. Every source (data, STL,
+  OBJ, PLY) arrives wound outwards, so set `FlipFaces` only for a file that is itself
+  wound inwards. OBJ files are turned from Y-up to Z-up, (x, y, z) to (x, −z, y).
 
 `phx.shape.Tube` defaults to `Envelope = "concave"`, unlike every other shape — a
 convex hull would seal the bore shut and nothing could be poured through it.

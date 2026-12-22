@@ -7,7 +7,9 @@ classdef Mesh < phx.base.Shape
 %   Wavefront OBJ and Stanford PLY; an OBJ file is loaded as a single body
 %   with all of its objects and materials merged (use phx.assembly.import to
 %   turn a multi-object OBJ into separate bodies). OBJ textures and diffuse
-%   colors are taken automatically from the referenced .mtl materials. A PLY
+%   colors are taken automatically from the referenced .mtl materials. An
+%   OBJ is Y-up: it is turned a quarter turn about X into Z-up, a point
+%   (x, y, z) of the file to (x, -z, y), without mirroring. A PLY
 %   file loads as a single mesh; its per-vertex color is averaged into one
 %   diffuse color (per-vertex color is not rendered).
 %
@@ -26,8 +28,10 @@ classdef Mesh < phx.base.Shape
 %        cylinder is aligned along the Axis property ("x", "y" or "z"),
 %     "convex"  - the convex hull of the mesh (the default),
 %     "concave" - the exact triangle mesh, which keeps cavities and holes at
-%        a higher collision cost than a hull. Set FlipFaces to reverse the
-%        triangle winding when the solid side comes out wrong.
+%        a higher collision cost than a hull; closed, it collides only from
+%        the front of its triangles. Every source arrives wound outwards, so
+%        set FlipFaces to reverse the winding only for a file that is itself
+%        wound inwards.
 %   The volume and its moments (which the density of the body turns into
 %   mass properties) are computed from the mesh, falling back to the
 %   bounding box for non-solid meshes.

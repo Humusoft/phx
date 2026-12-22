@@ -24,6 +24,8 @@ Stanford PLY are supported) or supplied directly as data through <code class="ph
 An OBJ file is loaded as a single body with all of its objects and materials merged; its diffuse colors and
 textures are taken automatically from the referenced <code class="phx-inline">.mtl</code> materials. To turn a
 multi-object OBJ into separate bodies, use <a href="phx.assembly.import.html">phx.assembly.import</a> instead.
+OBJ files are Y-up: they are turned a quarter turn about X into PHX&rsquo;s Z-up, so a point
+(x, y, z) of the file lands at (x, &minus;z, y), without mirroring.
 A PLY file loads as a single mesh; its per-vertex color is averaged into one diffuse color (per-vertex color
 is not rendered).</p>
 
@@ -78,7 +80,7 @@ passing <code class="phx-inline">phx.shape.Mesh("Source", "file.stl", "Envelope"
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
 <tr><td class="name">Envelope</td><td class="dflt">"convex"</td><td>Collision shape: <code class="phx-inline">"box"</code>, <code class="phx-inline">"cylinder"</code>, <code class="phx-inline">"sphere"</code>, <code class="phx-inline">"convex"</code> or <code class="phx-inline">"concave"</code>.</td></tr>
 <tr><td class="name">Axis</td><td class="dflt">"z"</td><td>Axis of the <code class="phx-inline">"cylinder"</code> envelope: <code class="phx-inline">"x"</code>, <code class="phx-inline">"y"</code> or <code class="phx-inline">"z"</code>.</td></tr>
-<tr><td class="name">FlipFaces</td><td class="dflt">false</td><td>Reverse the triangle winding of the <code class="phx-inline">"concave"</code> collision mesh when its solid side comes out wrong.</td></tr>
+<tr><td class="name">FlipFaces</td><td class="dflt">false</td><td>Reverse the triangle winding of the <code class="phx-inline">"concave"</code> collision mesh, which collides only from the front of its triangles when it is closed. Every source (data, STL, OBJ, PLY) already arrives wound outwards, so set it only for a file that is itself wound inwards; code that set it on an STL before PHX 2.1.6 should drop it.</td></tr>
 </table>
 
 <p>Appearance properties are inherited from <a href="phx.base.Shape.html">phx.base.Shape</a>. A manually set

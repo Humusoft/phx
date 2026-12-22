@@ -264,6 +264,18 @@ still give the body frame. A body that should turn about its origin as in 1.x ge
 returning to its first point is now that of the solid closed to the axis; in 1.x it depended on
 where the origin lay.</p>
 
+<h3 class="phx-h3">Meshes from OBJ and STL files</h3>
+<p>PHX 1.x turned an OBJ from its Y-up into Z-up by swapping Y and Z, which mirrors the model. It
+is now turned a quarter turn about X, so a point (x, y, z) of the file lands at (x, &minus;z, y).
+An asymmetric OBJ model, and the positions <a href="phx.assembly.import.html">phx.assembly.import</a>
+gives the parts of an OBJ, come out mirrored in Y compared with 1.x; a rotation that compensated
+the old swap may need changing.</p>
+<p>A closed mesh with the <code class="phx-inline">"concave"</code> envelope now collides only from
+the front of its triangles, and every source (data, STL, OBJ, PLY) reaches it wound outwards. Under
+Bullet the winding did not matter. Drop a <code class="phx-inline">FlipFaces</code>
+<code class="phx-inline">true</code> that 1.x code set on such a mesh: it now turns the mesh inside
+out, and bodies fall through its walls.</p>
+
 <h3 class="phx-h3">Springs and ropes are solved by the engine</h3>
 <p><a href="phx.Spring.html">phx.Spring</a> and <a href="phx.Rope.html">phx.Rope</a> computed
 their force in MATLAB in 1.x, from the positions of the previous step, and applied it as an external
