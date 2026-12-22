@@ -67,9 +67,9 @@ delta robot
 Coming from PHX 1.x? The User Guide topic **Upgrading from PHX 1.x** lists every change, and
 the `phx-upgrade-from-1x` skill lets your AI agent port a scene for you.
 
-![PHX demo 10](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-10.gif) ![PHX demo 11](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-11.gif)
-![PHX demo 12](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-12.gif) ![PHX demo 7](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-7.gif)
-![PHX demo 8](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-8.gif) ![PHX demo 9](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-9.gif)
+![PHX demo 10](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-10.gif) ![PHX demo 11](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-11.gif)
+![PHX demo 12](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-12.gif) ![PHX demo 7](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-7.gif)
+![PHX demo 8](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-8.gif) ![PHX demo 9](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-9.gif)
 
 ## Features
 
@@ -102,9 +102,9 @@ PHX Toolbox also includes a set of AI skills for use with common AI agents. They
 installed with the toolbox in its `skills` folder;
 see **AI agent skills** in the User Guide for how to point your assistant at them.
 
-![PHX demo 1](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-1.gif) ![PHX demo 2](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-2.gif)
-![PHX demo 3](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-3.gif) ![PHX demo 4](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-4.gif)
-![PHX demo 5](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-5.gif) ![PHX demo 6](https://raw.githubusercontent.com/Humusoft/phx/2.1.6/doc/phx-demo-6.gif)
+![PHX demo 1](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-1.gif) ![PHX demo 2](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-2.gif)
+![PHX demo 3](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-3.gif) ![PHX demo 4](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-4.gif)
+![PHX demo 5](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-5.gif) ![PHX demo 6](https://raw.githubusercontent.com/Humusoft/phx/2.1.7/doc/phx-demo-6.gif)
 
 ## Requirements
 
@@ -141,20 +141,20 @@ interactive viewer, the AI agent skills and upgrading from PHX 1.x, plus an illu
 Examples gallery and the class reference. `phxdoc phx.Body` opens a single reference page
 directly.
 
-Over 60 ready-to-run examples are in the [`examples/`](https://github.com/Humusoft/phx/tree/2.1.6/examples) folder (all named
+Over 60 ready-to-run examples are in the [`examples/`](https://github.com/Humusoft/phx/tree/2.1.7/examples) folder (all named
 `phxex_*`) — each one is a single command in the Command Window. A guided introduction
-is in [`doc/GettingStarted.mlx`](https://github.com/Humusoft/phx/blob/2.1.6/doc/GettingStarted.mlx).
+is in [`doc/GettingStarted.mlx`](https://github.com/Humusoft/phx/blob/2.1.7/doc/GettingStarted.mlx).
 
 ## License
 
 PHX is a source-available **technical preview**, licensed under the **PHX Preview
-License** (see [`LICENSE.txt`](https://github.com/Humusoft/phx/blob/2.1.6/LICENSE.txt)). In short: you may read and adapt the
+License** (see [`LICENSE.txt`](https://github.com/Humusoft/phx/blob/2.1.7/LICENSE.txt)). In short: you may read and adapt the
 MATLAB (`.m`) source and use PHX for free, including commercially — but it is not
 for sale and may not be used to build a competing product. The physics engine is
 provided as a compiled binary.
 
 PHX bundles the Jolt Physics engine under the MIT License, with portions derived from
-Bullet Physics under the zlib License; see [`NOTICE.txt`](https://github.com/Humusoft/phx/blob/2.1.6/NOTICE.txt) for attribution.
+Bullet Physics under the zlib License; see [`NOTICE.txt`](https://github.com/Humusoft/phx/blob/2.1.7/NOTICE.txt) for attribution.
 
 A separate **commercial license** will be available from HUMUSOFT s.r.o. for uses the
 Preview License does not permit. Contact us at phx@humusoft.cz.
@@ -163,7 +163,7 @@ Preview License does not permit. Contact us at phx@humusoft.cz.
 
 During the technical preview we welcome bug reports and feedback via the issue
 tracker, but we are not yet accepting external code contributions. See
-[`CONTRIBUTING.md`](https://github.com/Humusoft/phx/blob/2.1.6/CONTRIBUTING.md).
+[`CONTRIBUTING.md`](https://github.com/Humusoft/phx/blob/2.1.7/CONTRIBUTING.md).
 
 ## About
 

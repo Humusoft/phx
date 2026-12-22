@@ -1,5 +1,5 @@
 % PHX
-% Version 2.1.6 (R2026b) 17-Dec-2026
+% Version 2.1.7 (R2026b) 22-Dec-2026
 %
 % PHX is an object-oriented physics toolbox for MATLAB, layered over a
 % physics engine. Scenes are built from phx.* objects that draw into
