@@ -276,7 +276,10 @@ classdef BlockBackend < handle
                     end
             end
 
+            % Objects already found, looked up by the hash of their handle
+            % (keyHash), so that the walk stays linear in the scene size
             objs = {};
+            seen = dictionary(uint64.empty, cell.empty);
             stack = roots;
             while ~isempty(stack)
                 o = stack{end};
@@ -284,19 +287,21 @@ classdef BlockBackend < handle
                 if ~isa(o, 'phx.base.Object')
                     continue
                 end
-                isDup = false;
-                for k = 1:numel(objs)
-                    if objs{k} == o
-                        isDup = true;
-                        break
+                h = keyHash(o);
+                if isKey(seen, h)
+                    same = seen(h);
+                    same = same{1};
+                    if any(cellfun(@(s) s == o, same))
+                        continue
                     end
+                    seen(h) = {[same {o}]};
+                else
+                    seen(h) = {{o}};
                 end
-                if isDup
-                    continue
-                end
-                objs{end + 1} = o; %#ok<AGROW>
+                objs{end + 1} = o; %#ok<AGROW> unknown count
                 if isprop(o, 'Children') && ~isempty(o.Children)
-                    stack = [stack reshape(o.Children, 1, [])]; %#ok<AGROW>
+                    kids = reshape(o.Children, 1, []);
+                    stack(end + 1:end + numel(kids)) = kids;
                 end
             end
         end

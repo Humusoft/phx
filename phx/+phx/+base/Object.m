@@ -347,16 +347,19 @@ classdef Object < matlab.mixin.SetGetExactNames
         end
 
         function cellObjs = sortedBranchObjects(objs)
-            cellObjs = num2cell(objs);
-            lev1 = cellObjs;
+            % Level by level; children gathered in cells and concatenated
+            % once, because growing a cell of handles is quadratic
+            lev1 = num2cell(objs);
+            levels = {lev1};
             while ~isempty(lev1)
-                lev2 = [];
+                kids = cell(1, numel(lev1));
                 for c = 1:numel(lev1)
-                    lev2 = [lev2 lev1{c}.Children]; %#ok<AGROW> unknown size
+                    kids{c} = lev1{c}.Children;
                 end
-                cellObjs = [cellObjs lev2]; %#ok<AGROW> unknown size
-                lev1 = lev2;
+                lev1 = [kids{:}];
+                levels{end + 1} = lev1; %#ok<AGROW> one per level
             end
+            cellObjs = [levels{:}];
 
             % An object reached along several paths is listed once per path.
             % Keep its deepest (last) occurrence: that is below every one of

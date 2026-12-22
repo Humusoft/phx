@@ -485,9 +485,12 @@ classdef Geometry
 
             % A ring of vertices for each point, turned by half a step on
             % every other ring
+            % (vertices and triangles gathered in cells and concatenated
+            % once, as growing them row by row is quadratic)
             rings = cell(n, 1);
             angles = cell(n, 1);
-            V = zeros(0, 3);
+            ringV = cell(n, 1);
+            nV = 0;
             for k = 1:n
                 r = points(k, 1);
                 if onAxis(k)
@@ -496,13 +499,15 @@ classdef Geometry
                     c = max(3, round(2*pi*r/around));
                     a = 2*pi*((0:c - 1)' + mod(k, 2)/2)/c;
                 end
-                rings{k} = size(V, 1) + (1:numel(a))';
+                rings{k} = nV + (1:numel(a))';
                 angles{k} = a;
-                V = [V; r*cos(a) r*sin(a) repmat(points(k, 2), numel(a), 1)]; %#ok<AGROW>
+                ringV{k} = [r*cos(a) r*sin(a) repmat(points(k, 2), numel(a), 1)];
+                nV = nV + numel(a);
             end
+            V = vertcat(zeros(0, 3), ringV{:});
 
             % Bands between neighboring rings, merged by angle
-            F = zeros(0, 3);
+            bands = cell(size(pairs, 1), 1);
             for p = 1:size(pairs, 1)
                 A = rings{pairs(p, 1)};
                 B = rings{pairs(p, 2)};
@@ -514,7 +519,7 @@ classdef Geometry
                         ring = B;
                         tip = A;
                     end
-                    F = [F; ring circshift(ring, -1) repmat(tip, numel(ring), 1)]; %#ok<AGROW>
+                    bands{p} = [ring circshift(ring, -1) repmat(tip, numel(ring), 1)];
                     continue
                 end
                 a = angles{pairs(p, 1)};
@@ -526,18 +531,22 @@ classdef Geometry
                 au = [a; a(1) + 2*pi];
                 ia = [A; A(1)];
                 ib = B(order);
+                % Each triangle advances one of the rings by a vertex
+                band = zeros(numel(au) + numel(bu) - 2, 3);
                 i = 1;
                 j = 1;
-                while i < numel(au) || j < numel(bu)
+                for t = 1:size(band, 1)
                     if j == numel(bu) || (i < numel(au) && au(i + 1) <= bu(j + 1))
-                        F = [F; ia(i) ia(i + 1) ib(j)]; %#ok<AGROW>
+                        band(t, :) = [ia(i) ia(i + 1) ib(j)];
                         i = i + 1;
                     else
-                        F = [F; ia(i) ib(j + 1) ib(j)]; %#ok<AGROW>
+                        band(t, :) = [ia(i) ib(j + 1) ib(j)];
                         j = j + 1;
                     end
                 end
+                bands{p} = band;
             end
+            F = vertcat(zeros(0, 3), bands{:});
 
             % Each triangle turned to face away from the solid: the outward
             % normal of its profile segment is the tangent turned clockwise
