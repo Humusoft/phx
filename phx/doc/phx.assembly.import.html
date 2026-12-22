@@ -91,11 +91,14 @@ mesh file, raises <code class="phx-inline">phx:import:unsupportedOption</code>.<
 
 <h2 class="phx-h2">URDF to PHX mapping</h2>
 <p>Every link becomes a phx.Body with the body frame at the origin of the link's first visual
-geometry (PHX shapes are always centred at the body origin). Geometries map to
+geometry, or its first collision geometry when it has no visual (PHX shapes are always centred at
+the body origin); a link without any geometry gets a small placeholder sphere. Geometries map to
 <a href="phx.shape.Box.html">Box</a>, <a href="phx.shape.Cylinder.html">Cylinder</a>,
 <a href="phx.shape.Sphere.html">Sphere</a>, <a href="phx.shape.Capsule.html">Capsule</a>
 (a common vendor extension) and <a href="phx.shape.Mesh.html">STL and OBJ meshes</a>
-with the convex collision envelope. Joints of type
+with the convex collision envelope; a mesh in any other format (such as COLLADA
+<code class="phx-inline">.dae</code>) is the error <code class="phx-inline">phx:import:unsupportedGeometry</code>.
+Joints of type
 revolute and continuous become <a href="phx.RevoluteJoint.html">phx.RevoluteJoint</a>, prismatic
 joints become <a href="phx.PrismaticJoint.html">phx.PrismaticJoint</a> (sliding along the joint
 axis) and fixed joints become <a href="phx.FixedJoint.html">phx.FixedJoint</a>. Planar joints have
@@ -104,7 +107,9 @@ no direct equivalent yet and are approximated by a
 constraint, so no joint is created and the child link is left free. Joints get the limits of the
 description as end stops (see <a href="#limits">Joint limits</a>) but are passive otherwise &mdash;
 no motors are created. Masses come from the inertial elements; only the diagonal of the inertia
-tensor expressed in body axes is used.</p>
+tensor expressed in body axes is used, and the origin of the inertial element becomes the
+<code class="phx-inline">CenterOfMass</code> of the body (a link without one keeps the centre of
+its shape).</p>
 <p>Both frames of a revolute or prismatic joint coincide at the zero configuration, so the
 <code class="phx-inline">Angle</code> of a revolute joint (the <code class="phx-inline">Distance</code>
 of a prismatic one) reads the joint position of the URDF.</p>

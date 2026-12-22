@@ -65,7 +65,7 @@ arguments: <code class="phx-inline">phx.Body("Mass",5,"Inertia",[1 1 2],"Shape",
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
 <tr><td class="name">Type</td><td class="dflt">"dynamic"</td>
-<td>Body type: <code class="phx-inline">"static"</code>, <code class="phx-inline">"kinematic"</code> or <code class="phx-inline">"dynamic"</code>.</td></tr>
+<td>Body type: <code class="phx-inline">"static"</code>, <code class="phx-inline">"kinematic"</code> or <code class="phx-inline">"dynamic"</code>. A kinematic body reaches a pose set to it within the next engine step and then stands still: set the pose before every step, without substeps, or drive the body by <code class="phx-inline">LinearVelocity</code> and <code class="phx-inline">AngularVelocity</code>, which hold until changed.</td></tr>
 <tr><td class="name">Density</td><td class="dflt">1000</td>
 <td>Density of the body, <span class="phx-unit">kg/m&sup3;</span>: <code class="phx-inline">Mass</code> over
 <code class="phx-inline">Volume</code>. Setting it sets the <code class="phx-inline">Mass</code> for the present volume, which
@@ -221,7 +221,9 @@ For a force that lasts, set <code class="phx-inline">AppliedForce</code>, or cal
 acts at the centre of mass; otherwise it acts at <code class="phx-inline">point</code> (local space by
 default, relative to the body origin). The two
 logical flags select local (<code class="phx-inline">true</code>, default) or world space for the
-force and the point respectively. To drive a body with a force from Simulink, use the
+force and the point respectively. Several forces at once come as the rows of
+<code class="phx-inline">force</code> and <code class="phx-inline">point</code> (N&times;3), with the
+flags given once for all or once per row. To drive a body with a force from Simulink, use the
 <code class="phx-inline">AppliedForce</code> and <code class="phx-inline">AppliedTorque</code>
 properties as block inputs.</p>
 </div>

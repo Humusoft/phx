@@ -48,7 +48,9 @@ is any of its public properties. The bracket-less form binds the whole property 
 resolved automatically from class metadata (for example <code class="phx-inline">Body1.Position</code> is a
 3-element signal). The bracketed form selects linear indices, for example
 <code class="phx-inline">Body1.Quaternion(1:4)</code> or <code class="phx-inline">Body1.TotalForce(3)</code>.</p>
-<p class="phx-eg">Separate several references with new lines or commas. Input references must name a
+<p class="phx-eg">Separate several references with new lines or commas; a comma always separates, so write
+indices without one, as <code class="phx-inline">(1:2)</code> or <code class="phx-inline">([1 3])</code>.
+Input references must name a
 <em>writable</em> property; read-only properties may be used only as outputs.</p>
 </div>
 
@@ -127,7 +129,7 @@ the scene so you can add input and output references without typing them by hand
     bob    = phx.Body(ax, <span class="str">"Position"</span>, [1 0 0], <span class="str">"Name"</span>, <span class="str">"Bob"</span>);
 
     <span class="cmt">% hinge about the y axis, the arm pinned at the anchor origin</span>
-    phx.RevoluteJoint(anchor, bob, <span class="str">"PointB"</span>, [-1 0 0], <span class="str">"AxisA"</span>, [0 1 0]);
+    phx.RevoluteJoint(anchor, bob, <span class="str">"PointB"</span>, [-1 0 0], <span class="str">"AxisA"</span>, [0 1 0], <span class="str">"AxisB"</span>, [0 1 0]);
 
     bodies = [anchor bob];
 <span class="kw">end</span></pre>

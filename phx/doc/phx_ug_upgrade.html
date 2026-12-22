@@ -95,7 +95,8 @@ friction coefficient.</li>
 <code class="phx-inline">sqrt(mu1*mu2)</code>, no longer as their product: two bodies of 0.5 now meet
 at 0.5, not 0.25. To keep the contact friction of a 1.x scene, square the
 <code class="phx-inline">Friction</code> of every body; each contact then has its old value exactly.</p>
-<p>Both default to 0 and add up over the two bodies of a contact. A triplet
+<p><code class="phx-inline">RollingResistance</code> and <code class="phx-inline">SpinRadius</code>
+both default to 0 and add up over the two bodies of a contact. A triplet
 <code class="phx-inline">[mu 0 0]</code> is still accepted as <code class="phx-inline">mu</code>;
 a nonzero rolling or spinning value raises the error
 <code class="phx-inline">phx:Body:frictionTriplet</code>, because its 1.x value cannot be carried
@@ -150,6 +151,12 @@ that referred to one of the old properties must refer to the new one.</p>
     The old names still work for now, with the warning
     <code class="phx-inline">phx:Resistance:renamedProperty</code>, and will be removed in a future
     release. The sense of rotation changed too; see <a href="#resistance">below</a>.</td></tr>
+<tr><td><a href="phx.base.Shape.html">phx.base.Shape</a></td>
+    <td><code class="phx-inline">Texture</code> <code class="phx-inline">"metal"</code></td>
+    <td><code class="phx-inline">"scratches"</code>. The old built-in name still works for now, with
+    the warning <code class="phx-inline">phx:Shape:renamedTexture</code>, and will be removed in a
+    future release. (The <code class="phx-inline">Material</code> <code class="phx-inline">"metal"</code>
+    is a different property and stays.)</td></tr>
 <tr><td><a href="phx.Spring.html">phx.Spring</a>, <a href="phx.Rope.html">phx.Rope</a></td>
     <td><code class="phx-inline">Colormap</code> as the name of a colormap, e.g. <code class="phx-inline">"parula"</code></td>
     <td><code class="phx-inline">Colormap</code> as an N-by-3 matrix of colors, e.g.

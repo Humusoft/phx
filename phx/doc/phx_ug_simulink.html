@@ -34,7 +34,7 @@ want to connect a unique name:</p>
     ax = cla(clf); view(3); axis equal; grid on; camlight headlight;
     anchor = phx.Body(ax, <span class="str">"Type"</span>, <span class="str">"static"</span>, <span class="str">"Name"</span>, <span class="str">"Anchor"</span>);
     bob    = phx.Body(ax, <span class="str">"Position"</span>, [1 0 0], <span class="str">"Name"</span>, <span class="str">"Bob"</span>);
-    phx.RevoluteJoint(anchor, bob, <span class="str">"PointB"</span>, [-1 0 0], <span class="str">"AxisA"</span>, [0 1 0]);
+    phx.RevoluteJoint(anchor, bob, <span class="str">"PointB"</span>, [-1 0 0], <span class="str">"AxisA"</span>, [0 1 0], <span class="str">"AxisB"</span>, [0 1 0]);
     bodies = [anchor bob];
 <span class="kw">end</span></pre>
 

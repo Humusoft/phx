@@ -25,8 +25,8 @@ than once with different routing points &mdash; for example the moving block of 
 rope wraps twice.</p>
 
 <p>The rope transfers tension only: it behaves as a spring&ndash;damper when stretched beyond its
-free length and goes slack otherwise. The free length is measured from the initial configuration
-(<code class="phx-inline">InitialLength</code>) and can be changed through
+free length and goes slack otherwise. The free length is measured from the poses of the bodies when
+the rope is created (<code class="phx-inline">InitialLength</code>) and can be changed through
 the <code class="phx-inline">Displacement</code> property while the simulation runs &mdash; positive values pay the rope out,
 negative values winch it in. <code class="phx-inline">Displacement</code> can be driven by a
 <code class="phx-inline">phx.Script</code>, and <code class="phx-inline">Length</code> and
@@ -59,8 +59,8 @@ per entry of the chain).</p>
 <h2 class="phx-h2">Properties</h2>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>
-<tr><td class="name">Points</td><td class="type">n&times;3 double</td><td>Routing points in the local space of each body (one row per entry of the chain, so a body that appears twice has two rows).</td></tr>
-<tr><td class="name">InitialLength</td><td class="dflt">NaN</td><td>Unstretched length, <span class="phx-unit">m</span>; <code class="phx-inline">NaN</code> measures it from the initial configuration.</td></tr>
+<tr><td class="name">Points</td><td class="type">n&times;3 double</td><td>Routing points in the local space of each body (one row per entry of the chain, so a body that appears twice has two rows). Read when the rope joins a simulation; a later change moves only the drawing.</td></tr>
+<tr><td class="name">InitialLength</td><td class="dflt">NaN</td><td>Unstretched length, <span class="phx-unit">m</span>; <code class="phx-inline">NaN</code> measures it from the poses when the rope is created, so bodies moved after that leave it stretched or slack.</td></tr>
 <tr><td class="name">Displacement</td><td class="dflt">0</td><td>Free-length change: positive pays out, negative winches in, <span class="phx-unit">m</span>.</td></tr>
 <tr><td class="name">Stiffness</td><td class="dflt">1000</td><td>Stiffness of the stretched rope, <span class="phx-unit">N/m</span>.</td></tr>
 <tr><td class="name">Damping</td><td class="dflt">10</td><td>Damping of the stretched rope, <span class="phx-unit">N&middot;s/m</span>.</td></tr>

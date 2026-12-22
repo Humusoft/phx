@@ -193,14 +193,17 @@ phxEngine('apply', world, h, 'centralforce', F, isLocal);                % apply
 phxEngine('remove', world, h);                                           % destroy
 ```
 
-Verbs: `add` / `set` / `get` / `apply` / `remove` / `step`. Bodies map to engine
+Verbs: `add` / `set` / `get` / `apply` / `remove` / `step`, plus `setup` and `clear`
+(create and free a world, `phx.Simulation` only) and `raycast` (the ray query of
+`phx.Raycast`). Bodies map to engine
 shapes in each `phx.shape.*` class's `createBody` (`'box'`, `'cylinder'`,
 `'sphere'`, `'cone'`, `'revolution'`, `'convexhull'`, `'trimesh'`, `'terrain'`, …), points given as 3xN columns and
 indices (faces, tetrahedra, particles) as one-based doubles; joints map to kinds named after their
 classes in the joint classes. Every failure is a MATLAB error with a `phx:engine:*` identifier
 (`badWorld`, `badHandle`, `badArgument`, `unsupported` for an unknown verb, kind or
-field); verbs that only act (`set`, `apply`, `remove`, `clear`) return nothing, and
-vectors come out as 1x3 rows (batches as 3xN).
+field, `tooManyBodies` past the engine's body limit, `internal`); verbs that only act
+(`set`, `apply`, `remove`, `clear`) return nothing, and vectors come out as 1x3 rows
+(batches as 3xN).
 
 **Every joint is added the same way**, with the two body handles as one `[hA hB]`
 argument, the full joint frames (4x4, in the body frames, joint axis = Z) and a positive
@@ -267,7 +270,11 @@ methods (`initObject`, `destroyObject`, static `resolveState`, static `updateVie
 New geometry is something else: a `phx.base.Shape` subclass (a value class, not a
 simulable object) implementing `drawTo`, `computeVolume` and `createBody`.
 Route **all** engine access through `phxEngine`. Start from
-`phx.template.Interaction`.
+`phx.template.Interaction`. Also (protected, optional): override `checkObject` when the
+object needs particular parents (it decides whether the object is deleted when a parent
+goes); in a constructor that calls `addChild`, wrap that and the argument processing in
+`try`/`catch` and call `obj.abandon(parents)` before rethrowing; a top-level object (no
+parent body) needs `stateTransfer`, which deleting the simulation calls.
 
 For per-step logic that does **not** need a new class, `phx.Function` (a callback in
 the pipeline) is the cheaper answer — see phx-constraints-forces.

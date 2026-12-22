@@ -68,13 +68,14 @@ Syntax changes (each hit must be rewritten):
 | `Colormap` (on `phx.Spring` / `phx.Rope`) | colormap matrix |
 | `"Density"` inside a `Shape` cell or a `phx.shape.*(...)` call | density of the body |
 | `"interactive"` / `'interactive'` (with `RedrawMode`) | redraw mode |
+| `Texture["']?\s*[,=]\s*["']metal` | texture name |
 
 Behaviour changes (each hit must be reviewed):
 
 | Pattern (regex) | Review |
 |---|---|
 | `AppliedForce\|AppliedTorque` | persistent loads; joint loads with motors |
-| `"(Mesh\|Extrusion\|Revolution\|Tube\|Cone)"` | centre of mass |
+| `(["']\|phx\.shape\.)(Mesh\|Extrusion\|Revolution\|Tube\|Cone)\b\|\.(stl\|obj\|ply)["']\|assembly\.import` | centre of mass |
 | `\.obj\b` | OBJ orientation |
 | `FlipFaces` | mesh winding |
 | `phx\.(Spring\|Rope)\b` | engine-solved springs |
@@ -177,6 +178,9 @@ The meaning of the angles changed too (see *Joint angles* below).
   `EnvironmentTwist` → `EnvironmentAngularVelocity`. The old names still work with the
   warning `phx:Resistance:renamedProperty`. Rename them, and see *Resistance rotation*
   for the sign of the twist.
+- **Texture `"metal"`** → `"scratches"` (the built-in texture; it still works with the
+  warning `phx:Shape:renamedTexture`). Rename it. The `Material` `"metal"` is another
+  property and stays.
 - **Tube `Taper`** (removed). First find the bore `d` the 1.x tube really had: the
   outer `Diameter` or `Radius`, when given, wins over `InnerDiameter`/`InnerRadius`
   (name-value pairs apply in property order, not call order) and sets

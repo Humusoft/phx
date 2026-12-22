@@ -105,6 +105,9 @@ steps. A mismatch in a <i>free</i> direction is harmless and only shifts the zer
 freedom, for example an offset of <code class="phx-inline">PointA</code> along the sliding axis of a
 <a href="phx.PrismaticJoint.html">phx.PrismaticJoint</a>.</p>
 
+<p>The frames (and so every helper that writes into them) are read when the joint joins a
+simulation; a later change moves only the drawing of the joint, not the constraint.</p>
+
 <h2 class="phx-h2">Properties</h2>
 <table class="phx-tbl">
 <tr><th>Property</th><th>Type / Default</th><th>Description</th></tr>

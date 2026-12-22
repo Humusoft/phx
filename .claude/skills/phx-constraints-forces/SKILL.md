@@ -16,8 +16,12 @@ description: >
 # PHX constraints and forces
 
 All of these are `phx.base.Object` subclasses that take parent bodies as the first
-positional argument(s) and then name-value pairs. Connection points (`PointA`,
-`PointB`) and axes (`AxisA`, `AxisB`) are given in the **local space** of each body.
+positional argument(s) and then name-value pairs — except `phx.Script` (curve cells) and
+`phx.Function` (a callback), which take no name-value pairs; set their other properties
+after construction. Connection points (`PointA`, `PointB`) and axes (`AxisA`, `AxisB`)
+are given in the **local space** of each body. The points and frames of joints,
+springs and ropes (and the rope's `Points`) are read when the object joins a
+simulation: set them before; a later change moves only the drawing.
 
 Sections: **Joints**, **Joint motors** (with the joint loads), **Springs and ropes**,
 **Force and field elements** (body loads, thrusters, buoyancy, drag, fields, one-step
@@ -227,7 +231,7 @@ t.Torque                                   % torque on the first body (3-vector)
   step that keeps their energy and is **stable at any stiffness and damping** — a stiff
   spring needs no shorter `dt` than the rest of the scene. They need no MATLAB work per
   step. Changing `Stiffness`, `Damping`, `FreeLength` or `Inertance` mid-run takes effect
-  at once.
+  at once; the attachment points do not change after the start.
 - `phx.Spring` — linear spring+damper between two points, force
   `k·(L − FreeLength) + c·L' + b·L''`. `Inertance` b (kg) is an ideal inerter in parallel:
   a mass m on it oscillates as m + b (suspension and vibration-isolation models).
@@ -245,7 +249,8 @@ t.Torque                                   % torque on the first body (3-vector)
   routing points — the moving block of a tackle). Routing points are the rows of
   `Points`, in the local space of each body. The rope **transfers tension only**
   (spring+damper when stretched past its free length, slack otherwise). The free length
-  is taken from the initial configuration (`InitialLength`) and shifted at runtime by
+  is measured from the poses when the rope is created (`InitialLength` NaN; bodies moved
+  after that leave it stretched or slack) and shifted at runtime by
   `Displacement` — positive pays out, negative winches in, drivable by a `phx.Script`.
   `Length` and `Force` (the tension) are readable/loggable. It needs at least two
   **different** bodies. See `phxex_tackle`.

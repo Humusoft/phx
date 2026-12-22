@@ -72,6 +72,23 @@ it is advanced and drawn.</p>
 <td><b>Static.</b> Sync graphics each render step. Receives a batch of objects of one class.</td></tr>
 </table>
 
+<p>Besides these, a subclass may need the following (all protected):</p>
+<table class="phx-tbl">
+<tr><th>Method</th><th>Role</th></tr>
+<tr><td class="name">valid = checkObject(obj)</td>
+<td>Override when the object needs particular parents (a joint needs two live bodies). It decides
+whether the object can run; when a parent is deleted, an object that no longer passes it is deleted
+too. The default accepts anything.</td></tr>
+<tr><td class="name">abandon(obj,parents)</td>
+<td>Call it in the <code class="phx-inline">catch</code> block of a constructor that attached the
+object to its parents (<code class="phx-inline">addChild</code>), then rethrow, so that a failed
+construction leaves nothing behind in the parents&rsquo; <code class="phx-inline">Children</code>.</td></tr>
+<tr><td class="name">state = stateTransfer(obj,state)</td>
+<td>Needed only by an object with no parent body (a top-level object): deleting the simulation
+calls it on every top-level object to keep its state. <code class="phx-inline">phx.Body</code>,
+the deformable bodies and the particle groups define it.</td></tr>
+</table>
+
 <div class="phx-note">
 <span class="lbl">Performance.</span> <code class="phx-inline">resolveState</code> and
 <code class="phx-inline">updateView</code> are static and receive a whole batch of same-class

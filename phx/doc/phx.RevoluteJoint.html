@@ -131,7 +131,7 @@ door.Limits = 0;                                                  <span class="c
 base = phx.Body(<span class="str">"Type"</span>, <span class="str">"static"</span>, <span class="str">"Position"</span>, [0 0 0]);
 arm  = phx.Body(<span class="str">"Position"</span>, [1.5 0 0], <span class="str">"Shape"</span>, {<span class="str">"Box"</span>, <span class="str">"Size"</span>, [3 0.4 0.4]});
 
-phx.RevoluteJoint(base, arm, <span class="str">"PointB"</span>, [-1.5 0 0], <span class="str">"AxisA"</span>, [0 1 0]);
+phx.RevoluteJoint(base, arm, <span class="str">"PointB"</span>, [-1.5 0 0], <span class="str">"AxisA"</span>, [0 1 0], <span class="str">"AxisB"</span>, [0 1 0]);
 
 sim = phx.Simulation;
 sim.step(4, 400, 1);

@@ -45,8 +45,8 @@ found in the current axes (<code class="phx-inline">gca</code>) and the objects 
 objects of the given source and the objects attached to them. <code class="phx-inline">bodies</code> may be
 an array or cell array of objects, an axes object, the name of a MAT file, or a struct, as
 <a href="#addobjects">addObjects</a> takes them.</p>
-<p class="phx-eg">Pass <code class="phx-inline">[]</code> only through one of the explicit sources; an
-axes handle is the usual choice.</p>
+<p class="phx-eg"><code class="phx-inline">phx.Simulation([])</code> creates an empty simulation, to be
+filled later with <a href="#addobjects">addObjects</a>; an axes handle is the usual source.</p>
 </div>
 <div class="phx-desc">
 <p><code class="phx-inline">sim = phx.Simulation(___,Name,Value)</code> sets properties using one or more

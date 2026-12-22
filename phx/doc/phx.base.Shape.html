@@ -141,6 +141,7 @@ future release.
 <tr><th>Method</th><th>Role</th></tr>
 <tr><td class="name">drawTo(obj,target)</td><td>Draw the shape into the target axes or <code class="phx-inline">hgtransform</code>.</td></tr>
 <tr><td class="name">[volume,inertia,center] = computeVolume(obj)</td><td>The geometry of the shape: its volume (<span class="phx-unit">m&sup3;</span>), the principal moments of inertia of the volume at unit density about its centre (1&times;3, <span class="phx-unit">kg&middot;m&sup2;</span> per <span class="phx-unit">kg/m&sup3;</span>) and the centre of the volume (shape axes, relative to its origin).</td></tr>
+<tr><td class="name">eh = createBody(obj,body,primitive)</td><td>Create the engine body of <code class="phx-inline">body</code> wearing this shape, through <code class="phx-inline">phxEngine('add', ...)</code>, and return its handle; <code class="phx-inline">primitive</code> is the graphics object the shape drew for it. Accessible to <code class="phx-inline">phx.base.Shape</code> and <code class="phx-inline">phx.base.Object</code> only.</td></tr>
 </table>
 
 <h2 class="phx-h2">Concrete Shapes</h2>

@@ -71,6 +71,8 @@ so you can draw bodies into <code class="phx-inline">ax</code>.</p>
 <tr><td class="name">DefaultCameraTarget</td><td class="dflt">[0 0 0]</td><td>Camera target restored with the <b>Home</b> key.</td></tr>
 <tr><td class="name">DefaultCameraViewAngle</td><td class="dflt">30</td><td>Camera view angle restored with the <b>Home</b> key, <span class="phx-unit">deg</span>.</td></tr>
 </table>
+<p>A viewer opened on axes that already hold a scene takes their current view as these defaults
+instead.</p>
 
 <h3 class="phx-h3">Appearance</h3>
 <table class="phx-tbl">
@@ -132,8 +134,8 @@ so you can draw bodies into <code class="phx-inline">ax</code>.</p>
 <p>Shows <code class="phx-inline">text</code> (a string or a column vector of strings, one per line)
 as an overlay in the corner of the viewer; <code class="phx-inline">""</code> removes it.
 <code class="phx-inline">mode</code> selects how new text combines with the current content:
-<code class="phx-inline">"replace"</code> (default), <code class="phx-inline">"below"</code> (append like a log) or
-<code class="phx-inline">"above"</code>. <code class="phx-inline">maxLines</code> caps the kept lines in the
+<code class="phx-inline">"replace"</code> (default), <code class="phx-inline">"below"</code> (append like a log),
+<code class="phx-inline">"above"</code> or <code class="phx-inline">"replacelast"</code> (overwrite only the last line). <code class="phx-inline">maxLines</code> caps the kept lines in the
 log modes (default 10). <code class="phx-inline">fontSize</code> (default 16) and
 <code class="phx-inline">fontColor</code> (default <code class="phx-inline">[1 1 1]</code>) apply when the label
 is first created.</p>
