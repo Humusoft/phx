@@ -93,6 +93,9 @@ function [bodies, joints] = import(varargin)
 %   - Geometries map to box -> phx.shape.Box, cylinder -> phx.shape.Cylinder,
 %     sphere -> phx.shape.Sphere and mesh -> phx.shape.Mesh (STL or OBJ,
 %     selected by the file extension, with the scale attribute applied).
+%     An OBJ mesh is turned from Y-up into Z-up like any OBJ file,
+%     although URDF mesh vertices are in the Z-up link frame; give URDF
+%     meshes as STL to keep them as written.
 %     Mesh shapes use the "convex" collision envelope. The capsule element
 %     <capsule radius="r" length="l"/> - a common vendor extension of the
 %     URDF format - maps to phx.shape.Capsule.

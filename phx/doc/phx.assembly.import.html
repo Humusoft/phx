@@ -98,6 +98,8 @@ the body origin); a link without any geometry gets a small placeholder sphere. G
 (a common vendor extension) and <a href="phx.shape.Mesh.html">STL and OBJ meshes</a>
 with the convex collision envelope; a mesh in any other format (such as COLLADA
 <code class="phx-inline">.dae</code>) is the error <code class="phx-inline">phx:import:unsupportedGeometry</code>.
+An OBJ mesh is turned from Y-up into Z-up like any OBJ file, although the vertices of a URDF
+mesh are in the Z-up frame of its link; give URDF meshes as STL to keep them as written.
 Joints of type
 revolute and continuous become <a href="phx.RevoluteJoint.html">phx.RevoluteJoint</a>, prismatic
 joints become <a href="phx.PrismaticJoint.html">phx.PrismaticJoint</a> (sliding along the joint

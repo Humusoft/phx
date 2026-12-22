@@ -610,7 +610,9 @@ joints come with their motors off; drive them by setting `TargetVelocity` + `Max
 phx-constraints-forces skill. Nothing in the URDF sets those, so the motor limits are
 yours to size.
 Geometries map to `Box`/`Cylinder`/`Sphere`/`Capsule`/`Mesh`; `MeshPath`
-resolves `package://` URIs (the URDF's own folder is always searched too).
+resolves `package://` URIs (the URDF's own folder is always searched too). An OBJ mesh
+in a URDF is turned from Y-up to Z-up like any OBJ file, although URDF mesh vertices
+are Z-up already: prefer STL meshes in a URDF (or check the OBJ part's orientation).
 
 ## phx.Simulation — lifecycle
 
