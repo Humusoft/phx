@@ -328,9 +328,17 @@ classdef Viewer < handle
         %   basicView(viewer, "next") / basicView(viewer, "previous") cycle
         %   through the basic views (front/right/back/left/top/bottom).
         %
+        %   basicView(viewer, id) selects a view by its number: 0 is the home
+        %   view, 1 to 6 the basic views in the order above.
+        %
         % See also phx.extra.Viewer
 
-            if ~isnumeric(view)
+            if isnumeric(view)
+                if ~isscalar(view) || ~ismember(view, 0:6)
+                    error("phx:Viewer:badView", "A view id must be an integer from 0 to 6.");
+                end
+                obj.BasicViewID = view;
+            else
                 switch lower(string(view))
                     case "home"
                         obj.BasicViewID = 0;
@@ -347,7 +355,8 @@ classdef Viewer < handle
                             obj.BasicViewID = 6;
                         end
                     otherwise
-                        return
+                        error("phx:Viewer:badView", ...
+                            "Unknown view ""%s""; use ""home"", ""next"", ""previous"" or an id from 0 to 6.", string(view));
                 end
             end
 
