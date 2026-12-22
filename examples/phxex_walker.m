@@ -95,7 +95,7 @@ function phxex_walker(freq, duty)
 
     phx.Function([hipj kneej], @(o, p, ~, time) walkStep(p, time, gait));
     phx.Camera(chassis, chassis, "PointA", [-1.0 1.0 1.0], "PointB", [1.5 0 0], ...
-        "TrackingLag", 0.2);
+        "TrackingLag", 1.0);
 
     % --- Run ------------------------------------------------------------
     sim = phx.Simulation;
