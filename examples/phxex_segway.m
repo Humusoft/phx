@@ -113,14 +113,14 @@ function phxex_segway(Kp, Kd, push)
     logScan = phx.Logger(scan, "Frequency", 100, "Parameters", "Distances");
 
     % Chase camera riding behind the robot and aimed above its body
-    phx.Camera(body, body, "PointA", [7 -3 1], "PointB", [0 -1 1], "TrackingLag", 0.6);
+    phx.Camera(body, body, "PointA", [7 -3 1], "PointB", [0 -1 1], "TrackingLag", 2.0);
 
     sim = phx.Simulation;
 
     % Gains of the two loops added on top of the balancing PD
-    vRef = 3;               % cruise speed, m/s
+    vRef = 2.9;             % cruise speed, m/s
     Kv = 2000;              % speed term -> the lean the robot commands (Kv/Kp)
-    Ks = 700;               % steering gain on the left/right ray difference
+    Ks = 500;               % steering gain on the left/right ray difference
     Kh = 800;               % heading term holding the original course
     wMax = 30;              % no-load speed of the hub motors, rad/s (10 m/s at the rim)
 
