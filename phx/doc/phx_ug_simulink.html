@@ -74,8 +74,9 @@ scene by one engine step of that length. Keep it at about 5&nbsp;ms or less when
 joints or stacked contacts, as in MATLAB. A controller that should run slower than the scene does
 not need a longer block step: give it its own sample time and let Simulink handle the rates, with a
 Rate Transition block where needed.</p>
-<p>The block runs with any Simulink solver; the shipped examples use a fixed-step discrete solver
-with a fixed step that divides the block's sample time. A continuous part of the model, a plant
+<p>The block runs with any Simulink solver; most of the shipped examples use a fixed-step discrete
+solver with a fixed step that divides the block's sample time, <code class="phx-inline">phxex_sim_stand</code>
+a variable-step one. A continuous part of the model, a plant
 model or a filter, can use a continuous solver, and the PHX block still steps only at its own
 samples.</p>
 
@@ -102,7 +103,8 @@ A redraw costs more than a physics step, so with a step of a millisecond redraw 
 so. Setting <b>Camera resolution</b> to <code class="phx-inline">[H W]</code> adds an output port
 with the rendered view as an <code class="phx-inline">H</code>-by-<code class="phx-inline">W</code>-by-3
 <code class="phx-inline">uint8</code> image, a synthetic camera for vision-in-the-loop models. The
-image is current at every sample whatever the Redraw steps, and each frame costs a render, so sample
+image is current at every sample for any Redraw steps of 0 or more (with -1 the view is not
+updated), and each frame costs a render, so sample
 such a loop coarsely.</p>
 
 <h2 class="phx-h2">Changing the scene during the run: PHX Action</h2>

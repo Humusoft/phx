@@ -359,8 +359,9 @@ and meshes off their origin.</li>
 <li>Remove the engine workarounds of 1.x &mdash; solver choice, raised iterations, artificial
 damping, a step much shorter than the table in
 <a href="phx_ug_engine.html">Units, scale and engine settings</a> recommends &mdash; and run again.</li>
-<li>Switch on the accuracy diagnostics, which report joints and contacts that did not converge,
-deep penetrations, open joints and too fast bodies, naming the objects and the remedy:
+<li>Switch on the accuracy diagnostics. Their warnings name bodies placed inside each other or
+sinking deep, joints pulled apart and too fast or too fast-turning bodies, with the remedy; whether
+the solver converged shows in the numbers of the report:
 <pre class="phx-code">sim.DiagnosticInfo = <span class="str">"warnings"</span>;
 sim.step(5, 1000, -1);
 getDiagnosticReport(sim)</pre></li>

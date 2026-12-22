@@ -50,7 +50,8 @@ keeps the worst value. Fields:
   `FastestTurningBody`, `NonfiniteSteps` + `NonfiniteBody` — the objects are the scene's
   `phx.*` objects in cell arrays, so you can read their `Name`, pose or mass directly.
 - `Iterations`/`MaxIterations` per island, `JointIslandsAtCap` (islands with a joint,
-  spring or rope; cap `JointIterations`) and `ContactIslandsAtCap` (contacts only; cap
+  spring or rope; cap `JointIterations`, or `ContactIterations` for springs and ropes
+  alone) and `ContactIslandsAtCap` (contacts only; cap
   `ContactIterations`), summed over the steps, `Islands`/`SplitIslands`,
   `StepTime`/`MaxStepTime` (s, engine only), `ActiveBodies`, `Steps`, `Time`.
 - `Warnings` — identifiers of the limits exceeded in this call, even those whose
@@ -76,9 +77,9 @@ How to use it when debugging:
   finding *which* body or joint is the culprit in a few calls.
 - Fix in the order of the remedies: `dt` first, then `LengthScale` for small or large
   parts, the solver last. Residual above the tolerance with islands at the cap → raise
-  that cap (`JointIslandsAtCap` → `JointIterations`, `ContactIslandsAtCap` →
-  `ContactIterations`); residual at the tolerance but the
-  result still too coarse → lower the tolerance. Re-run and compare the numbers; halving
+  that cap (`JointIslandsAtCap` → `JointIterations`, or `ContactIterations` when the
+  islands hold only springs or ropes; `ContactIslandsAtCap` → `ContactIterations`);
+  residual at the tolerance but the result still too coarse → lower the tolerance. Re-run and compare the numbers; halving
   `dt` until they stop changing is the ground truth.
 - A warning is a hint, not a verdict: a body in free fall (a parcel off a conveyor) trips
   `fastBody` harmlessly, and a body spinning freely or a ball rolling fast on a flat floor
@@ -92,9 +93,12 @@ How to use it when debugging:
 - **Object graph changes rebuild the pipelines automatically.** `phx.Simulation`
   groups objects by class into compute/redraw pipelines. Adding (`sim.addObjects(...)`)
   and deleting (`delete(obj)`) an object both call `updatePipelines` for you — so
-  add/delete mid-run "just works", no manual rebuild needed. `delete(joint)` removes
+  add/delete between calls of `step` needs no manual rebuild. **Not inside a step:**
+  `step` keeps the pipelines it started with, so deleting an object from a
+  `phx.Function` or from a UI callback (a redraw lets callbacks run mid-step) ends the
+  step with an invalid-handle error; delete between `step` calls. `delete(joint)` removes
   the engine constraint immediately (the freed body falls that instant); bodies keep
-  their `ObjectHandle` and engine state across the rebuild. Only caveat: go through
+  their `ObjectHandle` and engine state across the rebuild. And go through
   `addObjects` / `delete` rather than mutating the `Children` cell array by hand.
 - **The step comes first.** The rules for `dt` (≤ 5 ms for joints and contacts, finer
   only for fast rotation or impacts that are the result, springs no reason) are in
@@ -258,8 +262,10 @@ for a load that should stay, set `Body.AppliedForce`/`AppliedTorque` instead.
 
 ## Writing a new simulable object
 
-Subclass `phx.base.Object` (or `Body`/`Joint`/`Shape`) and implement the four
+Subclass `phx.base.Object` (or `Body`/`Joint`) and implement the four
 methods (`initObject`, `destroyObject`, static `resolveState`, static `updateView`).
+New geometry is something else: a `phx.base.Shape` subclass (a value class, not a
+simulable object) implementing `drawTo`, `computeVolume` and `createBody`.
 Route **all** engine access through `phxEngine`. Start from
 `phx.template.Interaction`.
 

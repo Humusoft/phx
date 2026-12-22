@@ -213,8 +213,7 @@ b = phx.Body(ax, ...
   turns about it and gravity acts there, while `Position` stays the origin where the
   shape is drawn. Set it for ballast or cargo (`b.CenterOfMass = [0 0 -0.3]` lowers a
   hull's centre), also mid-run; it changes neither the pose nor `Inertia` (about the
-  centre). Like `Mass`, a value given *before* `"Shape"` in the constructor is replaced
-  by the shape's — give it after.
+  centre). In the constructor it is applied after the shape, in any argument order.
 - Change `b.Type = "static"` etc. at runtime. Adding (`sim.addObjects`) or deleting
   (`delete(obj)`) objects mid-run rebuilds the simulation pipelines automatically —
   no manual rebuild needed (see phx-engine-gotchas).

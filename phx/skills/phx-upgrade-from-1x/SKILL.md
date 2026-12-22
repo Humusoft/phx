@@ -380,8 +380,9 @@ Then check the accuracy on a temporary copy of the script (never in the user's f
 right after the line that creates the `phx.Simulation`, insert
 `sim.DiagnosticInfo = "warnings";` (use the script's own variable name; `"summary"` and
 `"detailed"` print every step), run it, and read `getDiagnosticReport(sim)` at the end.
-The warnings name the joints and contacts that did not converge, deep penetrations,
-open joints and too fast bodies, each with a remedy. For results that matter, run the
+The warnings name bodies placed inside each other or sinking deep, joints pulled
+apart, too fast or too fast-turning bodies and NaN, each with a remedy; whether the
+solver converged (residuals, islands at the iteration cap) shows only in the report. For results that matter, run the
 copy once more with the substep halved: if the result changes, the step was too long;
 propose the shorter step, do not apply it.
 

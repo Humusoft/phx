@@ -21,8 +21,9 @@
 view to selected bodies. The camera looks from the first body towards the second body, following
 both as they move &mdash; e.g. a chase camera mounted on a vehicle, or a fixed observer tracking a
 flying object. The camera drives either a <a href="phx.extra.Viewer.html">phx.extra.Viewer</a> or a
-plain axes (whichever is found in the current figure, or set explicitly via
-<code class="phx-inline">Viewer</code>). It can also record the view into a video file
+plain axes (the one of the figure the first body is drawn in, or set explicitly via
+<code class="phx-inline">Viewer</code>; a first body drawn nowhere without a
+<code class="phx-inline">Viewer</code> is the error <code class="phx-inline">phx:Camera:noView</code>). It can also record the view into a video file
 (MPEG&#8209;4) at a frame rate based on simulation time.</p>
 
 <p>The camera follows the bodies rigidly by default, so any jitter of the tracked bodies shows up

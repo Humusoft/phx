@@ -39,25 +39,33 @@ can: the connection point is untouched, and the rotation about the axis is kept 
 close to where the frame's local X axis used to point.</p>
 
 <p>Every joint inherits the whole set, but each one reads only the part its constraint needs. The
-rest stays settable and simply has <b>no effect</b> &mdash; setting an axis on a ball joint, or a
-connection point on a gear coupling, changes nothing and is not reported as an error:</p>
+rest stays settable and has <b>no effect on the motion</b> &mdash; a connection point on a gear
+coupling, for example, changes nothing and is not reported as an error. Where the free coordinate
+of a joint is read out (<code class="phx-inline">Angle</code>, <code class="phx-inline">Distance</code>),
+the part without effect still sets its zero, and with limits therefore also where the stops sit:</p>
 
 <table class="phx-tbl">
-<tr><th>Joint</th><th>Reads</th><th>No effect</th></tr>
+<tr><th>Joint</th><th>Reads</th><th>No effect on the motion</th></tr>
 <tr><td class="name"><a href="phx.RevoluteJoint.html">phx.RevoluteJoint</a></td>
     <td><code class="phx-inline">PointA</code>/<code class="phx-inline">PointB</code>,
     <code class="phx-inline">AxisA</code>/<code class="phx-inline">AxisB</code></td>
     <td>the rotation about the axis, i.e. the part of the frame rotation that
-    <code class="phx-inline">AxisA</code>/<code class="phx-inline">AxisB</code> do not determine</td></tr>
+    <code class="phx-inline">AxisA</code>/<code class="phx-inline">AxisB</code> do not determine;
+    it sets the zero of <code class="phx-inline">Angle</code> and of the
+    <code class="phx-inline">Limits</code></td></tr>
 <tr><td class="name"><a href="phx.CylindricalJoint.html">phx.CylindricalJoint</a></td>
     <td><code class="phx-inline">PointA</code>/<code class="phx-inline">PointB</code>,
     <code class="phx-inline">AxisA</code>/<code class="phx-inline">AxisB</code></td>
     <td>the rotation about the axis, and an offset of
     <code class="phx-inline">PointA</code>/<code class="phx-inline">PointB</code> along it &mdash;
-    both degrees of freedom are free</td></tr>
+    both degrees of freedom are free; they set the zeros of <code class="phx-inline">Angle</code>
+    and <code class="phx-inline">Distance</code> and of their limits</td></tr>
 <tr><td class="name"><a href="phx.SphericalJoint.html">phx.SphericalJoint</a></td>
-    <td><code class="phx-inline">PointA</code>/<code class="phx-inline">PointB</code></td>
-    <td><code class="phx-inline">AxisA</code>/<code class="phx-inline">AxisB</code>, frame rotation</td></tr>
+    <td><code class="phx-inline">PointA</code>/<code class="phx-inline">PointB</code>; with
+    <code class="phx-inline">ConeAngle</code> or <code class="phx-inline">TwistLimits</code> also
+    the frame axes (Z is the axis of the cone and of the twist)</td>
+    <td>without limits: <code class="phx-inline">AxisA</code>/<code class="phx-inline">AxisB</code>,
+    frame rotation</td></tr>
 <tr><td class="name"><a href="phx.GearJoint.html">phx.GearJoint</a></td>
     <td><code class="phx-inline">AxisA</code>/<code class="phx-inline">AxisB</code></td>
     <td><code class="phx-inline">PointA</code>/<code class="phx-inline">PointB</code>, the rotation
@@ -66,7 +74,8 @@ connection point on a gear coupling, changes nothing and is not reported as an e
     <td>the full frames, i.e. <code class="phx-inline">AxisA</code>/<code class="phx-inline">AxisB</code>
     <i>and</i> the rotation about the axis</td>
     <td>an offset of <code class="phx-inline">PointA</code>/<code class="phx-inline">PointB</code>
-    along the sliding axis</td></tr>
+    along the sliding axis; it sets the zero of <code class="phx-inline">Distance</code> and of the
+    <code class="phx-inline">Limits</code></td></tr>
 <tr><td class="name"><a href="phx.FixedJoint.html">phx.FixedJoint</a>,
     <a href="phx.BushingJoint.html">phx.BushingJoint</a>,<br>
     <a href="phx.GenericJoint.html">phx.GenericJoint</a></td>

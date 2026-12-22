@@ -100,7 +100,7 @@ faster with a larger value.</td></tr>
 <td>Optional rendered-image output; <code class="phx-inline">[0&nbsp;0]</code> turns it off. When set to
 <code class="phx-inline">[H&nbsp;W]</code> (and the viewer is on), an extra <code class="phx-inline">uint8</code>
 output port emits the rendered scene as an <code class="phx-inline">[H&nbsp;W&nbsp;3]</code> image signal,
-current at every sample whatever the Redraw steps.</td></tr>
+current at every sample for any Redraw steps of 0 or more (with -1 the view is not updated).</td></tr>
 <tr><td class="name">SimulationStep</td><td class="dflt">0.01</td>
 <td>Block sample time, in seconds, which is also the engine step: each sample time advances the scene
 by one step of that length.</td></tr>

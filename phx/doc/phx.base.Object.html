@@ -24,9 +24,10 @@ It implements a directed acyclic graph: each object holds cell arrays of
 <code class="phx-inline">hgtransform</code> for its graphics and a handle to its engine counterpart.</p>
 
 <p>Subclass this object (or one of <a href="phx.Body.html">phx.Body</a>,
-<a href="phx.base.Joint.html">phx.base.Joint</a>, <a href="phx.base.Shape.html">phx.base.Shape</a>)
+<a href="phx.base.Joint.html">phx.base.Joint</a>)
 to create your own simulable element, and implement the four abstract methods below; <a href="phx.template.Interaction.html">phx.template.Interaction</a> is a commented starting point. An empty body
-is acceptable when a hook is not needed.</p>
+is acceptable when a hook is not needed. New geometry for a body is a subclass of
+<a href="phx.base.Shape.html">phx.base.Shape</a> instead, a value class outside this hierarchy.</p>
 
 <h2 class="phx-h2">Properties</h2>
 <table class="phx-tbl">

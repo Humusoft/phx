@@ -144,9 +144,9 @@ ordinary objects you can retune. Details in **phx-scene-basics**.
 **MutualCollisions** (logical, default `false`) — inherited by **all** joints (and
 `phx.BushingJoint`) from `phx.base.Joint`. Bodies connected by a joint **pass through
 each other by default**; pass `"MutualCollisions", true` to let them collide (e.g. a
-hinged lid that must rest on its box). The flag is handed to the engine when the joint
-initializes, so changing it mid-run only takes effect after a pipeline rebuild
-(an add/delete of any object).
+hinged lid that must rest on its box). The flag is read once, when the joint first joins
+a simulation: set it before the simulation starts; a later change has no effect, also
+not after a pipeline rebuild.
 
 ## Joint motors — phx.RevoluteJoint, phx.PrismaticJoint
 

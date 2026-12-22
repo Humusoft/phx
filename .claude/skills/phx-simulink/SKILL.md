@@ -141,7 +141,7 @@ re-entered `Outputs` — and therefore `Sim.step` — several times per sample t
 
 A pose written to a kinematic body is reached in the one engine step of the sample, so
 the body moves by the whole per-sample increment at once. **Use a small `SimulationStep`
-for pose-driven scenes** (the ball-in-bowl demo needs `dt = 5 ms`): large increments make
+for pose-driven scenes** (`phxex_sim_ballplate2` runs at a 10 ms block step): large increments make
 the body punch away whatever it touches (explosive ejections).
 
 Related: **never set a kinematic pose in one large jump** even outside Simulink —
